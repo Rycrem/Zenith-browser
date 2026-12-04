@@ -365,8 +365,8 @@ function setupIpc() {
     state.activePane = idx;
     navigation.navActive(dir);
   });
-  onUi('ui:mouse-nav', (e, dir) => {
-    if (dir === 1 || dir === -1) navigation.mouseNav(dir);
+  onUi('ui:mouse-nav', (e, dir, at) => {
+    if (dir === 1 || dir === -1) navigation.mouseNav(dir, at);
   });
   onUi('ui:devtools', (e, action) => {
     const tab = tabList.activeTab();

@@ -29,7 +29,7 @@ contextBridge.exposeInMainWorld('brows', {
   devtools: (action) => ipcRenderer.send('ui:devtools', action),
   newTab: (pane) => ipcRenderer.send('ui:tab-new', pane),
   navTab: (pane, dir) => ipcRenderer.send('ui:tab-nav', pane, dir),
-  mouseNav: (dir) => ipcRenderer.send('ui:mouse-nav', dir),
+  mouseNav: (dir, at) => ipcRenderer.send('ui:mouse-nav', dir, at),
   pane: (i) => ipcRenderer.send('ui:pane', i),
   extPopup: (n, x) => ipcRenderer.send('ui:ext-popup', n, x),
   panel: (kind, x) => ipcRenderer.send('ui:panel', kind, x),

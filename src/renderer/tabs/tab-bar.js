@@ -25,7 +25,7 @@ groups.forEach((g, i) => {
 document.addEventListener('mouseup', (e) => {
   if (e.button !== 3 && e.button !== 4) return;
   e.preventDefault();
-  api.mouseNav(e.button === 3 ? -1 : 1);
+  api.mouseNav(e.button === 3 ? -1 : 1, Date.now());
 });
 
 // La séparation des deux barres tombe sur celle des écrans.

@@ -8,6 +8,7 @@ const CHANGELOG = [
     notes: [
       'Installer un site comme une appli (PWA) : quand le site le permet, un bouton apparaît à gauche de ☆ dans la barre d\'adresse. L\'appli s\'ouvre dans sa propre fenêtre, depuis un raccourci du Bureau et du menu Démarrer ou « pwa n » ; « pwa rm n » la désinstalle.',
       'Ctrl+clic ouvre toujours le lien dans un onglet juste à côté de l\'onglet courant.',
+      'Retour arrière avec le bouton de la souris : un seul clic ne recule plus que d\'une page, même sur un site lent (il pouvait reculer de plusieurs pages, jusqu\'à l\'accueil).',
       'Retour arrière dans un onglet ouvert par un site (résultats ouverts dans un nouvel onglet) : retour à la page d\'où il vient au lieu de l\'accueil.',
       'Le player du son reste affiché quand la vidéo ou la musique est en pause, avec son réglage du volume.',
       'Un onglet glissé hors de la fenêtre ne reste plus collé à la souris une fois le bouton relâché.',
@@ -17,6 +18,7 @@ const CHANGELOG = [
     en: [
       'Install a site as an app (PWA): when the site allows it, a button appears left of ☆ in the address bar. The app opens in its own window, from a Desktop and Start menu shortcut or “pwa n”; “pwa rm n” uninstalls it.',
       'Ctrl+click always opens the link in a tab right next to the current one.',
+      'Mouse back button: one click now goes back one page only, even on a slow site (it could go back several pages, down to the home screen).',
       'Going back in a tab opened by a site (results opened in a new tab) now returns to the page it came from instead of the home screen.',
       'The audio player stays visible while the video or music is paused, with its volume control.',
       'A tab dragged out of the window no longer stays stuck to the mouse once the button is released.',
