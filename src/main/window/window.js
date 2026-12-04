@@ -125,6 +125,11 @@ function createWindow(bounds, inactive = false) {
     e.preventDefault();
     tabList.cycleTab(dir);
   });
+  // Clic ailleurs dans l'interface : la popup de la barre du bas (téléchargements…) se ferme,
+  // même si elle n'avait pas pris le focus (popup ↓ ouverte seule au début d'un téléchargement).
+  state.win.webContents.on('input-event', (e, input) => {
+    if (input.type === 'mouseDown' && state.panel && !state.panel.win.isDestroyed()) state.panel.win.close();
+  });
   // F11 ou la fenêtre qui sort du plein écran : la vidéo en sort aussi.
   state.win.on('leave-full-screen', () => {
     if (!state.fullTab) return;

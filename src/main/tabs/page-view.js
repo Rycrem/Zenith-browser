@@ -312,7 +312,10 @@ function wireWebContents(tab, wc) {
     output.toggleTerminal();
   });
   wc.on('input-event', (e, input) => {
-    if (input.type === 'mouseDown') state.lastCommandAt = 0;
+    if (input.type !== 'mouseDown') return;
+    state.lastCommandAt = 0;
+    // Clic dans la page : la popup de la barre du bas se ferme, même si elle n'avait pas le focus.
+    if (state.panel && !state.panel.win.isDestroyed()) state.panel.win.close();
   });
   wc.on('found-in-page', (e, r) => {
     if (!r.finalUpdate) return;
