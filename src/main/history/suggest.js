@@ -78,7 +78,7 @@ function suggestAction(action, arg) {
   if (action !== 'open' || !arg || !state.suggestList.some((s) => s.url === arg.url)) return;
   hideSuggest();
   state.win.webContents.send('suggest:done');
-  if (arg.newTab) tabList.createTab({ url: arg.url, background: true });
+  if (arg.newTab) tabList.createTab({ url: arg.url, background: true, opener: tabList.activeTab() });
   else navigation.navigate(tabList.activeTab(), arg.url);
 }
 
