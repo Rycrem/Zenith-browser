@@ -27,6 +27,7 @@ const completion = require('../terminal/completion');
 const favs = require('../favorites/favorites');
 const messengers = require('../messengers/messengers');
 const dl = require('../downloads/downloads');
+const pwa = require('../pwa/pwa');
 const { fromInternal } = require('../panels/popup-window');
 
 function setupIpc() {
@@ -316,6 +317,10 @@ function setupIpc() {
     if (w && w.win) w.win.focus();
   };
   onUi('ui:tab-drop', dropTab);
+  // Bouton d'installation de la barre d'adresse : le site devient une appli (PWA).
+  onUi('ui:pwa-install', () => {
+    pwa.install(tabList.activeTab(), (t, c) => output.print([{ t, c }])).catch((err) => output.print([{ t: `  ${err.message}`, c: 'err' }]));
+  });
   // ☆ de la barre d'adresse : ajoute la page aux favoris (sous son titre), ★ l'en retire.
   onUi('ui:fav-toggle', () => {
     const tab = tabList.activeTab();

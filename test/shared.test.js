@@ -403,3 +403,13 @@ test('config : raccourcis importés seulement s\'ils sont valides', () => {
   const r = parseConfig(JSON.stringify({ format: 1, settings: { shortcuts: { 'new-tab': ['CmdOrCtrl+Shift+O'], clear: [], find: ['n importe quoi'], x: 'y' } } }));
   assert.deepStrictEqual(r.settings.shortcuts, { 'new-tab': ['CmdOrCtrl+Shift+O'], clear: [] });
 });
+
+test('pwa : manifeste installable ou non', () => {
+  const { parseManifest } = require('../src/shared/pwa');
+  const m = { name: 'Notes', display: 'standalone', start_url: '/app/?src=pwa', icons: [{ src: 'i/48.png', sizes: '48x48' }, { src: 'i/512.png', sizes: '512x512' }, { src: 'i/logo.svg', sizes: 'any', type: 'image/svg+xml' }] };
+  assert.deepStrictEqual(parseManifest(m, 'https://ex.com/manifest.json', 'https://ex.com/page'), { name: 'Notes', url: 'https://ex.com/app/?src=pwa', scope: 'https://ex.com/app/', icon: 'https://ex.com/i/512.png' });
+  assert.strictEqual(parseManifest({ ...m, display: 'browser' }, 'https://ex.com/manifest.json', 'https://ex.com/'), null);
+  assert.strictEqual(parseManifest({ ...m, icons: [] }, 'https://ex.com/manifest.json', 'https://ex.com/'), null);
+  assert.strictEqual(parseManifest({ ...m, start_url: 'https://autre.com/' }, 'https://ex.com/manifest.json', 'https://ex.com/'), null);
+  assert.strictEqual(parseManifest({ ...m, scope: '/' }, 'https://ex.com/manifest.json', 'https://ex.com/').scope, 'https://ex.com/');
+});

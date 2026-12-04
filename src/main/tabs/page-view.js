@@ -19,6 +19,7 @@ const contextMenu = require('./context-menu');
 const audio = require('../audio/audio');
 const favicon = require('./favicon');
 const mobile = require('../page/mobile');
+const pwa = require('../pwa/pwa');
 
 function ensureView(tab) {
   if (tab.view) return tab.view;
@@ -192,6 +193,7 @@ function wireWebContents(tab, wc) {
   wc.on('did-frame-finish-load', () => audio.applyVolume(tab));
   wc.on('did-stop-loading', () => {
     tab.loading = false;
+    pwa.detect(tab);
     favicon.faviconLoaded(tab);
     tab.blank = false;
     // Notre bouton seulement si le store n'a pas appelé webstorePrivate entre-temps (le sien marche alors).
@@ -219,6 +221,7 @@ function wireWebContents(tab, wc) {
   });
   wc.on('did-navigate', (e, url) => {
     tab.shownPage = true;
+    tab.pwa = null;
     favicon.faviconNavigated(tab);
     navigation.recordNavigation(tab, wc);
     tab.url = url;

@@ -93,6 +93,7 @@ const COMMANDS = [
   ['term', '', 'cacher le terminal (Ctrl+² pour le rappeler)'],
   ['fullscreen', '[on | off]', 'plein écran (F11)'],
   ['quit / exit', '', 'quitter le navigateur'],
+  ['pwa', '[n | rm n]', 'applis installées depuis la barre d\'adresse (bouton à gauche de ☆) : n l\'ouvre dans sa fenêtre, rm n la désinstalle'],
   ['ps', '', 'processus de Zenith (onglets, extensions, applis…) avec leur mémoire et leur PID du Gestionnaire des tâches'],
   ['update', '[install | electron]', 'vérifier ou installer les mises à jour (appli et Electron)'],
   ['update -v', '[version]', 'versions publiées : choisir une version, lire ses notes et l\'installer'],
@@ -103,7 +104,7 @@ const COMMANDS = [
 const COMMAND_NAMES = [
   'brows', 'ia', 'go', 'clicks', 'back', 'unsafe', 'fwd', 'reload', 'home', 'tab', 'close', 'split', 'focus',
   'fav', 'add', 'undo', 'hist', 'clean', 'find', 'ext', 'dl', 'alias', 'unalias', 'engine',
-  'theme', 'mode', 'gpu', 'lasttab', 'preview', 'keys', 'settings', 'private', 'prive', 'lang', 'tty', 'perm', 'update', 'devtools', 'term', 'whatsapp', 'messages', 'gmail', 'chat', 'discord', 'fullscreen', 'quit', 'exit', 'help', 'clear', 'popback', 'config', 'default', 'ps',
+  'theme', 'mode', 'gpu', 'lasttab', 'preview', 'keys', 'settings', 'private', 'prive', 'lang', 'tty', 'perm', 'update', 'devtools', 'term', 'whatsapp', 'messages', 'gmail', 'chat', 'discord', 'fullscreen', 'quit', 'exit', 'help', 'clear', 'popback', 'config', 'default', 'ps', 'pwa',
 ];
 
 const SUBCOMMANDS = {
@@ -129,6 +130,7 @@ const SUBCOMMANDS = {
   keys: ['reset', ...SHORTCUTS.map((s) => s.id)],
   settings: ['general', 'ia', 'alias', 'ext', 'perm', 'update', 'keys', 'keys-terminal', 'keys-tabs', 'keys-nav', 'keys-window', 'keys-panels', 'keys-dev'],
   reload: ['hard'],
+  pwa: ['rm'],
   config: ['export', 'import'],
   whatsapp: ['pin', 'unpin', 'reload', 'zoom', 'close'],
   messages: ['pin', 'unpin', 'reload', 'zoom', 'close'],
@@ -142,7 +144,7 @@ const ARG_SHAPES = {
   help: null, '?': null, clear: null, home: null, accueil: null, back: null, b: null, fwd: null, f: null,
   reload: /^hard$/i, r: /^hard$/i, n: null, next: null, p: null, prev: null, clicks: null, links: null, l: null, term: null, quit: null, exit: null, q: null, fullscreen: /^(on|off)$/i, fs: /^(on|off)$/i, tty: /^(on|off)$/i, gpu: /^(on|off)$/i, lasttab: /^(quit|keep)$/i, preview: /^(on|off|\d+([.,]\d+)?)$/i,
   keys: new RegExp(`^(reset|${SHORTCUTS.map((s) => s.id).join('|')})$`, 'i'),
-  undo: null, ps: null, focus: null, unsafe: null, settings: /^(general|ia|alias|ext|perm|update|keys(-(terminal|tabs|nav|window|panels|dev))?)$/i, reglages: /^(general|ia|alias|ext|perm|update|keys(-(terminal|tabs|nav|window|panels|dev))?)$/i, 'réglages': /^(general|ia|alias|ext|perm|update|keys(-(terminal|tabs|nav|window|panels|dev))?)$/i, popback: null, default: null, config: /^(export|import)$/i, lang: /^(fr|en)$/i, langue: /^(fr|en)$/i, update: /^(install|electron|auto|-v|versions)$/i,
+  undo: null, ps: null, pwa: /^(\d+|rm)$/i, focus: null, unsafe: null, settings: /^(general|ia|alias|ext|perm|update|keys(-(terminal|tabs|nav|window|panels|dev))?)$/i, reglages: /^(general|ia|alias|ext|perm|update|keys(-(terminal|tabs|nav|window|panels|dev))?)$/i, 'réglages': /^(general|ia|alias|ext|perm|update|keys(-(terminal|tabs|nav|window|panels|dev))?)$/i, popback: null, default: null, config: /^(export|import)$/i, lang: /^(fr|en)$/i, langue: /^(fr|en)$/i, update: /^(install|electron|auto|-v|versions)$/i,
   whatsapp: /^(pin|unpin|reload|zoom|close)$/i, messages: /^(pin|unpin|reload|zoom|close)$/i, gmail: /^(pin|unpin|reload|zoom|close)$/i, chat: /^(pin|unpin|reload|zoom|close)$/i, discord: /^(pin|unpin|reload|zoom|close)$/i,
   tab: /^(\d+|new|save)$/i, tabs: /^(\d+|new|save)$/i, close: /^\d+$/, dl: /^(\d+|cancel|rm|del)$/i, split: /^(off|close)$/i,
   devtools: /^(detach|detacher|attach|rattacher|close|off)$/i, dev: /^(detach|detacher|attach|rattacher|close|off)$/i,

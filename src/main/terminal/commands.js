@@ -38,6 +38,7 @@ const permissions = require('../security/permissions');
 const menu = require('../window/menu');
 const messengers = require('../messengers/messengers');
 const processes = require('../commands/processes');
+const pwa = require('../pwa/pwa');
 
 const tr = t; // là où une variable locale « t » (un onglet) cache t()
 
@@ -455,6 +456,9 @@ async function exec(raw, depth = 0) {
         break;
       case 'config':
         await configFile.configCommand(args[0], args.slice(1).join(' '), say);
+        break;
+      case 'pwa':
+        pwa.pwaCommand(args, say);
         break;
       case 'ps':
         processes.processCommand(say);

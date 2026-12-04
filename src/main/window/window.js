@@ -22,7 +22,8 @@ function savedBounds() {
 
 // La fenêtre de l'état en cours (state.inWindow). bounds : position voulue (onglet détaché),
 // sinon celle gardée du dernier lancement. inactive : montrée sans prendre le focus.
-function createWindow(bounds, inactive = false) {
+// hidden : pas montrée (Zenith lancé par le raccourci d'une appli installée).
+function createWindow(bounds, inactive = false, hidden = false) {
   // Les onglets montent dans la barre de titre, noire, à côté des boutons de la fenêtre.
   const mac = process.platform === 'darwin';
   const own = state.current();
@@ -30,7 +31,7 @@ function createWindow(bounds, inactive = false) {
     width: 1280,
     height: 820,
     ...(bounds || savedBounds()),
-    show: !inactive,
+    show: !inactive && !hidden,
     minWidth: 640,
     minHeight: 420,
     backgroundColor: theme.isLight() ? '#F6F7F9' : '#0E1116',

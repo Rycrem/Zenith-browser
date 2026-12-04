@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld('brows', {
   moveTabToPane: (id, idx, pos) => ipcRenderer.send('ui:tab-to-pane', id, idx, pos),
   detachTab: (id, sx, sy, ox, oy) => ipcRenderer.send('ui:tab-detach', id, sx, sy, ox, oy),
   favToggle: () => ipcRenderer.send('ui:fav-toggle'),
+  pwaInstall: () => ipcRenderer.send('ui:pwa-install'),
   linkMenu: (idx, n) => ipcRenderer.send('ui:link-menu', idx, n),
   dragFile: (idx, n) => ipcRenderer.send('ui:drag-file', idx, n),
   dragTabWindow: (sx, sy) => ipcRenderer.send('ui:tab-drag-move', sx, sy),
