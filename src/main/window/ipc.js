@@ -267,6 +267,18 @@ function setupIpc() {
       snapPreview(!under && atTop(p) ? screen.getDisplayNearestPoint(p).workArea : null, w.win);
     }, 16);
     tabDrag = d;
+    // Bouton relâché sans que l'interface d'origine le voie (Windows lui reprend parfois la souris) :
+    // la fenêtre recevait encore la souris sans bouton appuyé et restait collée au curseur. On la pose.
+    const wc = w.win.webContents;
+    const released = (ev, input) => {
+      if (tabDrag !== d) return void wc.off('input-event', released);
+      if (input.type !== 'mouseUp' && (input.type !== 'mouseMove' || (input.modifiers || []).includes('leftbuttondown'))) return;
+      wc.off('input-event', released);
+      const p = screen.getCursorScreenPoint();
+      forcedDrop = { id: tab.id, at: Date.now() };
+      dropTab(null, tab.id, p.x, p.y);
+    };
+    wc.on('input-event', released);
   });
   onUi('ui:tab-drag-move', (e, sx, sy) => {
     if (tabDrag && Number.isFinite(sx) && Number.isFinite(sy)) tabDrag.last = { x: sx, y: sy, at: Date.now() };
@@ -276,8 +288,10 @@ function setupIpc() {
     const d = tabDrag || winMove;
     if (d && d.over && d.over.win.webContents === e.sender && Number.isInteger(gap)) d.gap = { gap, side, w: d.over };
   });
-  onUi('ui:tab-drop', (e, id, sx, sy) => {
+  let forcedDrop = { id: null, at: 0 }; // pose faite ici, avant le message de l'interface
+  const dropTab = (e, id, sx, sy) => {
     const drag = endDrag();
+    if (!drag && forcedDrop.id === id && Date.now() - forcedDrop.at < 1000) return;
     const tab = state.allTabs().find((tb) => tb.id === id);
     if (!tab || !Number.isFinite(sx) || !Number.isFinite(sy)) return;
     const own = state.windowOfTab(tab);
@@ -300,7 +314,8 @@ function setupIpc() {
     const b = state.win.getBounds();
     const w = tabList.detachTab(tab, { x: Math.round(sx - 60), y: Math.round(sy - 18), width: b.width, height: b.height });
     if (w && w.win) w.win.focus();
-  });
+  };
+  onUi('ui:tab-drop', dropTab);
   // ☆ de la barre d'adresse : ajoute la page aux favoris (sous son titre), ★ l'en retire.
   onUi('ui:fav-toggle', () => {
     const tab = tabList.activeTab();
