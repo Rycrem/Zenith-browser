@@ -91,6 +91,13 @@ function goBack(tab) {
   const w = nh.getActiveIndex();
   if (tab.screenAt && tab.screenAt[w]) return showHistoryScreen(tab, w);
   if (nh.canGoBack()) return traverse(tab, -1);
+  // Onglet ouvert par un lien d'un autre onglet (site qui ouvre ses résultats dans un nouvel onglet) :
+  // rien avant dans celui-ci, on revient à la page d'où il vient au lieu de l'accueil de Zenith.
+  const opener = tab.openerId && tabList.getTab(tab.openerId);
+  if (opener) {
+    tabList.closeTab(tab);
+    return tabList.selectTab(opener);
+  }
   return screens.showHome(tab);
 }
 
