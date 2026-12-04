@@ -65,12 +65,12 @@ function audioTabs() {
   return state.tabs.filter((t) => t.view && (t.audible || t.media));
 }
 
-// Le player disparaît quand plus aucun onglet ne joue de son ; il reste pour un média mis en pause
-// avec son bouton, qu'on puisse le reprendre.
+// Le player reste affiché tant qu'un onglet a un média, même en pause (qu'on puisse le reprendre
+// ou régler son volume) ; il disparaît quand la page change ou que l'onglet se ferme.
 function audioState() {
   const list = audioTabs();
   return {
-    show: list.some((t) => t.media === 'playing' || t.audible || t.pausedByPlayer),
+    show: list.length > 0,
     playing: list.some((t) => t.media === 'playing' || t.audible),
     volume: globalVolume(),
     muted: !!state.settings.data.muteAll,
