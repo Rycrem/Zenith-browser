@@ -4,6 +4,15 @@
 // Ajouter une entrée en tête à chaque nouvelle version : notes en français, en anglais dans `en`.
 const CHANGELOG = [
   {
+    version: '0.2.8',
+    notes: [
+      'Une appli installée (PWA) déjà ouverte revient au premier plan quand on la relance (menu Démarrer, recherche Windows, Bureau ou « pwa n »), au lieu d\'ouvrir une deuxième fenêtre.',
+    ],
+    en: [
+      'An installed app (PWA) that is already open comes back to the front when launched again (Start menu, Windows search, Desktop or “pwa n”), instead of opening a second window.',
+    ],
+  },
+  {
     version: '0.2.7',
     notes: [
       'Installer un site comme une appli (PWA) : quand le site le permet, un bouton apparaît à gauche de ☆ dans la barre d\'adresse. L\'appli s\'ouvre dans sa propre fenêtre, depuis un raccourci du Bureau et du menu Démarrer ou « pwa n » ; « pwa rm n » la désinstalle.',
