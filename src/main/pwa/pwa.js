@@ -122,11 +122,19 @@ function openInZenith(url) {
   });
 }
 
-const appWindows = new Set();
+const appWindows = new Map(); // id de l'appli -> sa fenêtre
 
 function openApp(id) {
   const p = list().find((x) => x.id === id);
   if (!p) return false;
+  // Déjà ouverte (raccourci, recherche Windows, « pwa n ») : sa fenêtre revient au premier plan.
+  const open = appWindows.get(id);
+  if (open && !open.isDestroyed()) {
+    if (open.isMinimized()) open.restore();
+    open.show();
+    open.focus();
+    return true;
+  }
   const png = path.join(dir(), `${p.id}.png`);
   const win = new BrowserWindow({
     width: 1100,
@@ -138,7 +146,7 @@ function openApp(id) {
   });
   // Sa propre icône dans la barre des tâches, à part de Zenith.
   if (process.platform === 'win32') win.setAppDetails({ appId: appUserModelId(p), appIconPath: path.join(dir(), `${p.id}.ico`), relaunchCommand: `"${process.execPath}" ${app.isPackaged ? '' : `"${app.getAppPath()}" `}--zenith-app=${p.id}`, relaunchDisplayName: p.name });
-  appWindows.add(win);
+  appWindows.set(id, win);
   const wc = win.webContents;
   wc.setWindowOpenHandler(({ url, disposition }) => {
     if (disposition === 'new-window') return { action: 'allow' }; // connexion OAuth…
@@ -151,7 +159,7 @@ function openApp(id) {
     openInZenith(e.url);
   });
   win.on('closed', () => {
-    appWindows.delete(win);
+    appWindows.delete(id);
     // Ouverte seule depuis son raccourci : Zenith (caché) se ferme avec elle.
     if (!appWindows.size && !state.allWindows().some((w) => w.win && !w.win.isDestroyed() && w.win.isVisible())) app.quit();
   });
