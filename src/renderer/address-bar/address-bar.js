@@ -100,6 +100,12 @@ const urlBars = [...document.querySelectorAll('form.url')].map((form, i) => {
     // Laisse passer un clic sur une suggestion avant de fermer la liste.
     setTimeout(() => { if (document.activeElement !== input) closeSuggest(); }, 200);
   });
+  // Le site s'installe comme une appli (PWA) : bouton à gauche de ☆, seulement quand c'est possible.
+  $('.url-pwa', form).append(installIcon());
+  $('.url-pwa', form).addEventListener('click', () => {
+    choosePane();
+    api.pwaInstall();
+  });
   // ☆ : la page dans les favoris ; ★ (déjà dedans) l'en retire.
   $('.url-fav', form).addEventListener('click', () => {
     choosePane();
@@ -126,6 +132,10 @@ function renderUrlBars() {
   for (const { form, input, i } of urlBars) {
     const info = barInfo(i);
     if (document.activeElement !== input) input.value = siteOf(info.url);
+    const inst = $('.url-pwa', form);
+    inst.hidden = !info.install;
+    inst.title = t('Installer l\'appli');
+    inst.setAttribute('aria-label', inst.title);
     const b = $('.url-fav', form);
     const on = !!info.fav;
     b.textContent = on ? '★' : '☆';

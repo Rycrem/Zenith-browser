@@ -138,7 +138,7 @@ async function panelAction(kind, action, arg) {
     // Seulement une adresse qui est bien dans les favoris.
     if (!fav.allLinks(state.favorites.data.tree).some((l) => l.url === arg.url)) return;
     if (state.panel && state.panel.kind === 'fav' && !state.panel.win.isDestroyed()) state.panel.win.close();
-    if (arg.newTab) tabList.createTab({ url: arg.url, background: true });
+    if (arg.newTab) tabList.createTab({ url: arg.url, background: true, opener: tabList.activeTab() });
     else navigation.navigate(tabList.activeTab(), arg.url);
   } else if (kind === 'fav' && ['copy', 'remove', 'edit'].includes(action) && arg && typeof arg.path === 'string') {
     // Clic droit sur un favori de la popup.

@@ -26,6 +26,7 @@ const menu = require('./window/menu');
 const ipc = require('./window/ipc');
 const mainWindow = require('./window/window');
 const messengers = require('./messengers/messengers');
+const pwa = require('./pwa/pwa');
 
 // Les données de l'ancien nom (dev-brows) passent dans le dossier Zenith au premier lancement.
 // Un dossier Zenith sans réglages (créé vide par Electron) ne compte pas. Si le déplacement
@@ -80,7 +81,18 @@ if (!app.requestSingleInstanceLock()) {
   journal.log('Zenith est déjà ouvert : adresses passées à la fenêtre ouverte');
   app.exit(0);
 }
-app.on('second-instance', (e, argv) => defaultBrowser.openExternalUrls(argv));
+// Raccourci d'une appli installée (PWA) : sa fenêtre s'ouvre. Zenith relancé sans adresse : sa fenêtre
+// cachée (ouverte pour une appli) se montre.
+app.on('second-instance', (e, argv) => {
+  const id = pwa.appIdIn(argv);
+  if (id && pwa.openApp(id)) return;
+  if (!defaultBrowser.urlsIn(argv).length) {
+    const w = state.allWindows().find((x) => x.win && !x.win.isDestroyed());
+    if (w && !w.win.isVisible()) w.win.show();
+    return;
+  }
+  defaultBrowser.openExternalUrls(argv);
+});
 // Un plantage du processus principal ne passe par aucun code JavaScript : seul un rapport de
 // plantage (gardé sur le disque, jamais envoyé) et le témoin de session en laissent une trace.
 app.setPath('crashDumps', path.join(app.getPath('userData'), 'Crashpad'));
@@ -164,7 +176,10 @@ app.whenReady().then(async () => {
   webauthn.setupWebAuthn();
   googleLogin.setupGoogleLogin();
   menu.buildMenu();
-  mainWindow.createWindow();
+  const appId = pwa.appIdIn(process.argv);
+  const appOnly = !!appId && (state.settings.data.pwas || []).some((p) => p.id === appId);
+  mainWindow.createWindow(undefined, false, appOnly);
+  if (appOnly) pwa.openApp(appId);
   const startUrls = defaultBrowser.urlsIn(process.argv.slice(1));
   if (startUrls.length) for (const url of startUrls) tabList.createTab({ url });
   else tabList.createTab();

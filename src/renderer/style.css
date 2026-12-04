@@ -220,6 +220,9 @@ form.url .url-input::placeholder { color: var(--dim); }
 form.url .url-copy { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 0 3px 3px 0; color: var(--dim); }
 .copy-icon { width: 16px; height: 16px; display: block; }
 form.url .url-copy:hover { background: var(--bg-raised); color: var(--text); }
+form.url .url-pwa { flex: none; width: 26px; height: 26px; display: grid; place-items: center; color: var(--dim); }
+form.url .url-pwa:hover { background: var(--bg-raised); color: var(--text); }
+form.url .url-pwa[hidden] { display: none; }
 form.url .url-fav { flex: none; width: 26px; height: 26px; display: grid; place-items: center; color: var(--dim); font-size: 15px; }
 form.url .url-fav:hover:not(:disabled) { background: var(--bg-raised); color: var(--text); }
 form.url .url-fav.on { color: var(--accent); }

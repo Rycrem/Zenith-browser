@@ -22,7 +22,8 @@ function savedBounds() {
 
 // La fenêtre de l'état en cours (state.inWindow). bounds : position voulue (onglet détaché),
 // sinon celle gardée du dernier lancement. inactive : montrée sans prendre le focus.
-function createWindow(bounds, inactive = false) {
+// hidden : pas montrée (Zenith lancé par le raccourci d'une appli installée).
+function createWindow(bounds, inactive = false, hidden = false) {
   // Les onglets montent dans la barre de titre, noire, à côté des boutons de la fenêtre.
   const mac = process.platform === 'darwin';
   const own = state.current();
@@ -30,7 +31,7 @@ function createWindow(bounds, inactive = false) {
     width: 1280,
     height: 820,
     ...(bounds || savedBounds()),
-    show: !inactive,
+    show: !inactive && !hidden,
     minWidth: 640,
     minHeight: 420,
     backgroundColor: theme.isLight() ? '#F6F7F9' : '#0E1116',
@@ -124,6 +125,11 @@ function createWindow(bounds, inactive = false) {
     if (!dir) return;
     e.preventDefault();
     tabList.cycleTab(dir);
+  });
+  // Clic ailleurs dans l'interface : la popup de la barre du bas (téléchargements…) se ferme,
+  // même si elle n'avait pas pris le focus (popup ↓ ouverte seule au début d'un téléchargement).
+  state.win.webContents.on('input-event', (e, input) => {
+    if (input.type === 'mouseDown' && state.panel && !state.panel.win.isDestroyed()) state.panel.win.close();
   });
   // F11 ou la fenêtre qui sort du plein écran : la vidéo en sort aussi.
   state.win.on('leave-full-screen', () => {

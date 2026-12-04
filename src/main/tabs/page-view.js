@@ -19,6 +19,7 @@ const contextMenu = require('./context-menu');
 const audio = require('../audio/audio');
 const favicon = require('./favicon');
 const mobile = require('../page/mobile');
+const pwa = require('../pwa/pwa');
 
 function ensureView(tab) {
   if (tab.view) return tab.view;
@@ -54,7 +55,7 @@ const NAV_SCRIPT = `if (!window.__zenithNav) {
   addEventListener('mouseup', (e) => {
     if (e.button !== 3 && e.button !== 4) return;
     e.preventDefault();
-    console.debug('${NAV_MARK}' + (e.button === 3 ? -1 : 1));
+    console.debug('${NAV_MARK}' + (e.button === 3 ? -1 : 1) + ':' + Date.now());
   }, true);
 }`;
 
@@ -192,6 +193,7 @@ function wireWebContents(tab, wc) {
   wc.on('did-frame-finish-load', () => audio.applyVolume(tab));
   wc.on('did-stop-loading', () => {
     tab.loading = false;
+    pwa.detect(tab);
     favicon.faviconLoaded(tab);
     tab.blank = false;
     // Notre bouton seulement si le store n'a pas appelé webstorePrivate entre-temps (le sien marche alors).
@@ -219,6 +221,7 @@ function wireWebContents(tab, wc) {
   });
   wc.on('did-navigate', (e, url) => {
     tab.shownPage = true;
+    tab.pwa = null;
     favicon.faviconNavigated(tab);
     navigation.recordNavigation(tab, wc);
     tab.url = url;
@@ -289,7 +292,8 @@ function wireWebContents(tab, wc) {
     const p = tabList.paneOf(tab);
     if (p < 0) return;
     state.activePane = p;
-    navigation.mouseNav(Number(e.message.slice(NAV_MARK.length)) < 0 ? -1 : 1);
+    const [dir, at] = e.message.slice(NAV_MARK.length).split(':').map(Number);
+    navigation.mouseNav(dir < 0 ? -1 : 1, at);
   });
   // Chromium donne le clavier à une page qui vient de s'ouvrir, même cachée (Ctrl+clic) :
   // il revient à l'onglet affiché, sinon Ctrl+Tab et les autres raccourcis ne répondaient plus.
@@ -312,7 +316,10 @@ function wireWebContents(tab, wc) {
     output.toggleTerminal();
   });
   wc.on('input-event', (e, input) => {
-    if (input.type === 'mouseDown') state.lastCommandAt = 0;
+    if (input.type !== 'mouseDown') return;
+    state.lastCommandAt = 0;
+    // Clic dans la page : la popup de la barre du bas se ferme, même si elle n'avait pas le focus.
+    if (state.panel && !state.panel.win.isDestroyed()) state.panel.win.close();
   });
   wc.on('found-in-page', (e, r) => {
     if (!r.finalUpdate) return;

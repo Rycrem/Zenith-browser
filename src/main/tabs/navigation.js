@@ -91,6 +91,13 @@ function goBack(tab) {
   const w = nh.getActiveIndex();
   if (tab.screenAt && tab.screenAt[w]) return showHistoryScreen(tab, w);
   if (nh.canGoBack()) return traverse(tab, -1);
+  // Onglet ouvert par un lien d'un autre onglet (site qui ouvre ses résultats dans un nouvel onglet) :
+  // rien avant dans celui-ci, on revient à la page d'où il vient au lieu de l'accueil de Zenith.
+  const opener = tab.openerId && tabList.getTab(tab.openerId);
+  if (opener) {
+    tabList.closeTab(tab);
+    return tabList.selectTab(opener);
+  }
   return screens.showHome(tab);
 }
 
@@ -139,11 +146,14 @@ function navActive(dir) {
   } catch {}
 }
 
-// Un même clic des boutons de la souris peut arriver deux fois (Windows et la page).
+// Un même clic des boutons de la souris peut arriver deux fois (Windows et la page). La page
+// signale l'heure du clic (at) : sur un site lent (AliExpress…), son message arrivait plus d'une
+// seconde après celui de Windows et faisait reculer d'une page de plus, parfois jusqu'à l'accueil.
 let lastMouseNav = 0;
-function mouseNav(dir) {
-  if (Date.now() - lastMouseNav < 300) return;
-  lastMouseNav = Date.now();
+function mouseNav(dir, at) {
+  const when = Number.isFinite(at) && Math.abs(Date.now() - at) < 10000 ? at : Date.now();
+  if (Math.abs(when - lastMouseNav) < 300) return;
+  lastMouseNav = when;
   navActive(dir);
 }
 

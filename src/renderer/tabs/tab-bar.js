@@ -25,7 +25,7 @@ groups.forEach((g, i) => {
 document.addEventListener('mouseup', (e) => {
   if (e.button !== 3 && e.button !== 4) return;
   e.preventDefault();
-  api.mouseNav(e.button === 3 ? -1 : 1);
+  api.mouseNav(e.button === 3 ? -1 : 1, Date.now());
 });
 
 // La séparation des deux barres tombe sur celle des écrans.
@@ -108,6 +108,8 @@ function startTabDrag(e, tb) {
   };
   const move = (ev) => {
     // Détaché : sa fenêtre suit la souris (le processus principal la déplace).
+    // Bouton déjà relâché sans pointerup reçu : la fenêtre est posée au lieu de rester collée.
+    if (d.detached && !ev.buttons) return void up(ev);
     if (d.detached) return void api.dragTabWindow(ev.screenX, ev.screenY);
     const raw = ev.clientX - d.startX;
     // Tiré vers le bas de plus de 5 % de la hauteur de l'écran, l'onglet part dans sa propre

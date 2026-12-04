@@ -10,6 +10,7 @@ const findInPage = require('../search/find-in-page');
 const audio = require('../audio/audio');
 const mobile = require('../page/mobile');
 const messengers = require('../messengers/messengers');
+const pwa = require('../pwa/pwa');
 
 const tr = t; // là où une variable locale « t » (un onglet) cache t()
 
@@ -186,11 +187,11 @@ function lastDownload() {
 }
 
 // Barre d'adresse d'un écran : l'adresse (vide sur un écran du terminal), le favori qui y mène,
-// et site : une page qu'on peut ajouter aux favoris.
+// site : une page qu'on peut ajouter aux favoris, install : un site qu'on peut installer comme appli.
 function barOf(tab) {
   const url = tab.screen && tab.screen.kind !== 'tty' && tab.screen.kind !== 'cert' ? '' : tab.url;
   const here = (!tab.screen || tab.screen.kind === 'tty') && fav.findByUrl(state.favorites.data.tree, tab.url);
-  return { url, fav: here ? here.path : null, site: !tab.screen };
+  return { url, fav: here ? here.path : null, site: !tab.screen, install: pwa.canInstall(tab) };
 }
 
 // Ce qui suit « @ » dans l'invite : le site, l'écran, ou l'IA de la discussion.
