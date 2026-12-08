@@ -49,7 +49,7 @@ contextBridge.exposeInMainWorld('brows', {
   recentMenu: () => ipcRenderer.send('ui:recent-menu'),
   findResult: (r) => ipcRenderer.send('ui:find-result', r),
   on: (channel, fn) => {
-    if (!['state', 'term:print', 'term:focus', 'term:toggle', 'term:clear', 'ui:panel', 'ui:find', 'suggest:done', 'ui:tab-hover', 'ui:tab-arrived', 'ui:messenger', 'ui:apps-hover', 'ui:apps-drop'].includes(channel)) return;
+    if (!['state', 'term:print', 'term:focus', 'term:toggle', 'term:clear', 'ui:panel', 'ui:find', 'suggest:done', 'ui:tab-hover', 'ui:tab-arrived', 'ui:messenger', 'ui:apps-hover', 'ui:apps-drop', 'ui:middle-click'].includes(channel)) return;
     ipcRenderer.on(channel, (e, ...args) => fn(...args));
   },
 });

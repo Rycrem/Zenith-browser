@@ -266,6 +266,13 @@ document.addEventListener('mouseup', (e) => {
   middleId = null;
 });
 
+// Clic molette sur l'onglet qui sert de barre de titre (Windows, seul onglet) : reçu du système.
+api.on('ui:middle-click', (x, y) => {
+  const el = document.elementFromPoint(x, y);
+  const tab = el && el.closest('#tabbar .tab');
+  if (tab) api.closeTab(Number(tab.dataset.id));
+});
+
 function tabEl(tb, shown) {
   return h(
     'div',
