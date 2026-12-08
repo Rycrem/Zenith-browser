@@ -4,6 +4,17 @@
 // Ajouter une entrée en tête à chaque nouvelle version : notes en français, en anglais dans `en`.
 const CHANGELOG = [
   {
+    version: '0.2.9',
+    notes: [
+      'Le clic molette ferme l\'onglet du premier coup, même pendant qu\'une page charge ou change de titre.',
+      'La pastille des non-lus des applis (WhatsApp, Messages, Discord…) ne clignote plus quand un message arrive.',
+    ],
+    en: [
+      'Middle-click closes the tab on the first try, even while a page is loading or changing its title.',
+      'The unread badge of the apps (WhatsApp, Messages, Discord…) no longer blinks when a message arrives.',
+    ],
+  },
+  {
     version: '0.2.8',
     notes: [
       'Une appli installée (PWA) déjà ouverte revient au premier plan quand on la relance (menu Démarrer, recherche Windows, Bureau ou « pwa n »), au lieu d\'ouvrir une deuxième fenêtre.',
