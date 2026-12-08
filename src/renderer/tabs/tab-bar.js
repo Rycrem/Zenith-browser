@@ -255,15 +255,36 @@ api.on('ui:tab-arrived', (id) => {
   setTimeout(() => { if (arrivedId === id) arrivedId = null; }, 700);
 });
 
+// Clic molette sur un onglet : la barre est redessinée à chaque changement d'un onglet (titre,
+// chargement, son), souvent entre l'appui et le relâchement ; auxclick ne partirait alors pas.
+// L'onglet est retrouvé par son numéro au relâchement.
+let middleId = null;
+document.addEventListener('mouseup', (e) => {
+  if (e.button !== 1 || middleId === null) return;
+  const el = e.target.closest && e.target.closest('#tabbar .tab');
+  if (el && el.dataset.id === String(middleId)) api.closeTab(middleId);
+  middleId = null;
+});
+
+// Clic molette sur l'onglet qui sert de barre de titre (Windows, seul onglet) : reçu du système.
+api.on('ui:middle-click', (x, y) => {
+  const el = document.elementFromPoint(x, y);
+  const tab = el && el.closest('#tabbar .tab');
+  if (tab) api.closeTab(Number(tab.dataset.id));
+});
+
 function tabEl(tb, shown) {
   return h(
     'div',
     {
       class: `tab${shown ? ' active' : ''}${tb.private ? ' private' : ''}${tb.id === arrivedId ? ' arrived' : ''}${state.windowHandle ? ' handle' : ''}`,
       'data-id': tb.id,
-      // Clic molette : ferme l'onglet.
-      onmousedown: (e) => { if (e.button === 1) e.preventDefault(); },
-      onauxclick: (e) => { if (e.button === 1) api.closeTab(tb.id); },
+      // Clic molette : ferme l'onglet (au relâchement, voir middleId).
+      onmousedown: (e) => {
+        if (e.button !== 1) return;
+        e.preventDefault();
+        middleId = tb.id;
+      },
       onpointerdown: (e) => {
         previewOff();
         startTabDrag(e, tb);

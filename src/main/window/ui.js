@@ -130,6 +130,7 @@ function sendStateNow() {
   const tabPreview = require('../tabs/preview'); // ici : require circulaire sinon (popup-window → theme → ui)
   const favHere = tab && (!tab.screen || tab.screen.kind === 'tty') && fav.findByUrl(state.favorites.data.tree, tab.url);
   state.win.webContents.send('state', {
+    favBarKey: require('../favorites/favorites').favBarKey(),
     user: os.userInfo().username,
     lang: getLang(),
     accent: theme.accentColor(),

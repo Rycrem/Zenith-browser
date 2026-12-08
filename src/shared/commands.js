@@ -62,7 +62,7 @@ const COMMANDS = [
   ['close', '[n]', 'fermer l\'onglet courant ou le numéro n'],
   ['popback', '', 'rouvrir les onglets de la dernière fois'],
   ['split', '[off [1|2]]', 'deux écrans côte à côte ; « focus » change d\'écran, « split off » ferme l\'autre'],
-  ['fav', '[dossier]', 'liste des favoris'],
+  ['fav', '[dossier]', 'favoris (popup au-dessus de la barre du bas)'],
   ['add', '[dossier/]nom', 'ajouter la page aux favoris (crée le dossier si besoin)'],
   ['fav rm', '<chemin | n>', 'supprimer un favori ou un dossier'],
   ['fav mv', '<chemin> <destination>', 'déplacer un favori'],

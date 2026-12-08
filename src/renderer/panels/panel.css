@@ -171,6 +171,8 @@ button.link { border: none; padding: 0; color: var(--accent); text-decoration: u
 }
 
 .fav:hover, .fav.active { background: var(--bg-raised); }
+.fav.manage { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 6px; }
+.fav.manage .icon { color: var(--accent); }
 /* Glisser-déposer : trait avant/après, cadre pour « dans le dossier ». */
 .fav[draggable="true"] { position: relative; }
 .fav.dragging { opacity: .4; }

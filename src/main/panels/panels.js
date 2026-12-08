@@ -21,7 +21,7 @@ let panelClosed = { kind: null, at: 0 };
 
 function sendPanel(kind) {
   if (!state.panel || state.panel.kind !== kind || state.panel.win.isDestroyed()) return;
-  state.panel.win.webContents.send('panel:data', panelData.PANELS[kind].data());
+  state.panel.win.webContents.send('panel:data', panelData.PANELS[kind].data(state.panel.opts));
 }
 
 const sendDl = () => {
@@ -31,14 +31,16 @@ const sendDl = () => {
 
 // Ouvre la popup au-dessus de son bouton de la barre du bas, ou la ferme.
 // x : bord droit du bouton (téléchargements, à droite) ou bord gauche (favoris, à gauche).
-function togglePanel(kind, x) {
+// opts (favoris) : { folder } un dossier de la barre, { more } les favoris qui n'y tiennent pas.
+function togglePanel(kind, x, opts) {
+  const key = kind + JSON.stringify(opts || null);
   if (state.panel && !state.panel.win.isDestroyed()) {
-    const same = state.panel.kind === kind;
+    const same = state.panel.key === key;
     state.panel.win.close();
     if (same) return;
   }
   // Le clic sur le bouton fait d'abord perdre le focus à la popup, qui se ferme : ce clic ne la rouvre pas.
-  if (panelClosed.kind === kind && Date.now() - panelClosed.at < 300) return;
+  if (panelClosed.kind === key && Date.now() - panelClosed.at < 300) return;
   const { file, width } = panelData.PANELS[kind];
   const win = state.win;
   const place = (height) => {
@@ -51,12 +53,12 @@ function togglePanel(kind, x) {
     return { x: Math.max(b.x, Math.min(left, b.x + b.width - width)), y: b.y + b.height - height - 28, width, height };
   };
   const pw = popupWindow(file, place(160));
-  state.panel = { kind, win: pw, place };
+  state.panel = { kind, key, opts, win: pw, place };
   pw.webContents.once('did-finish-load', () => sendPanel(kind));
   pw.once('ready-to-show', () => pw.show());
   pw.on('blur', () => !pw.isDestroyed() && !dl.isDragging() && pw.close());
   pw.on('closed', () => {
-    panelClosed = { kind, at: Date.now() };
+    panelClosed = { kind: key, at: Date.now() };
     if (state.panel && state.panel.win === pw) state.panel = null;
     if (kind === 'apps') ui.sendState(); // la flèche se retourne
   });
@@ -134,6 +136,11 @@ async function panelAction(kind, action, arg) {
       if (state.mobile && state.mobile.custom && state.mobile.name === arg.name) mobile.setMobile(null);
     }
     sendPanel('mobile');
+  } else if (kind === 'fav' && action === 'manage') {
+    // « Gérer les favoris… » : la popup complète, au début de la barre.
+    if (state.panel && !state.panel.win.isDestroyed()) state.panel.win.close();
+    panelClosed = { kind: null, at: 0 };
+    togglePanel('fav', 0);
   } else if (kind === 'fav' && action === 'open' && arg && typeof arg.url === 'string') {
     // Seulement une adresse qui est bien dans les favoris.
     if (!fav.allLinks(state.favorites.data.tree).some((l) => l.url === arg.url)) return;

@@ -7,6 +7,98 @@ function extBadge(e) {
   return b;
 }
 
+// ------------------------------------------------ barre des favoris
+
+// Le premier niveau des favoris, à gauche de la barre du bas. Ses boutons ne sont recréés que
+// quand les favoris changent (favBarKey), pour que clics et glisser ne soient pas perdus.
+// Ceux qui ne tiennent pas sont cachés et passent dans ».
+const favBarEl = h('span', { id: 'fav-bar' });
+let favBarKey = null;
+let favHidden = [];
+let favDrag = null; // nom du favori glissé
+
+function favOpenFolder(name, el) {
+  api.panel('fav', el.getBoundingClientRect().left, { folder: name });
+}
+
+const favMore = h('button', {
+  type: 'button',
+  id: 'fav-more',
+  class: 'chip fav',
+  title: t('Autres favoris'),
+  onclick: (e) => api.panel('fav', e.currentTarget.getBoundingClientRect().left, favHidden.length ? { more: favHidden } : undefined),
+}, '»');
+
+function favChip(f) {
+  const folder = f.type === 'folder';
+  const newTab = (e) => e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1;
+  const icon = folder ? h('span', { class: 'fav-folder' }, '▣')
+    : h('img', { class: 'favicon', src: f.icon || 'zenith.png', alt: '', onerror: (e) => { if (!e.target.src.endsWith('zenith.png')) e.target.src = 'zenith.png'; } });
+  const b = h('button', {
+    type: 'button',
+    class: `chip fav${folder ? ' folder' : ''}`,
+    draggable: 'true',
+    'data-name': f.name,
+    title: folder ? t('{name}/ · {n} favoris', { name: f.name, n: f.count }) : `${f.name}\n${f.url}`,
+    onclick: (e) => (folder ? favOpenFolder(f.name, e.currentTarget) : api.favOpen(f.url, newTab(e))),
+    onmousedown: (e) => { if (e.button === 1) e.preventDefault(); },
+    onauxclick: (e) => { if (e.button === 1 && !folder) api.favOpen(f.url, true); },
+  }, icon, h('span', { class: 'fav-name' }, f.name), folder ? ' ▴' : null);
+  // Glisser un favori à une autre place de la barre, ou dans un dossier (son milieu).
+  const where = (e) => {
+    const r = b.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width;
+    if (folder) return x < 0.25 ? 'before' : x > 0.75 ? 'after' : 'into';
+    return x < 0.5 ? 'before' : 'after';
+  };
+  const clear = () => favBarEl.querySelectorAll('.drop-before, .drop-after, .drop-into').forEach((el) => el.classList.remove('drop-before', 'drop-after', 'drop-into'));
+  b.addEventListener('dragstart', (e) => {
+    favDrag = f.name;
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', f.name);
+    b.classList.add('dragging');
+  });
+  b.addEventListener('dragend', () => {
+    favDrag = null;
+    b.classList.remove('dragging');
+    clear();
+  });
+  b.addEventListener('dragover', (e) => {
+    if (!favDrag || favDrag === f.name) return;
+    e.preventDefault();
+    clear();
+    b.classList.add(`drop-${where(e)}`);
+  });
+  b.addEventListener('dragleave', () => b.classList.remove('drop-before', 'drop-after', 'drop-into'));
+  b.addEventListener('drop', (e) => {
+    if (!favDrag) return;
+    e.preventDefault();
+    clear();
+    api.favMove(favDrag, f.name, where(e));
+  });
+  return b;
+}
+
+// Cache les favoris qui dépassent ; » apparaît s'il en manque, ou s'il n'y a aucun favori (popup vide).
+function layoutFavBar() {
+  const chipsEl = [...favBarEl.children];
+  chipsEl.forEach((el) => { el.hidden = false; });
+  favMore.hidden = false;
+  const right = favBarEl.getBoundingClientRect().right;
+  favHidden = chipsEl.filter((el) => el.getBoundingClientRect().right > right + 0.5).map((el) => el.dataset.name);
+  chipsEl.forEach((el) => { el.hidden = favHidden.includes(el.dataset.name); });
+  favMore.hidden = chipsEl.length > 0 && !favHidden.length;
+}
+new ResizeObserver(layoutFavBar).observe(favBarEl);
+
+async function updateFavBar() {
+  if (state.favBarKey === favBarKey) return;
+  favBarKey = state.favBarKey;
+  const items = await api.favBar();
+  fill(favBarEl, items.map(favChip));
+  layoutFavBar();
+}
+
 function renderStatus() {
   // Pendant qu'on fait glisser le volume, ne pas recréer la barre (le curseur serait lâché).
   if (volumeDragging) return;
@@ -22,10 +114,9 @@ function renderStatus() {
   // Pastille de l'extension (chrome.action.setBadgeText), à sa couleur.
   e.badge && e.enabled ? extBadge(e) : null));
   fill($('#status'), [
-    h('button', { type: 'button', id: 'fav-chip', class: 'chip', title: t('Favoris (Ctrl+Maj+B)'), onclick: () => openPanel('fav') }, t('★ favoris')),
+    favBarEl,
+    favMore,
     s.mode === 'TTY' ? h('span', {}, 'TTY') : null,
-    h('span', { class: 'addr' }, s.host),
-    s.fav ? h('span', {}, `★ ${s.fav}`) : null,
     s.split ? h('span', {}, t('split · écran {n}', { n: state.activePane + 1 })) : null,
     s.devtools ? h('span', { class: 'dev' },
       'DevTools ',
@@ -56,6 +147,9 @@ function renderStatus() {
       onclick: () => run('settings', { echo: false }),
     }, gearIcon()),
   ]);
+  favMore.title = favHidden.length ? t('Autres favoris') : t('Favoris (Ctrl+Maj+B)');
+  updateFavBar();
+  layoutFavBar();
 }
 
 // Bouton ↓ : l'icône plonge quand un téléchargement commence, et un liseré vert fait le tour du

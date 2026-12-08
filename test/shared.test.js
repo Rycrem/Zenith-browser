@@ -316,6 +316,7 @@ test('applis de discussion : non-lus du titre, adresses, épinglage', () => {
   assert.strictEqual(M.unreadFromTitle('(12) Discord | #général'), 12);
   assert.strictEqual(M.unreadFromTitle('• Discord | #général'), -1);
   assert.strictEqual(M.unreadFromTitle('WhatsApp'), 0);
+  assert.ok(M.unreadRank(-1) > M.unreadRank(0) && M.unreadRank(-1) < M.unreadRank(1));
   assert.ok(M.isOwnUrl('whatsapp', 'https://web.whatsapp.com/'));
   assert.ok(M.isOwnUrl('discord', 'https://canary.discord.com/channels/1'));
   assert.ok(!M.isOwnUrl('discord', 'https://evil-discord.com/'));

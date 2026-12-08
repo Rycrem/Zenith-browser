@@ -44,6 +44,16 @@ function createWindow(bounds, inactive = false, hidden = false) {
   state.bindEmitter(state.win, () => own);
   state.bindEmitter(state.win.webContents, () => own);
   state.win.setMenuBarVisibility(false);
+  // Windows, seul onglet : il déplace la fenêtre comme la barre de titre, et le système garde ses
+  // clics. Le clic molette y arrive comme WM_NCMBUTTONUP ; l'interface regarde ce qu'il y a dessous.
+  if (process.platform === 'win32') {
+    const win = state.win;
+    win.hookWindowMessage(0x00A8, (wParam, lParam) => {
+      const p = screen.screenToDipPoint({ x: lParam.readInt16LE(0), y: lParam.readInt16LE(2) });
+      const c = win.getContentBounds();
+      win.webContents.send('ui:middle-click', p.x - c.x, p.y - c.y);
+    });
+  }
   if (!bounds && state.settings.data.window && state.settings.data.window.maximized) state.win.maximize();
   state.win.on('focus', () => state.setFocused(own));
   if (inactive) state.win.showInactive();

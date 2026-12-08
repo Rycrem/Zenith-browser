@@ -395,11 +395,19 @@ function setupIpc() {
   onUi('ui:volume', (e, v) => Number.isFinite(v) && audio.setGlobalVolume(v));
   onUi('ui:media-toggle', () => audio.togglePlayAll().catch(() => {}));
   onUi('ui:mute-all', () => audio.setMuteAll(!state.settings.data.muteAll));
-  onUi('ui:panel', (e, kind, x) => {
+  onUi('ui:panel', (e, kind, x, opts) => {
     if (!panelData.PANELS[kind]) return;
     if (kind === 'apps' && Number.isFinite(x)) state.drawerX = x; // une appli ouverte du tiroir s'ouvre au-dessus de la flèche
-    panels.togglePanel(kind, Number.isFinite(x) ? x : undefined);
+    // Favoris : un dossier de la barre, ou ceux qui n'y tiennent pas (»).
+    let scope;
+    if (kind === 'fav' && opts && typeof opts.folder === 'string') scope = { folder: opts.folder };
+    else if (kind === 'fav' && opts && Array.isArray(opts.more)) scope = { more: opts.more.filter((n) => typeof n === 'string') };
+    panels.togglePanel(kind, Number.isFinite(x) ? x : undefined, scope);
   });
+  // Barre des favoris : ses favoris, ouvrir l'un d'eux, le glisser à une autre place.
+  handleUi('ui:fav-bar', () => favs.favBar());
+  onUi('ui:fav-open', (e, url, newTab) => panels.panelAction('fav', 'open', { url, newTab: !!newTab }));
+  onUi('ui:fav-move', (e, src, target, where) => panels.panelAction('fav', 'move', { src, target, where }));
   const fromModal = (e) => !!state.modal && !state.modal.win.isDestroyed() && e.sender === state.modal.win.webContents;
   const fromPanel = (e) => (state.panel && !state.panel.win.isDestroyed() && e.sender === state.panel.win.webContents ? state.panel : null);
   handleUi('ui:suggest', (e, text, rect) => {

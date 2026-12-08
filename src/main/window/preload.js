@@ -32,7 +32,10 @@ contextBridge.exposeInMainWorld('brows', {
   mouseNav: (dir, at) => ipcRenderer.send('ui:mouse-nav', dir, at),
   pane: (i) => ipcRenderer.send('ui:pane', i),
   extPopup: (n, x) => ipcRenderer.send('ui:ext-popup', n, x),
-  panel: (kind, x) => ipcRenderer.send('ui:panel', kind, x),
+  panel: (kind, x, opts) => ipcRenderer.send('ui:panel', kind, x, opts),
+  favBar: () => ipcRenderer.invoke('ui:fav-bar'),
+  favOpen: (url, newTab) => ipcRenderer.send('ui:fav-open', url, newTab),
+  favMove: (src, target, where) => ipcRenderer.send('ui:fav-move', src, target, where),
   tabMute: (id) => ipcRenderer.send('ui:tab-mute', id),
   volume: (v) => ipcRenderer.send('ui:volume', v),
   mediaToggle: () => ipcRenderer.send('ui:media-toggle'),
@@ -49,7 +52,7 @@ contextBridge.exposeInMainWorld('brows', {
   recentMenu: () => ipcRenderer.send('ui:recent-menu'),
   findResult: (r) => ipcRenderer.send('ui:find-result', r),
   on: (channel, fn) => {
-    if (!['state', 'term:print', 'term:focus', 'term:toggle', 'term:clear', 'ui:panel', 'ui:find', 'suggest:done', 'ui:tab-hover', 'ui:tab-arrived', 'ui:messenger', 'ui:apps-hover', 'ui:apps-drop'].includes(channel)) return;
+    if (!['state', 'term:print', 'term:focus', 'term:toggle', 'term:clear', 'ui:panel', 'ui:find', 'suggest:done', 'ui:tab-hover', 'ui:tab-arrived', 'ui:messenger', 'ui:apps-hover', 'ui:apps-drop', 'ui:middle-click'].includes(channel)) return;
     ipcRenderer.on(channel, (e, ...args) => fn(...args));
   },
 });

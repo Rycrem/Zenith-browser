@@ -45,6 +45,9 @@ function unreadFromTitle(title) {
   return /^[•●]/.test(s) ? -1 : 0;
 }
 
+// Pour comparer deux valeurs de unreadFromTitle : le simple point (-1) compte entre 0 et 1.
+const unreadRank = (n) => (n === -1 ? 0.5 : n);
+
 // Épingle id dans la liste (ordre de la barre) à la place index, ou à la fin ; le retire s'il y était.
 function pinAt(list, id, index) {
   const out = list.filter((x) => x !== id);
@@ -63,4 +66,4 @@ function isAccountPage(id, url) {
   return !u.search && /\/u\/\d+\/?$/.test(u.pathname);
 }
 
-module.exports = { MESSENGERS, isMessenger, isOwnUrl, isAppPage, isAccountPage, unreadFromTitle, pinAt };
+module.exports = { MESSENGERS, isMessenger, isOwnUrl, isAppPage, isAccountPage, unreadFromTitle, unreadRank, pinAt };

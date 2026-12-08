@@ -66,6 +66,7 @@ function refresh() {
   timer = setTimeout(() => {
     require('../panels/panels').sendPanel('fav');
     require('./favorites').refreshFavScreens();
+    require('../window/ui').sendStateAll(); // logos de la barre des favoris
   }, 300);
 }
 
