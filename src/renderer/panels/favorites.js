@@ -1,6 +1,8 @@
 'use strict';
 
 // Popup des favoris : l'arbre (dossiers repliables) ou, en tapant, les favoris qui correspondent.
+// Ouverte d'un dossier de la barre du bas (ou de ») : seulement ce dossier (data.prefix : son chemin),
+// avec « Gérer les favoris… » pour la popup complète.
 
 const filter = $('#filter');
 let data = null;
@@ -174,7 +176,7 @@ function matches(q) {
       if (c.type === 'folder') walk(c, path);
       else if (`${path} ${c.url} ${c.title || ''}`.toLowerCase().includes(q)) out.push({ ...c, path });
     }
-  })(data.tree, '');
+  })(data.tree, data.prefix);
   return out.map((l) => linkRow(l, l.path.includes('/') ? l.path.slice(0, l.path.lastIndexOf('/')) : host(l.url), 0));
 }
 
@@ -183,9 +185,10 @@ function render() {
   let rows;
   if (!data.tree.children.length) rows = [h('div', { class: 'empty' }, data.empty)];
   else {
-    rows = q ? matches(q) : treeRows(data.tree, '', 0, []);
+    rows = q ? matches(q) : treeRows(data.tree, data.prefix, 0, []);
     if (!rows.length) rows = [h('div', { class: 'empty' }, data.none)];
   }
+  if (data.manage) rows.push(h('div', { class: 'fav manage', onclick: () => window.panel.act('manage') }, h('span', { class: 'icon' }, '☰'), h('span', { class: 'label' }, data.manage), h('span', { class: 'sub' }, 'Ctrl+Maj+B')));
   $('#tree').replaceChildren(...rows);
   const links = [...document.querySelectorAll('.fav.link')];
   active = Math.min(active, Math.max(0, links.length - 1));

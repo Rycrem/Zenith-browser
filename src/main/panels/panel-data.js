@@ -90,12 +90,28 @@ function dlData() {
   };
 }
 
-function favData() {
+// opts.folder : un dossier de la barre des favoris ; opts.more : les favoris du premier niveau
+// qui ne tiennent pas dans la barre. Les chemins restent ceux de l'arbre complet (prefix).
+function favScope(opts) {
+  const root = state.favorites.data.tree;
+  const node = opts && typeof opts.folder === 'string' ? fav.getNode(root, opts.folder) : null;
+  if (node && node.type === 'folder') return { tree: node, prefix: fav.splitPath(opts.folder).join('/'), title: `${node.name}/` };
+  if (opts && Array.isArray(opts.more)) {
+    const names = new Set(opts.more.map(String));
+    return { tree: { type: 'folder', name: '', manual: true, children: fav.ordered(root).filter((c) => names.has(c.name)) }, prefix: '', title: t('favoris') };
+  }
+  return { tree: root, prefix: '', title: t('favoris'), full: true };
+}
+
+function favData(opts) {
   const tab = tabList.activeTab();
+  const scope = favScope(opts);
   return {
-    title: t('favoris'),
-    tree: state.favorites.data.tree,
-    icons: Object.fromEntries(fav.allLinks(state.favorites.data.tree).map((l) => [l.url, icons.iconFor(l.url)])),
+    title: scope.title,
+    tree: scope.tree,
+    prefix: scope.prefix,
+    manage: scope.full ? null : t('Gérer les favoris…'),
+    icons: Object.fromEntries(fav.allLinks(scope.tree).map((l) => [l.url, icons.iconFor(l.url)])),
     current: tab && !tab.screen ? tab.url : '',
     empty: t('Aucun favori : « add nom » ajoute la page, « fav import » ceux d\'un autre navigateur.'),
     none: t('Aucun favori ne correspond.'),

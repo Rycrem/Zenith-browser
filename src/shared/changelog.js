@@ -8,10 +8,14 @@ const CHANGELOG = [
     notes: [
       'Le clic molette ferme l\'onglet du premier coup, même pendant qu\'une page charge ou change de titre.',
       'La pastille des non-lus des applis (WhatsApp, Messages, Discord…) ne clignote plus quand un message arrive.',
+      'Sous Windows, le clic molette ferme aussi le seul onglet de la fenêtre.',
+      'Les favoris sont dans la barre du bas, avec le logo de leur site : un clic les ouvre (Ctrl+clic ou clic molette : nouvel onglet), un glisser les range. Un dossier ouvre sa liste au-dessus de la barre, » montre ceux qui ne tiennent pas et « Gérer les favoris… » ouvre la popup complète. « fav » ouvre cette popup au lieu d\'un onglet.',
     ],
     en: [
       'Middle-click closes the tab on the first try, even while a page is loading or changing its title.',
       'The unread badge of the apps (WhatsApp, Messages, Discord…) no longer blinks when a message arrives.',
+      'On Windows, middle-click also closes the only tab of the window.',
+      'Bookmarks now sit in the bottom bar, with their site\'s logo: a click opens them (Ctrl+click or middle-click: new tab), dragging reorders them. A folder opens its list above the bar, » shows the ones that don\'t fit and “Manage favorites…” opens the full popup. “fav” opens that popup instead of a tab.',
     ],
   },
   {

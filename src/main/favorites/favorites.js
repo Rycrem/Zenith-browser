@@ -58,6 +58,20 @@ function showFav(tab, folder) {
   screens.setScreen(tab, { kind: 'fav', folder: prefix, rows, counts: fav.countAll(node) }, numbered);
 }
 
+// Barre des favoris (barre du bas) : le premier niveau, dans l'ordre de la popup.
+// favBarKey change quand elle est à redessiner ; l'interface demande alors favBar(), logos compris.
+function favBar() {
+  return fav.ordered(state.favorites.data.tree).map((c) => (c.type === 'folder'
+    ? { type: 'folder', name: c.name, count: fav.allLinks(c).length }
+    : { type: 'link', name: c.name, url: c.url, icon: icons.iconFor(c.url) }));
+}
+
+function favBarKey() {
+  const top = fav.ordered(state.favorites.data.tree).map((c) => [c.type, c.name, c.url || fav.allLinks(c).length]);
+  const known = state.siteIcons ? Object.values(state.siteIcons.data.hosts).filter(Boolean).length : 0;
+  return `${JSON.stringify(top)}|${known}`;
+}
+
 function favPathArg(tab, arg) {
   // Accepte un chemin ou le numéro affiché dans « fav ».
   if (/^\d+$/.test(arg) && tab.numberedKind === 'fav') {
@@ -96,8 +110,20 @@ async function favCommand(tab, args, say) {
     saveFavorites();
     say(t('  ✓ renommé en {name}', { name: args[2] }), 'ok');
   }
-  const folder = !sub || ['mv', 'rename'].includes(sub) ? (tab.screen && tab.screen.kind === 'fav' ? tab.screen.folder : '') : args.join(' ');
-  showFav(tab, folder);
+  // Liste « fav » déjà affichée dans l'onglet : redessinée après mv / rename.
+  if (['mv', 'rename'].includes(sub)) {
+    if (tab.screen && tab.screen.kind === 'fav') showFav(tab, tab.screen.folder);
+    return;
+  }
+  // « fav » : la popup des favoris au-dessus de la barre du bas ; « fav dossier » : ce dossier seul.
+  const folder = args.join(' ');
+  if (folder) {
+    const node = fav.getNode(tree, folder);
+    if (!node || node.type !== 'folder') throw new Error(t('dossier introuvable : {folder}', { folder }));
+  }
+  const panel = state.panel && !state.panel.win.isDestroyed() ? state.panel : null;
+  if (panel && panel.kind === 'fav') panel.win.close();
+  panels.togglePanel('fav', 0, folder ? { folder: fav.splitPath(folder).join('/') } : undefined);
 }
 
-Object.assign(module.exports, { saveFavorites, showFav, favCommand, refreshFavScreens });
+Object.assign(module.exports, { saveFavorites, showFav, favCommand, refreshFavScreens, favBar, favBarKey });
