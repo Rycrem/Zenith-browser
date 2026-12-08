@@ -72,6 +72,9 @@ function openInTab(entry, url) {
   });
 }
 
+// Temps pendant lequel une baisse des non-lus doit tenir avant de s'afficher.
+const UNREAD_SETTLE_MS = 3000;
+
 function ensure(id) {
   if (apps[id]) return apps[id];
   const view = new WebContentsView({ webPreferences: { session: setupSession(id), preload: path.join(__dirname, 'messenger-preload.js'), sandbox: true, contextIsolation: true, backgroundThrottling: false } });
@@ -89,11 +92,20 @@ function ensure(id) {
     e.preventDefault();
     zoom(id, delta, delta === 0);
   });
-  wc.on('page-title-updated', (e, title) => {
-    const n = M.unreadFromTitle(title);
+  // Pour attirer l'oeil, les sites font clignoter leur titre (« (3) WhatsApp » / « Nouveau message »)
+  // et la pastille clignotait avec : une hausse s'affiche tout de suite, une baisse seulement si le
+  // titre la garde quelques secondes.
+  let settle = null;
+  const setUnread = (n) => {
     if (n === entry.unread) return;
     entry.unread = n;
     changed();
+  };
+  wc.on('page-title-updated', (e, title) => {
+    const n = M.unreadFromTitle(title);
+    clearTimeout(settle);
+    if (M.unreadRank(n) > M.unreadRank(entry.unread)) setUnread(n);
+    else settle = setTimeout(() => setUnread(n), UNREAD_SETTLE_MS);
   });
   wc.setWindowOpenHandler(({ url }) => {
     // Un autre compte (Gmail : /mail/u/1/) : dans l'appli, pas dans une popup.
