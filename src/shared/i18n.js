@@ -125,6 +125,8 @@
     'Gérer les favoris…': 'Manage favorites…',
     'Autres favoris': 'More favorites',
     'Chercher dans les favoris': 'Search favorites',
+    Recharger: 'Reload',
+    'Recharger sans le cache': 'Reload without the cache',
     '{name}/ · {n} favoris': '{name}/ · {n} favorites',
     "★ favoris": "★ bookmarks",
     "{n} o": "{n} B",
