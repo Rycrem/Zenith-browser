@@ -65,7 +65,7 @@ function favChip(f) {
       clearTimeout(favHoverTimer);
       if (folder) api.favLeave();
     },
-  }, icon, h('span', { class: 'fav-name' }, f.name));
+  }, icon, h('span', { class: 'fav-name' }, f.name), folder ? h('span', { class: 'fav-up' }, '▴') : null);
   // Glisser un favori à une autre place de la barre, ou dans un dossier (son milieu).
   const where = (e) => {
     const r = b.getBoundingClientRect();

@@ -88,6 +88,8 @@ function windowOf(wc) {
     if (w.win && !w.win.isDestroyed() && w.win.webContents === wc) return w;
     if (tabsOf(w).some((tb) => (tb.view && tb.view.webContents === wc) || (tb.dev && tb.dev.webContents === wc))) return w;
     for (const p of [w.panel, w.suggest, w.findWin, w.modal, w.drawer]) if (p && p.win && !p.win.isDestroyed() && p.win.webContents === wc) return w;
+    // Listes des sous-dossiers ouvertes à côté de la popup des favoris.
+    if (w.panel && w.panel.subs && w.panel.subs.some((s) => !s.win.isDestroyed() && s.win.webContents === wc)) return w;
     if (w.popupWin && !w.popupWin.isDestroyed() && w.popupWin.webContents === wc) return w;
   }
   return null;
