@@ -124,6 +124,7 @@
     "Favoris (Ctrl+Maj+B)": "Bookmarks (Ctrl+Shift+B)",
     'Gérer les favoris…': 'Manage favorites…',
     'Autres favoris': 'More favorites',
+    'Chercher dans les favoris': 'Search favorites',
     '{name}/ · {n} favoris': '{name}/ · {n} favorites',
     "★ favoris": "★ bookmarks",
     "{n} o": "{n} B",

@@ -141,6 +141,13 @@ function draggable(path, isFolder, row) {
   return row;
 }
 
+const HOVER_MS = 400;
+let hoverTimer = null;
+
+// Liste d'un dossier de la barre : elle se ferme quand la souris la quitte un moment.
+document.documentElement.addEventListener('mouseleave', () => data && data.autoClose && window.panel.act('leave'));
+document.documentElement.addEventListener('mouseenter', () => data && data.autoClose && window.panel.act('stay'));
+
 function indent(depth) {
   return depth ? h('span', { class: 'icon' }, '  '.repeat(depth)) : null;
 }
@@ -153,10 +160,21 @@ function treeRows(folder, prefix, depth, out) {
       out.push(draggable(path, true, h('div', {
         class: 'fav folder',
         onclick: () => {
+          clearTimeout(hoverTimer);
           if (isOpen) opened.delete(path);
           else opened.add(path);
           render();
         },
+        // La souris reste sur un sous-dossier fermé : il s'ouvre seul.
+        onmouseenter: () => {
+          clearTimeout(hoverTimer);
+          if (isOpen || dragPath) return;
+          hoverTimer = setTimeout(() => {
+            opened.add(path);
+            render();
+          }, HOVER_MS);
+        },
+        onmouseleave: () => clearTimeout(hoverTimer),
       }, indent(depth), h('span', { class: 'icon' }, isOpen ? '▾' : '▸'), h('span', { class: 'label' }, `${c.name}/`), h('span', { class: 'sub' }, String(count(c))))));
       if (isOpen) treeRows(c, path, depth + 1, out);
     } else out.push(linkRow(c, host(c.url), depth, path));
@@ -218,6 +236,8 @@ filter.addEventListener('keydown', (e) => {
 window.panel.onData((d) => {
   data = d;
   $('#title').textContent = d.title;
+  // Loupe : seulement le champ de recherche, sans titre.
+  document.body.classList.toggle('search', !!d.search);
   $('#hint').textContent = d.hint;
   filter.placeholder = d.filter;
   render();

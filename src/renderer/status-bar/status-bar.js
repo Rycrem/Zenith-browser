@@ -17,9 +17,21 @@ let favBarKey = null;
 let favHidden = [];
 let favDrag = null; // nom du favori glissé
 
-function favOpenFolder(name, el) {
-  api.panel('fav', el.getBoundingClientRect().left, { folder: name });
+// Un dossier s'ouvre au clic, ou seul quand la souris reste FAV_HOVER_MS dessus. Sa liste se ferme
+// quand la souris la quitte un moment (processus principal, favLeave).
+const FAV_HOVER_MS = 400;
+let favHoverTimer = null;
+function favOpenFolder(name, el, hover) {
+  api.panel('fav', el.getBoundingClientRect().left, { folder: name }, hover);
 }
+
+// Loupe : chercher dans tous les favoris.
+const favSearch = h('button', {
+  type: 'button',
+  id: 'fav-search',
+  class: 'chip fav',
+  onclick: (e) => api.panel('fav', e.currentTarget.getBoundingClientRect().left, { search: true }),
+}, searchIcon());
 
 const favMore = h('button', {
   type: 'button',
@@ -32,7 +44,7 @@ const favMore = h('button', {
 function favChip(f) {
   const folder = f.type === 'folder';
   const newTab = (e) => e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1;
-  const icon = folder ? h('span', { class: 'fav-folder' }, '▣')
+  const icon = folder ? null
     : h('img', { class: 'favicon', src: f.icon || 'zenith.png', alt: '', onerror: (e) => { if (!e.target.src.endsWith('zenith.png')) e.target.src = 'zenith.png'; } });
   const b = h('button', {
     type: 'button',
@@ -43,7 +55,17 @@ function favChip(f) {
     onclick: (e) => (folder ? favOpenFolder(f.name, e.currentTarget) : api.favOpen(f.url, newTab(e))),
     onmousedown: (e) => { if (e.button === 1) e.preventDefault(); },
     onauxclick: (e) => { if (e.button === 1 && !folder) api.favOpen(f.url, true); },
-  }, icon, h('span', { class: 'fav-name' }, f.name), folder ? ' ▴' : null);
+    onmouseenter: (e) => {
+      clearTimeout(favHoverTimer);
+      if (!folder || favDrag) return;
+      const el = e.currentTarget;
+      favHoverTimer = setTimeout(() => favOpenFolder(f.name, el, true), FAV_HOVER_MS);
+    },
+    onmouseleave: () => {
+      clearTimeout(favHoverTimer);
+      if (folder) api.favLeave();
+    },
+  }, icon, h('span', { class: 'fav-name' }, f.name));
   // Glisser un favori à une autre place de la barre, ou dans un dossier (son milieu).
   const where = (e) => {
     const r = b.getBoundingClientRect();
@@ -114,6 +136,7 @@ function renderStatus() {
   // Pastille de l'extension (chrome.action.setBadgeText), à sa couleur.
   e.badge && e.enabled ? extBadge(e) : null));
   fill($('#status'), [
+    favSearch,
     favBarEl,
     favMore,
     s.mode === 'TTY' ? h('span', {}, 'TTY') : null,
@@ -148,6 +171,7 @@ function renderStatus() {
     }, gearIcon()),
   ]);
   favMore.title = favHidden.length ? t('Autres favoris') : t('Favoris (Ctrl+Maj+B)');
+  favSearch.title = t('Chercher dans les favoris');
   updateFavBar();
   layoutFavBar();
 }

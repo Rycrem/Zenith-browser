@@ -402,15 +402,17 @@ th { color: var(--dim); }
 #status [hidden] { display: none !important; }
 /* Barre des favoris : à gauche de la barre du bas, ceux qui ne tiennent pas passent dans ». */
 #fav-bar { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 0 1 auto; overflow: hidden; }
-#status .chip.fav { flex: none; background: rgba(14, 17, 22, .12); color: var(--on-accent); gap: 5px; }
-#status .chip.fav:hover, #status .chip.fav:focus-visible { background: var(--bg); color: var(--text); }
+/* Fond noir pour tous ; les dossiers (sans icône) se reconnaissent à leur texte ambre. */
+#status .chip.fav { flex: none; background: #0E1116; color: #D6DEE8; gap: 5px; }
+#status .chip.fav.folder { color: #F2A541; }
+#status .chip.fav:hover, #status .chip.fav:focus-visible { background: #232B36; }
+#fav-search { padding: 0 6px; }
 #status .chip.fav .favicon { width: 14px; height: 14px; object-fit: contain; }
 #status .chip.fav .fav-name { max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
-#status .chip.fav .fav-folder { font-size: 11px; }
 #status .chip.fav.dragging { opacity: .4; }
-#status .chip.fav.drop-before { box-shadow: inset 2px 0 0 var(--bg); }
-#status .chip.fav.drop-after { box-shadow: inset -2px 0 0 var(--bg); }
-#status .chip.fav.drop-into { background: var(--bg); color: var(--text); }
+#status .chip.fav.drop-before { box-shadow: inset 2px 0 0 var(--accent); }
+#status .chip.fav.drop-after { box-shadow: inset -2px 0 0 var(--accent); }
+#status .chip.fav.drop-into { background: #232B36; box-shadow: inset 0 0 0 1px var(--accent); }
 #status .dev .pill { background: var(--bg); color: var(--text); font-size: 12px; }
 #status .dev .pill:hover { color: var(--accent); }
 #status .pill.zoom { background: var(--bg); color: var(--text); font-size: 12px; }

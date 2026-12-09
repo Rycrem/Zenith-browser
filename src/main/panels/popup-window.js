@@ -31,14 +31,18 @@ function lockInternal(wc) {
 const background = (priv) => (theme.isLight() ? '#F6F7F9' : priv ? '#1A1024' : '#0E1116');
 
 // Popup sans cadre, enfant de la fenêtre en cours, avec le pont panel-preload, aux couleurs de Zenith.
+// Transparente, pour ses coins arrondis ; une fenêtre qu'on redimensionne (tiroir des applis) ne
+// peut pas l'être sous Windows, elle garde un fond plein.
 function popupWindow(file, options, priv = state.privateMode) {
+  const solid = !!options.resizable;
   const w = new BrowserWindow({
     parent: state.win,
     frame: false,
     resizable: false,
     show: false,
     skipTaskbar: true,
-    backgroundColor: background(priv),
+    transparent: !solid,
+    backgroundColor: solid ? background(priv) : '#00000000',
     ...options,
     webPreferences: { preload: path.join(__dirname, 'panel-preload.js'), sandbox: true, contextIsolation: true },
   });

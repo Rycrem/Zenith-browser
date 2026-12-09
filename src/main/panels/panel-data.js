@@ -100,7 +100,7 @@ function favScope(opts) {
     const names = new Set(opts.more.map(String));
     return { tree: { type: 'folder', name: '', manual: true, children: fav.ordered(root).filter((c) => names.has(c.name)) }, prefix: '', title: t('favoris') };
   }
-  return { tree: root, prefix: '', title: t('favoris'), full: true };
+  return { tree: root, prefix: '', title: t('favoris'), full: true, search: !!(opts && opts.search) };
 }
 
 function favData(opts) {
@@ -111,6 +111,8 @@ function favData(opts) {
     tree: scope.tree,
     prefix: scope.prefix,
     manage: scope.full ? null : t('Gérer les favoris…'),
+    search: scope.search,
+    autoClose: !scope.full,
     icons: Object.fromEntries(fav.allLinks(scope.tree).map((l) => [l.url, icons.iconFor(l.url)])),
     current: tab && !tab.screen ? tab.url : '',
     empty: t('Aucun favori : « add nom » ajoute la page, « fav import » ceux d\'un autre navigateur.'),

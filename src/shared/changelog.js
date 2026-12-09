@@ -4,6 +4,21 @@
 // Ajouter une entrée en tête à chaque nouvelle version : notes en français, en anglais dans `en`.
 const CHANGELOG = [
   {
+    version: '0.2.10',
+    notes: [
+      'Barre des favoris : fond noir pour tous les favoris, les dossiers en texte ambre et sans icône.',
+      'Un dossier de la barre s\'ouvre tout seul quand la souris reste dessus, ses sous-dossiers aussi ; sa liste se ferme quand la souris la quitte.',
+      'Une loupe, tout à gauche de la barre du bas, cherche dans tous les favoris.',
+      'Nouveau style des popups (favoris, téléchargements, extensions, son, suggestions…) : coins arrondis et lignes surlignées en douceur.',
+    ],
+    en: [
+      'Bookmarks bar: black background for every bookmark, folders in amber text without an icon.',
+      'A folder of the bar opens by itself when the mouse rests on it, its subfolders too; its list closes when the mouse leaves it.',
+      'A magnifier, far left of the bottom bar, searches all bookmarks.',
+      'New popup style (bookmarks, downloads, extensions, sound, suggestions…): rounded corners and softly highlighted rows.',
+    ],
+  },
+  {
     version: '0.2.9',
     notes: [
       'Le clic molette ferme l\'onglet du premier coup, même pendant qu\'une page charge ou change de titre.',

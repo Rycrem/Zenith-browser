@@ -31,11 +31,18 @@ const sendDl = () => {
 
 // Ouvre la popup au-dessus de son bouton de la barre du bas, ou la ferme.
 // x : bord droit du bouton (téléchargements, à droite) ou bord gauche (favoris, à gauche).
-// opts (favoris) : { folder } un dossier de la barre, { more } les favoris qui n'y tiennent pas.
-function togglePanel(kind, x, opts) {
+// opts (favoris) : { folder } un dossier de la barre, { more } les favoris qui n'y tiennent pas,
+// { search } la recherche (loupe). hover : ouverte par la souris restée sur le dossier ; sans
+// prendre le focus, et déjà ouverte elle reste.
+function togglePanel(kind, x, opts, hover = false) {
   const key = kind + JSON.stringify(opts || null);
   if (state.panel && !state.panel.win.isDestroyed()) {
     const same = state.panel.key === key;
+    // Déjà ouverte par le survol : le clic (ou le survol) la garde ouverte, un second clic la ferme.
+    if (same && (hover || state.panel.hover)) {
+      state.panel.hover = false;
+      return void favLeave(false);
+    }
     state.panel.win.close();
     if (same) return;
   }
@@ -53,9 +60,9 @@ function togglePanel(kind, x, opts) {
     return { x: Math.max(b.x, Math.min(left, b.x + b.width - width)), y: b.y + b.height - height - 28, width, height };
   };
   const pw = popupWindow(file, place(160));
-  state.panel = { kind, key, opts, win: pw, place };
+  state.panel = { kind, key, opts, hover, win: pw, place };
   pw.webContents.once('did-finish-load', () => sendPanel(kind));
-  pw.once('ready-to-show', () => pw.show());
+  pw.once('ready-to-show', () => (hover ? pw.showInactive() : pw.show()));
   pw.on('blur', () => !pw.isDestroyed() && !dl.isDragging() && pw.close());
   pw.on('closed', () => {
     panelClosed = { kind: key, at: Date.now() };
@@ -66,6 +73,16 @@ function togglePanel(kind, x, opts) {
   pw.webContents.on('before-input-event', (e, input) => {
     if (input.key === 'Escape') pw.close();
   });
+}
+
+// Liste d'un dossier de la barre des favoris (ou de ») : elle se ferme quand la souris l'a quittée
+// (ou a quitté le dossier sans y entrer) depuis FAV_LEAVE_MS. leaving false : la souris est revenue.
+const FAV_LEAVE_MS = 700;
+function favLeave(leaving) {
+  const p = state.panel;
+  if (!p || p.kind !== 'fav' || !p.opts || p.opts.search || p.win.isDestroyed()) return;
+  clearTimeout(p.leaveTimer);
+  if (leaving) p.leaveTimer = setTimeout(() => !p.win.isDestroyed() && p.win.close(), FAV_LEAVE_MS);
 }
 
 // Actions demandées par une popup : seulement celles de son type, sur ses propres données.
@@ -136,6 +153,8 @@ async function panelAction(kind, action, arg) {
       if (state.mobile && state.mobile.custom && state.mobile.name === arg.name) mobile.setMobile(null);
     }
     sendPanel('mobile');
+  } else if (kind === 'fav' && (action === 'leave' || action === 'stay')) {
+    favLeave(action === 'leave');
   } else if (kind === 'fav' && action === 'manage') {
     // « Gérer les favoris… » : la popup complète, au début de la barre.
     if (state.panel && !state.panel.win.isDestroyed()) state.panel.win.close();
@@ -173,4 +192,4 @@ async function panelAction(kind, action, arg) {
   }
 }
 
-Object.assign(module.exports, { sendPanel, sendDl, togglePanel, panelAction });
+Object.assign(module.exports, { sendPanel, sendDl, togglePanel, panelAction, favLeave });
