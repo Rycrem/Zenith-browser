@@ -115,6 +115,22 @@ function puzzleIcon() {
 }
 
 // Roue dentée du bouton des réglages.
+// Loupe (recherche dans les favoris).
+function searchIcon() {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('class', 'mode-icon');
+  const p = document.createElementNS(NS, 'path');
+  p.setAttribute('d', 'M7 2a5 5 0 1 1 0 10A5 5 0 0 1 7 2zm3.6 8.6L14.5 14.5');
+  p.setAttribute('fill', 'none');
+  p.setAttribute('stroke', 'currentColor');
+  p.setAttribute('stroke-width', '1.8');
+  p.setAttribute('stroke-linecap', 'round');
+  svg.append(p);
+  return svg;
+}
+
 function gearIcon() {
   // Roue dentée pleine (tracé de Bootstrap Icons, licence MIT), plus lisible qu'un trait fin à cette taille.
   const NS = 'http://www.w3.org/2000/svg';

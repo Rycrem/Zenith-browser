@@ -7,6 +7,7 @@
   --dim: #8A96A6;
   --green: #7FD18B;
   --red: #F07B7B;
+  --chip: #1A212B;
   --mono: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', 'DejaVu Sans Mono', Consolas, monospace;
 }
 
@@ -14,6 +15,7 @@
   --bg: #1A1024;
   --bg-raised: #231531;
   --line: #36234B;
+  --chip: #2C1B3D;
   --text: #E2D9EC;
   --dim: #A08DB5;
   --green: #7FD18B;
@@ -23,6 +25,7 @@
   --bg: #F6F7F9;
   --bg-raised: #FFFFFF;
   --line: #D3D8DF;
+  --chip: #EEF1F4;
   --text: #1C232C;
   --dim: #5E6876;
   --green: #2E8B47;
@@ -31,9 +34,10 @@
 
 * { box-sizing: border-box; }
 
+/* La fenêtre est transparente : la popup est une carte aux coins arrondis (#pop). */
 html, body {
   margin: 0;
-  background: var(--bg);
+  background: transparent;
   color: var(--text);
   font: 13px/1.45 var(--mono);
   overflow: hidden;
@@ -41,11 +45,11 @@ html, body {
 
 ::-webkit-scrollbar { width: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; border: 2px solid var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; border: 2px solid var(--bg-raised); }
 ::-webkit-scrollbar-thumb:hover { background: var(--line); }
 ::-webkit-scrollbar-button { display: none; }
 
-#pop { border: 1px solid var(--accent); }
+#pop { background: var(--bg-raised); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 
 header {
   padding: 8px 12px;
@@ -55,18 +59,18 @@ header {
 
 .sign { color: var(--accent); }
 
-#rows { max-height: 360px; overflow-y: auto; }
+#rows { max-height: 360px; overflow-y: auto; padding: 5px; }
 
 .row {
   display: grid;
   grid-template-columns: 38px minmax(0, 1fr) auto auto auto;
   gap: 2px 10px;
   padding: 7px 12px;
-  border-bottom: 1px solid var(--line);
+  border-radius: 4px;
   cursor: pointer;
 }
 
-.row:hover { background: var(--bg-raised); }
+.row:hover { background: var(--chip); }
 .row.off { cursor: default; }
 
 .name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -150,35 +154,40 @@ button.link { border: none; padding: 0; color: var(--accent); text-decoration: u
   width: 100%;
   font: inherit;
   color: var(--text);
-  background: var(--bg-raised);
+  background: transparent;
   border: none;
   border-bottom: 1px solid var(--line);
   padding: 7px 12px;
   outline: none;
+  caret-color: var(--accent);
 }
+/* Loupe de la barre des favoris : le champ seul, précédé d'une loupe. */
+body.search header { display: none; }
+body.search #filter { padding-left: 32px; background: no-repeat 10px center / 14px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M7 2a5 5 0 1 1 0 10A5 5 0 0 1 7 2zm3.6 8.6L14.5 14.5' fill='none' stroke='%238A96A6' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E"); }
 
 #filter::placeholder { color: var(--dim); }
 
-#tree { max-height: 400px; overflow-y: auto; padding: 4px 0; }
+#tree { max-height: 400px; overflow-y: auto; padding: 5px; }
 
 .fav {
   display: flex;
   align-items: baseline;
   gap: 8px;
-  padding: 3px 12px;
+  padding: 5px 8px;
+  border-radius: 4px;
   white-space: nowrap;
   cursor: pointer;
 }
 
-.fav:hover, .fav.active { background: var(--bg-raised); }
-.fav.manage { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 6px; }
+.fav:hover, .fav.active { background: var(--chip); }
+.fav.manage { margin-top: 5px; box-shadow: 0 -5px 0 -4px var(--line); color: var(--dim); }
 .fav.manage .icon { color: var(--accent); }
 /* Glisser-déposer : trait avant/après, cadre pour « dans le dossier ». */
 .fav[draggable="true"] { position: relative; }
 .fav.dragging { opacity: .4; }
 .fav.drop-before { box-shadow: inset 0 2px 0 var(--accent); }
 .fav.drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
-.fav.drop-into { background: var(--bg-raised); outline: 1px solid var(--accent); outline-offset: -1px; }
+.fav.drop-into { background: var(--chip); outline: 1px solid var(--accent); outline-offset: -1px; }
 .fav .icon { color: var(--dim); flex: none; width: 1ch; }
 .fav.folder .icon { color: var(--accent); }
 .fav img.site-icon { width: 14px; height: 14px; object-fit: contain; align-self: center; }
@@ -195,6 +204,7 @@ button.link { border: none; padding: 0; color: var(--accent); text-decoration: u
   padding: 6px 12px;
   border-bottom: 1px solid var(--line);
 }
+.arow:last-child { border-bottom: none; }
 
 .arow > * { flex: none; }
 #all { color: var(--accent); }
@@ -213,9 +223,9 @@ button.link { border: none; padding: 0; color: var(--accent); text-decoration: u
 .arow button.pill { min-width: 40px; }
 
 /* Suggestions de l'adresse (historique) */
-#pop.suggest { padding: 3px 0; }
-.sug { display: flex; align-items: baseline; gap: 10px; height: 26px; padding: 0 10px; line-height: 26px; white-space: nowrap; cursor: pointer; }
-.sug:hover, .sug.active { background: var(--bg-raised); }
+#pop.suggest { padding: 5px; }
+.sug { display: flex; align-items: baseline; gap: 10px; height: 26px; padding: 0 8px; border-radius: 4px; line-height: 26px; white-space: nowrap; cursor: pointer; }
+.sug:hover, .sug.active { background: var(--chip); }
 .sug.active { box-shadow: inset 2px 0 0 var(--accent); }
 .sug .url { color: var(--green); overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; max-width: 60%; }
 .sug .title { color: var(--dim); font-size: 12px; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
@@ -228,7 +238,6 @@ button.link { border: none; padding: 0; color: var(--accent); text-decoration: u
 .find button:hover { background: var(--line); color: var(--text); }
 
 /* Question au milieu de la fenêtre (installer ou désinstaller une extension) */
-#pop.modal { border-radius: 4px; }
 .modal #message { margin: 0; padding: 14px 16px 6px; overflow-wrap: anywhere; }
 .modal #detail-label { margin: 0; padding: 4px 16px 0; color: var(--dim); font-size: 12px; }
 .modal #detail { margin: 0; padding: 4px 16px 6px 34px; max-height: 180px; overflow-y: auto; color: var(--dim); font-size: 12px; overflow-wrap: anywhere; }
@@ -250,11 +259,11 @@ button.link { border: none; padding: 0; color: var(--accent); text-decoration: u
 .dim { color: var(--dim); }
 
 /* Clic droit sur un favori : menu au thème de l'appli, et modification sur place. */
-#menu { position: fixed; z-index: 10; min-width: 160px; padding: 4px 0; background: var(--bg-raised); border: 1px solid var(--accent); border-radius: 4px; box-shadow: 0 6px 18px rgba(0, 0, 0, .35); }
-#menu .item { display: block; width: 100%; padding: 5px 12px; border: none; border-radius: 0; text-align: left; color: var(--text); }
-#menu .item:hover { background: var(--line); }
+#menu { position: fixed; z-index: 10; min-width: 160px; padding: 5px; background: var(--bg-raised); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 18px rgba(0, 0, 0, .35); }
+#menu .item { display: block; width: 100%; padding: 5px 8px; border: none; border-radius: 4px; text-align: left; color: var(--text); }
+#menu .item:hover { background: var(--chip); }
 #menu .item.danger { color: var(--red); }
-.fav.edit { align-items: center; padding: 4px 12px; background: var(--bg-raised); }
+.fav.edit { align-items: center; padding: 4px 8px; background: var(--chip); }
 .fav.edit .fields { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .fav.edit input { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 3px; padding: 2px 6px; outline: none; }
 .fav.edit input:focus { border-color: var(--accent); }
@@ -263,7 +272,7 @@ button.link { border: none; padding: 0; color: var(--accent); text-decoration: u
 .apps header { display: flex; justify-content: space-between; font-weight: 400; color: var(--dim); }
 #tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 6px 8px; }
 .tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 2px 6px; border: none; border-radius: 6px; color: var(--text); font-size: 12px; cursor: pointer; touch-action: none; }
-.tile:hover, .tile.open { background: var(--bg-raised); }
+.tile:hover, .tile.open { background: var(--chip); }
 .tile .app-icon { width: 30px; height: 30px; display: block; pointer-events: none; }
 .tile .name { pointer-events: none; }
 .tile .pin { position: absolute; left: 8px; top: 6px; color: var(--accent); font-size: 8px; }
@@ -273,7 +282,7 @@ body.dragging, body.dragging .tile { cursor: grabbing; }
 .app-badge.dot { min-width: 10px; width: 10px; height: 10px; padding: 0; right: 22px; top: 6px; }
 
 /* Barre du tiroir de discussion, au-dessus de l'appli. */
-body.drawer { height: 100vh; border: 1px solid var(--line); }
+body.drawer { height: 100vh; border: 1px solid var(--line); background: var(--bg); }
 .drawer header { height: 30px; display: flex; align-items: center; gap: 6px; padding: 0 6px 0 10px; font-size: 12px; }
 .drawer header .grow { flex: 1; }
 .drawer header button { width: 24px; height: 22px; border: none; border-radius: 3px; color: var(--dim); }
