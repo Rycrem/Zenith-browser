@@ -45,6 +45,12 @@ const urlBars = [...document.querySelectorAll('form.url')].map((form, i) => {
     choosePane();
     run('reload', { echo: false });
   });
+  // Clic droit : recharger sans le cache.
+  $('.url-reload', form).addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    choosePane();
+    api.reloadMenu();
+  });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const url = input.value.trim();

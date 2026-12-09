@@ -1,5 +1,8 @@
 'use strict';
 
+const { Menu } = require('electron');
+const K = require('../../shared/shortcuts');
+const state = require('../state');
 const { t } = require('../../shared/i18n');
 const { shortUrl } = require('../../shared/search');
 const ui = require('../window/ui');
@@ -130,6 +133,17 @@ function reloadTab(tab, hard = false) {
   ui.sendState();
 }
 
+// Clic droit sur ↻ de la barre d'adresse : recharger, ou recharger sans le cache.
+function reloadMenu() {
+  const tab = tabList.activeTab();
+  const keys = K.effective(state.settings.data.shortcuts);
+  const can = !!(tab && tab.view);
+  Menu.buildFromTemplate([
+    { label: t('Recharger'), accelerator: keys.reload[0], enabled: can, click: () => reloadTab(tab) },
+    { label: t('Recharger sans le cache'), accelerator: keys['hard-reload'][0], enabled: can, click: () => reloadTab(tab, true) },
+  ]).popup({ window: state.win });
+}
+
 function zoom(delta) {
   const tab = tabList.activeTab();
   if (!tab.view) return;
@@ -157,4 +171,4 @@ function mouseNav(dir, at) {
   navActive(dir);
 }
 
-Object.assign(module.exports, { navigate, unblank, recordNavigation, goBack, goForward, navActive, mouseNav, reloadTab, zoom });
+Object.assign(module.exports, { navigate, unblank, recordNavigation, goBack, goForward, navActive, mouseNav, reloadTab, reloadMenu, zoom });

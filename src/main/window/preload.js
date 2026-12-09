@@ -51,6 +51,7 @@ contextBridge.exposeInMainWorld('brows', {
   resetZoom: () => ipcRenderer.send('ui:zoom-reset'),
   aiReply: (text) => ipcRenderer.send('ui:ai-reply', text),
   recentMenu: () => ipcRenderer.send('ui:recent-menu'),
+  reloadMenu: () => ipcRenderer.send('ui:reload-menu'),
   findResult: (r) => ipcRenderer.send('ui:find-result', r),
   on: (channel, fn) => {
     if (!['state', 'term:print', 'term:focus', 'term:toggle', 'term:clear', 'ui:panel', 'ui:find', 'suggest:done', 'ui:tab-hover', 'ui:tab-arrived', 'ui:messenger', 'ui:apps-hover', 'ui:apps-drop', 'ui:middle-click'].includes(channel)) return;

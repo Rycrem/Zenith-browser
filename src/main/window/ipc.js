@@ -83,6 +83,7 @@ function setupIpc() {
     aiCommands.aiAsk(tab, q, tab.screen, (l, c) => output.print([{ t: l, c }]));
   });
   onUi('ui:recent-menu', () => tabList.recentMenu());
+  onUi('ui:reload-menu', () => navigation.reloadMenu());
   onUi('ui:find-result', (e, r) => {
     if (state.findWin && state.findWin.screen && !state.findWin.win.isDestroyed() && r) state.findWin.win.webContents.send('panel:data', { ordinal: Number(r.ordinal) || 0, matches: Number(r.matches) || 0 });
   });
@@ -411,7 +412,13 @@ function setupIpc() {
   onUi('ui:fav-open', (e, url, newTab) => panels.panelAction('fav', 'open', { url, newTab: !!newTab }));
   onUi('ui:fav-move', (e, src, target, where) => panels.panelAction('fav', 'move', { src, target, where }));
   const fromModal = (e) => !!state.modal && !state.modal.win.isDestroyed() && e.sender === state.modal.win.webContents;
-  const fromPanel = (e) => (state.panel && !state.panel.win.isDestroyed() && e.sender === state.panel.win.webContents ? state.panel : null);
+  // La popup de la barre du bas, ou une liste de sous-dossier ouverte à côté d'elle (favoris).
+  const fromPanel = (e) => {
+    const p = state.panel;
+    if (!p || p.win.isDestroyed()) return null;
+    if (e.sender === p.win.webContents) return p;
+    return p.subs.find((s) => !s.win.isDestroyed() && e.sender === s.win.webContents) || null;
+  };
   handleUi('ui:suggest', (e, text, rect) => {
     state.suggestList = suggestions.historySuggestions(text);
     suggestions.showSuggest(rect, -1);
@@ -439,7 +446,7 @@ function setupIpc() {
     if (fromModal(e)) return modal.modalAction(action);
     if (messengers.isDrawer(e.sender)) return messengers.drawerAction(action);
     const p = fromPanel(e);
-    if (p) panels.panelAction(p.kind, action, arg).catch((err) => output.print([{ t: `  ${err.message}`, c: 'err' }]));
+    if (p) panels.panelAction(p.kind, action, arg, p).catch((err) => output.print([{ t: `  ${err.message}`, c: 'err' }]));
   });
   // Téléchargement glissé depuis la popup ↓ (arg : son rang dans la liste).
   onPopup('panel:drag', (e, i) => {
@@ -449,7 +456,7 @@ function setupIpc() {
   onPopup('panel:size', (e, height) => {
     if (fromModal(e) && Number.isFinite(height)) return modal.modalSize(height);
     const p = fromPanel(e);
-    if (p && Number.isFinite(height)) p.win.setBounds(p.place(Math.min(Math.max(Math.ceil(height), 60), 520)));
+    if (p && Number.isFinite(height)) p.win.setBounds(p.place(Math.min(Math.max(Math.ceil(height), p.level ? 30 : 60), 520)));
   });
   onUi('ui:ext-popup', (e, n, x) => {
     try {

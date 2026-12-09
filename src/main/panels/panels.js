@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, shell, clipboard } = require('electron');
+const { app, shell, clipboard, BrowserWindow } = require('electron');
 const { t } = require('../../shared/i18n');
 const fav = require('../../shared/favorites');
 const state = require('../state');
@@ -22,6 +22,53 @@ let panelClosed = { kind: null, at: 0 };
 function sendPanel(kind) {
   if (!state.panel || state.panel.kind !== kind || state.panel.win.isDestroyed()) return;
   state.panel.win.webContents.send('panel:data', panelData.PANELS[kind].data(state.panel.opts));
+  for (const s of state.panel.subs) if (!s.win.isDestroyed()) s.win.webContents.send('panel:data', panelData.PANELS[kind].data(s.opts));
+}
+
+// ------------------------------------------------ sous-dossiers des favoris, collés sur le côté
+
+// Ferme les listes de sous-dossiers à partir du niveau level (0 : toutes).
+function closeSubs(p, level) {
+  while (p.subs.length > level) {
+    const s = p.subs.pop();
+    if (!s.win.isDestroyed()) s.win.close();
+  }
+}
+
+// La popup et ses sous-dossiers comptent comme une seule : le focus peut passer de l'une à l'autre.
+function closeOnBlur(p) {
+  setTimeout(() => {
+    if (p.win.isDestroyed() || dl.isDragging()) return;
+    const f = BrowserWindow.getFocusedWindow();
+    if (f && (f === p.win || p.subs.some((s) => s.win === f))) return;
+    p.win.close();
+  }, 0);
+}
+
+// Sous-dossier path ouvert depuis la liste from (popup ou sous-dossier), sur sa ligne (top : son
+// haut dans cette liste) : une liste collée à droite de from, à gauche s'il n'y a pas la place.
+const SUB_WIDTH = 300;
+function openSub(from, path, top) {
+  const p = state.panel;
+  const node = fav.getNode(state.favorites.data.tree, path);
+  if (!p || node === null || node.type !== 'folder') return;
+  const level = from === p ? 0 : from.level;
+  const open = p.subs[level];
+  if (open && open.opts.folder === path && !open.win.isDestroyed()) return void closeSubs(p, level + 1);
+  closeSubs(p, level);
+  const fb = from.win.getBounds();
+  const b = state.win.getContentBounds();
+  const x = fb.x + fb.width + SUB_WIDTH <= b.x + b.width ? fb.x + fb.width - 1 : fb.x - SUB_WIDTH + 1;
+  const place = (height) => ({ x, y: Math.max(b.y, Math.min(fb.y + Math.round(top) - 6, b.y + b.height - 28 - height)), width: SUB_WIDTH, height });
+  const w = popupWindow('favorites.html', place(120));
+  const entry = { kind: 'fav', win: w, place, level: level + 1, opts: { folder: path, sub: true } };
+  p.subs.push(entry);
+  w.webContents.once('did-finish-load', () => w.webContents.send('panel:data', panelData.PANELS.fav.data(entry.opts)));
+  w.once('ready-to-show', () => w.showInactive());
+  w.on('blur', () => closeOnBlur(p));
+  w.webContents.on('before-input-event', (e, input) => {
+    if (input.key === 'Escape') p.win.close();
+  });
 }
 
 const sendDl = () => {
@@ -60,11 +107,13 @@ function togglePanel(kind, x, opts, hover = false) {
     return { x: Math.max(b.x, Math.min(left, b.x + b.width - width)), y: b.y + b.height - height - 28, width, height };
   };
   const pw = popupWindow(file, place(160));
-  state.panel = { kind, key, opts, hover, win: pw, place };
+  const panel = { kind, key, opts, hover, win: pw, place, subs: [] };
+  state.panel = panel;
   pw.webContents.once('did-finish-load', () => sendPanel(kind));
   pw.once('ready-to-show', () => (hover ? pw.showInactive() : pw.show()));
-  pw.on('blur', () => !pw.isDestroyed() && !dl.isDragging() && pw.close());
+  pw.on('blur', () => closeOnBlur(panel));
   pw.on('closed', () => {
+    closeSubs(panel, 0);
     panelClosed = { kind: key, at: Date.now() };
     if (state.panel && state.panel.win === pw) state.panel = null;
     if (kind === 'apps') ui.sendState(); // la flèche se retourne
@@ -86,7 +135,8 @@ function favLeave(leaving) {
 }
 
 // Actions demandées par une popup : seulement celles de son type, sur ses propres données.
-async function panelAction(kind, action, arg) {
+// from : la liste qui demande (la popup, ou un de ses sous-dossiers).
+async function panelAction(kind, action, arg, from = state.panel) {
   if (kind === 'dl' || kind === 'dlnew') {
     if (action === 'dir') return void shell.openPath(app.getPath('downloads'));
     const d = Number.isInteger(arg) ? state.downloads[arg] : null;
@@ -153,6 +203,10 @@ async function panelAction(kind, action, arg) {
       if (state.mobile && state.mobile.custom && state.mobile.name === arg.name) mobile.setMobile(null);
     }
     sendPanel('mobile');
+  } else if (kind === 'fav' && action === 'sub' && arg && typeof arg.path === 'string' && Number.isFinite(arg.top)) {
+    openSub(from, arg.path, arg.top);
+  } else if (kind === 'fav' && action === 'unsub' && state.panel) {
+    closeSubs(state.panel, from === state.panel ? 0 : from.level);
   } else if (kind === 'fav' && (action === 'leave' || action === 'stay')) {
     favLeave(action === 'leave');
   } else if (kind === 'fav' && action === 'manage') {

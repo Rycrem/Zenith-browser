@@ -192,6 +192,9 @@ body.search #filter { padding-left: 32px; background: no-repeat 10px center / 14
 .fav.folder .icon { color: var(--accent); }
 .fav img.site-icon { width: 14px; height: 14px; object-fit: contain; align-self: center; }
 .fav.folder .label { color: var(--accent); }
+.fav.folder.side .arrow { margin-left: auto; color: var(--dim); }
+.fav.folder.side.open { background: var(--chip); }
+body.sub header, body.sub #filter, body.sub footer { display: none; }
 .fav .label { overflow: hidden; text-overflow: ellipsis; }
 .fav .sub { color: var(--dim); font-size: 12px; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .fav.here .label { color: var(--green); }

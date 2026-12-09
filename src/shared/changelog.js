@@ -4,6 +4,19 @@
 // Ajouter une entrée en tête à chaque nouvelle version : notes en français, en anglais dans `en`.
 const CHANGELOG = [
   {
+    version: '0.2.11',
+    notes: [
+      'Clic droit sur le bouton ↻ de la barre d\'adresse : recharger, ou recharger sans le cache.',
+      'Barre des favoris : les dossiers retrouvent leur flèche ▴ et leur nom en blanc.',
+      'Les sous-dossiers des favoris s\'ouvrent dans une liste collée sur le côté, au clic ou quand la souris reste dessus.',
+    ],
+    en: [
+      'Right-click on the ↻ button of the address bar: reload, or reload without the cache.',
+      'Bookmarks bar: folders get their ▴ arrow back, with their name in white.',
+      'Bookmark subfolders open in a list docked to the side, on click or when the mouse rests on them.',
+    ],
+  },
+  {
     version: '0.2.10',
     notes: [
       'Barre des favoris : fond noir pour tous les favoris, les dossiers en texte ambre et sans icône.',

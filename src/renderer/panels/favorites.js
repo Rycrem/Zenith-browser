@@ -41,6 +41,17 @@ function linkRow(l, sub, depth, path) {
     onclick: (e) => open(l.url, newTab(e)),
     onauxclick: (e) => e.button === 1 && open(l.url, true),
     oncontextmenu: (e) => showMenu(e, l, where),
+    // Liste d'un dossier : la souris reste sur un favori, le sous-dossier ouvert à côté se ferme.
+    onmouseenter: () => {
+      clearTimeout(hoverTimer);
+      if (!data.autoClose || !subOpen) return;
+      hoverTimer = setTimeout(() => {
+        subOpen = null;
+        window.panel.act('unsub');
+        render();
+      }, HOVER_MS);
+    },
+    onmouseleave: () => clearTimeout(hoverTimer),
   }, indent(depth), siteIcon(l.url), h('span', { class: 'label' }, l.name), h('span', { class: 'sub' }, sub)));
 }
 
@@ -152,10 +163,36 @@ function indent(depth) {
   return depth ? h('span', { class: 'icon' }, '  '.repeat(depth)) : null;
 }
 
+// Liste d'un dossier de la barre (data.autoClose) : un sous-dossier s'ouvre dans une liste collée
+// sur le côté, au clic ou quand la souris reste dessus. Dans la popup complète, il se déplie sur place.
+let subOpen = null; // chemin du sous-dossier ouvert à côté
+
+function openSide(path, row) {
+  clearTimeout(hoverTimer);
+  subOpen = path;
+  window.panel.act('sub', { path, top: row.getBoundingClientRect().top });
+  render();
+}
+
+function sideFolderRow(c, path) {
+  const row = h('div', {
+    class: `fav folder side${subOpen === path ? ' open' : ''}`,
+    onclick: () => openSide(path, row),
+    onmouseenter: () => {
+      clearTimeout(hoverTimer);
+      if (subOpen === path || dragPath) return;
+      hoverTimer = setTimeout(() => openSide(path, row), HOVER_MS);
+    },
+    onmouseleave: () => clearTimeout(hoverTimer),
+  }, h('span', { class: 'label' }, c.name), h('span', { class: 'sub' }, String(count(c))), h('span', { class: 'arrow' }, '›'));
+  return draggable(path, true, row);
+}
+
 function treeRows(folder, prefix, depth, out) {
   for (const c of sorted(folder)) {
     const path = prefix ? `${prefix}/${c.name}` : c.name;
-    if (c.type === 'folder') {
+    if (c.type === 'folder' && data.autoClose) out.push(sideFolderRow(c, path));
+    else if (c.type === 'folder') {
       const isOpen = opened.has(path);
       out.push(draggable(path, true, h('div', {
         class: 'fav folder',
@@ -236,8 +273,9 @@ filter.addEventListener('keydown', (e) => {
 window.panel.onData((d) => {
   data = d;
   $('#title').textContent = d.title;
-  // Loupe : seulement le champ de recherche, sans titre.
+  // Loupe : seulement le champ de recherche, sans titre. Sous-dossier : la liste seule.
   document.body.classList.toggle('search', !!d.search);
+  document.body.classList.toggle('sub', !!d.sub);
   $('#hint').textContent = d.hint;
   filter.placeholder = d.filter;
   render();
