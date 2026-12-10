@@ -6,6 +6,12 @@
 // 'android' dit à laquelle l'entrée appartient (sans app : les deux, comme avant 0.3.4).
 const CHANGELOG = [
   {
+    version: '0.3.5',
+    app: 'android',
+    notes: ['La barre de recherche se place juste au-dessus du clavier dès qu\'il s\'ouvre (elle montait trop haut).'],
+    en: ['The search bar sits right above the keyboard as soon as it opens (it used to go too high).'],
+  },
+  {
     version: '0.3.4',
     app: 'android',
     notes: [
