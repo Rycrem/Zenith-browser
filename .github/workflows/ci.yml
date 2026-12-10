@@ -22,3 +22,4 @@ jobs:
   # L'APK Android se construit (et se télécharge depuis l'onglet Actions) à chaque PR.
   android:
     uses: ./.github/workflows/android.yml
+    secrets: inherit
