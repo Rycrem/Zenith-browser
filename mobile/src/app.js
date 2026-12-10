@@ -9,7 +9,7 @@ const { THEMES, PRIVATE_ACCENT, accentOf } = require('../../commons/themes');
 const { t, setLang } = require('../../commons/i18n');
 const { version } = require('../../package.json');
 const store = require('./store');
-const { Tabs, isNative, fetchText } = require('./native');
+const { Tabs, isNative, fetchJson } = require('./native');
 const commands = require('./commands');
 
 // Zenith sur Android (maquettes « pastille flottante », Fold 8 fermé et ouvert).
@@ -518,26 +518,40 @@ function updateSheet() {
       h('div', {}, h('b', { class: 'ok' }, t('Mise à jour disponible')), h('div', { class: 'dim small' }, t('Zenith {version} (tu as la {current})', { version: u.version, current: version })))),
     h('p', { class: 'dim small' }, t('L\'APK se télécharge puis Android propose de l\'installer. Tes onglets et réglages sont gardés.')),
     h('div', { class: 'row' },
-      h('button', { class: 'chip upd-go', onclick: () => { closeOverlay(); Tabs.installApk(u); toast(t('téléchargement de Zenith {version}…', { version: u.version })); } }, t('Installer')),
+      h('button', { class: 'chip upd-go', onclick: () => { closeOverlay(); installUpdate(u); } }, t('Installer')),
       h('button', { class: 'chip', onclick: closeOverlay }, t('Plus tard'))));
 }
 
 // Au démarrage (ou « vérifier » dans À propos) : une Release plus récente avec un APK ?
 // On propose de l'installer.
+async function findUpdate() {
+  try {
+    state.update = U.apkUpdate(await fetchJson(U.LATEST_RELEASE_API), version);
+    state.updateMsg = state.update ? t('Zenith {version} disponible', { version: state.update.version }) : t('Zenith est à jour');
+  } catch {
+    state.updateMsg = t('vérification impossible (hors ligne ?)');
+    throw new Error(state.updateMsg);
+  }
+  return state.update;
+}
+
 async function checkUpdate(manual) {
   if (manual) {
     state.updateMsg = t('vérification…');
     render();
   }
   try {
-    state.update = U.apkUpdate(JSON.parse(await fetchText(U.LATEST_RELEASE_API)), version);
-    state.updateMsg = state.update ? t('Zenith {version} disponible', { version: state.update.version }) : t('Zenith est à jour');
+    await findUpdate();
   } catch {
-    state.updateMsg = t('vérification impossible (hors ligne ?)');
     if (!manual) return; // on réessaiera au prochain démarrage
   }
   if (state.update && (manual || !state.overlay)) openOverlay('update');
   else if (manual) render();
+}
+
+function installUpdate(u) {
+  Tabs.installApk(u);
+  toast(t('téléchargement de Zenith {version}…', { version: u.version }));
 }
 
 function tabsView() {
@@ -649,7 +663,7 @@ function render() {
   if (state.overlay === 'terminal') setTimeout(() => { const i = $('#cmd'); if (i && document.activeElement !== i) i.focus(); }, 0);
 }
 
-Object.assign(app, { activeTab, open, newTab, closeTab, activate, goHome, setSplit, openFind, openSettings, applyTheme, render });
+Object.assign(app, { activeTab, open, newTab, closeTab, activate, goHome, setSplit, openFind, openSettings, applyTheme, render, findUpdate, installUpdate });
 
 // Fold : en dépliant, le split se propose s'il y a un autre onglet.
 let wasOpen = isOpen();

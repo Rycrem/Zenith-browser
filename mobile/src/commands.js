@@ -6,12 +6,13 @@ const search = require('../../commons/search');
 const V = require('../../commons/vpn');
 const { THEMES } = require('../../commons/themes');
 const { t, setLang } = require('../../commons/i18n');
+const { version } = require('../../package.json');
 const store = require('./store');
 const { Tabs, fetchText } = require('./native');
 
 // Les commandes du terminal mobile. Même syntaxe et mêmes textes d'aide que sur le PC (commons/) ;
 // celles qui n'ont pas encore de version mobile le disent.
-const MOBILE = ['brows', 'go', '<n>', 'back / fwd / reload', 'home', 'tab', 'close', 'split', 'fav', 'add', 'fav rm', 'hist', 'clean', 'find', 'engine', 'theme', 'mode', 'private', 'lang', 'vpn', 'settings', 'help'];
+const MOBILE = ['brows', 'go', '<n>', 'back / fwd / reload', 'home', 'tab', 'close', 'split', 'fav', 'add', 'fav rm', 'hist', 'clean', 'find', 'engine', 'theme', 'mode', 'private', 'lang', 'vpn', 'update', 'settings', 'help'];
 
 const ENGINE_KL = () => (store.data.settings.lang === 'en' ? 'us-en' : 'fr-fr');
 
@@ -198,6 +199,18 @@ function make(app) {
         case 'vpn':
           await vpn(args, rest, lines);
           break;
+        case 'update': {
+          // Comme sur le PC : « update » vérifie, « update install » télécharge le nouvel APK et l'installe.
+          const sub = (args[0] || '').toLowerCase();
+          if (sub && sub !== 'install') throw new Error(t('  sur Android : update [install]'));
+          const u = await app.findUpdate();
+          if (!u) lines.push({ t: t('  ✓ Zenith est à jour ({version})', { version }), c: 'ok' });
+          else if (sub === 'install') {
+            app.installUpdate(u);
+            lines.push({ t: t('  ↓ téléchargement de Zenith {version} ; Android propose ensuite de l\'installer', { version: u.version }), c: 'ok' });
+          } else lines.push({ t: t('  ↑ Zenith {version} disponible → « update install »', { version: u.version }), c: 'warn' });
+          break;
+        }
         case 'settings':
         case 'reglages':
           app.openSettings(args[0]);

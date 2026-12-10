@@ -82,4 +82,16 @@ async function fetchText(url) {
   return r.text();
 }
 
-module.exports = { Tabs, isNative, fetchText };
+// Réponse JSON (API GitHub) : Android la renvoie déjà lue quand le serveur dit application/json.
+async function fetchJson(url) {
+  if (isNative) {
+    const r = await CapacitorHttp.get({ url, headers: { 'User-Agent': 'Zenith', Accept: 'application/vnd.github+json' } });
+    if (r.status !== 200) throw new Error(`HTTP ${r.status}`);
+    return typeof r.data === 'string' ? JSON.parse(r.data) : r.data;
+  }
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+
+module.exports = { Tabs, isNative, fetchText, fetchJson };
