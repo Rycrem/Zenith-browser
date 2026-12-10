@@ -24,6 +24,8 @@ function make(app) {
   }
 
   async function brows(query, lines) {
+    // Moteur autre que DuckDuckGo (Google…) : sa propre page de résultats, comme sur le PC.
+    if (s().engine && s().engine !== 'ddg' && C.ENGINES[s().engine]) return app.open(C.ENGINES[s().engine].url(query));
     const url = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}&kl=${ENGINE_KL()}`;
     try {
       const results = search.parseDuckDuckGoHtml(await fetchText(url)).slice(0, 10);

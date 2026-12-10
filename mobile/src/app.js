@@ -632,10 +632,10 @@ function render() {
   renderFind();
 
   // Pages sous l'interface ; l'écran entier va à l'interface quand un panneau est ouvert.
-  Tabs.layout({ panes: state.overlay === 'tabs' ? [] : panes });
+  Tabs.layout({ panes: state.overlay === 'tabs' ? [] : panes, ratio: window.devicePixelRatio });
   requestAnimationFrame(() => {
     const rects = [...document.querySelectorAll('.hit')].filter((el) => !el.closest('.leave')).map((el) => el.getBoundingClientRect()).map((r) => ({ x: r.left, y: r.top, w: r.width, h: r.height }));
-    Tabs.setHitRects({ rects, all: !!state.overlay || !panes.length || !!(focusedTab() && focusedTab().output) });
+    Tabs.setHitRects({ rects, ratio: window.devicePixelRatio, all: !!state.overlay || !panes.length || !!(focusedTab() && focusedTab().output) });
   });
   if (state.overlay === 'terminal') setTimeout(() => { const i = $('#cmd'); if (i && document.activeElement !== i) i.focus(); }, 0);
 }
@@ -650,6 +650,8 @@ window.addEventListener('resize', () => {
   if (!now && state.split.on) state.split = { on: false, other: null, focus: 0 };
   wasOpen = now;
   render();
+  // En dépliant, la taille et la densité de l'écran arrivent parfois en deux temps.
+  setTimeout(render, 350);
 });
 window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', render);
 

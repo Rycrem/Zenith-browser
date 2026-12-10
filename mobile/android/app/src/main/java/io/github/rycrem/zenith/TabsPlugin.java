@@ -73,12 +73,10 @@ public class TabsPlugin extends Plugin {
     private final List<RectF> hitRects = new ArrayList<>();
     private boolean hitAll = true;
     private boolean routing = false;
-    private float density = 1f;
 
     @SuppressLint("ClickableViewAccessibility")
     @Override
     public void load() {
-        density = getContext().getResources().getDisplayMetrics().density;
         WebView ui = getBridge().getWebView();
         ui.setBackgroundColor(Color.TRANSPARENT);
         pages = new FrameLayout(getContext());
@@ -124,6 +122,13 @@ public class TabsPlugin extends Plugin {
         }
         pages.setX(ui.getX() + ui.getPaddingLeft());
         pages.setY(ui.getY() + ui.getPaddingTop());
+    }
+
+    // Pixels CSS de l'interface → pixels de l'écran : le rapport donné par l'interface
+    // (devicePixelRatio), lu à chaque fois. En dépliant le Fold, la densité change sans relancer l'activité.
+    private float density(PluginCall call) {
+        Float r = call.getFloat("ratio");
+        return r != null && r > 0 ? r : getActivity().getResources().getDisplayMetrics().density;
     }
 
     private boolean isOnUi(float x, float y) {
@@ -360,6 +365,7 @@ public class TabsPlugin extends Plugin {
         JSArray panes = call.getArray("panes", new JSArray());
         getBridge().executeOnMainThread(() -> {
             List<WebView> shown = new ArrayList<>();
+            float density = density(call);
             try {
                 for (int i = 0; i < panes.length(); i++) {
                     JSONObject p = panes.getJSONObject(i);
@@ -401,6 +407,7 @@ public class TabsPlugin extends Plugin {
         getBridge().executeOnMainThread(() -> {
             hitRects.clear();
             hitAll = all;
+            float density = density(call);
             try {
                 for (int i = 0; i < rects.length(); i++) {
                     JSONObject r = rects.getJSONObject(i);
