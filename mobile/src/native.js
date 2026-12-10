@@ -41,6 +41,11 @@ const web = {
   },
   async setHitRects() {},
   async thumbnail() { return {}; },
+  async wgUp() { throw new Error('VPN intégré : seulement sur Android'); },
+  async wgDown() {},
+  async wgStatus() { return { on: false }; },
+  async setPrivate() {},
+  async defaultBrowser() { return { held: false }; },
   async certificate({ id }) {
     const f = this.frames.get(id);
     const url = (f && f.dataset.url) || '';

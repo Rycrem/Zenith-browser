@@ -442,6 +442,15 @@ test('vpn : fournisseur par nom ou identifiant, cartes réseau des tunnels', () 
   assert.ok(!V.looksLikeVpnInterface('Wi-Fi'));
 });
 
+test('VPN : profil WireGuard', () => {
+  const V = require('../commons/vpn');
+  const conf = '[Interface]\nPrivateKey = abc=\nAddress = 10.2.0.2/32\nDNS = 10.2.0.1\n\n[Peer]\nPublicKey = def=\nAllowedIPs = 0.0.0.0/0\nEndpoint = 1.2.3.4:51820\n';
+  assert.deepStrictEqual(V.parseWireguard(conf), { endpoint: '1.2.3.4:51820', address: '10.2.0.2/32', dns: '10.2.0.1' });
+  assert.strictEqual(V.parseWireguard('[Interface]\nAddress = 1'), null);
+  assert.match(V.wireguardFor(conf, 'io.x'), /\[Interface\]\nIncludedApplications = io\.x\nPrivateKey/);
+  assert.doesNotMatch(V.wireguardFor(V.wireguardFor(conf, 'io.x'), null), /IncludedApplications/);
+});
+
 test('mise à jour : APK de la dernière Release', () => {
   const { newer, apkUpdate } = require('../commons/updates');
   assert.ok(newer('0.3.1', '0.3.0'));
