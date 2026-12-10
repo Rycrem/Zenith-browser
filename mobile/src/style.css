@@ -85,7 +85,11 @@ input { font: inherit; color: var(--t); background: none; border: 0; outline: no
 /* Colonne d'onglets (Fold ouvert) */
 .rail { position: absolute; left: 0; top: 0; bottom: 0; width: 176px; background: var(--bg); border-right: 1px solid var(--line); padding: 12px 8px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
 :root[data-mode="nuit"] .rail { background: #0A0C10; }
-.rail .brand { font-weight: 800; color: var(--a); padding: 2px 8px 8px; font-size: 14px; }
+.rail .brand { display: flex; align-items: center; font-weight: 800; color: var(--a); padding: 2px 0 8px 8px; font-size: 14px; }
+.fold-rail { margin-left: auto; width: 30px; height: 30px; border-radius: 15px; color: var(--d); font-size: 18px; display: flex; align-items: center; justify-content: center; }
+.rail-tab { position: absolute; left: 0; top: 14px; width: 30px; padding: 8px 0; border-radius: 0 12px 12px 0; background: var(--glass); border: 1px solid #2B3340; border-left: 0; color: var(--a); font-size: 18px; display: flex; flex-direction: column; align-items: center; gap: 2px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
+.rail-tab span { color: var(--d); font-size: 11px; }
+:root[data-mode="jour"] .rail-tab { border-color: var(--line); }
 .rt { display: flex; align-items: center; gap: 7px; padding: 8px; border-radius: 8px; color: var(--d); }
 .rt .ttl { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rt .x { opacity: 0.6; padding: 0 2px; }

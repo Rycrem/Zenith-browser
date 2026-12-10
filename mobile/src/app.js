@@ -372,9 +372,15 @@ function errorScreen(tab) {
     h('div', { class: 'row' }, h('button', { class: 'chip', onclick: openCert }, t('voir le certificat')), h('button', { class: 'chip acc-bg', onclick: goHome }, t('Retour en lieu sûr'))));
 }
 
+function setRail(on) {
+  s().rail = on;
+  store.save();
+  render();
+}
+
 function rail() {
   return h('aside', { class: 'rail hit' },
-    h('div', { class: 'brand' }, 'Zenith'),
+    h('div', { class: 'brand' }, 'Zenith', h('button', { class: 'fold-rail', 'aria-label': t('replier les onglets'), onclick: () => setRail(false) }, '‹')),
     state.tabs.map((x, i) => h('button', { class: `rt${x.id === state.active || (state.split.on && x.id === state.split.other) ? ' on' : ''}${x.private ? ' private' : ''}`, onclick: () => activate(x.id) },
       h('span', { class: 'dim' }, `[${i + 1}]`), faviconEl(x, 16), h('span', { class: 'ttl' }, x.url ? x.title || host(x.url) : t('accueil')),
       h('span', { class: 'x', onclick: (e) => { e.stopPropagation(); closeTab(x.id); } }, '×'))),
@@ -647,6 +653,8 @@ function render() {
     }
     if (shown.length === 1) root.append(k(h('div', { class: `pill-slot${wide ? ' wide' : ''}`, style: `left:${area.x}px;width:${area.w}px` }, pill(tab, { wide })), 'pill', 'rise'));
     if (showRail) root.append(k(rail(), 'rail', 'left'));
+    // Colonne repliée : une languette sur le bord gauche la rouvre.
+    else if (wide) root.append(k(h('button', { class: 'rail-tab hit', 'aria-label': t('déplier les onglets'), onclick: () => setRail(true) }, '›', h('span', {}, state.tabs.length)), 'railtab', 'left'));
 
     if (state.overlay) root.append(k(h('div', { class: 'dim-layer', onclick: closeOverlay }), 'dim', 'fade'));
     const ov = { terminal: [terminalSheet, 'up'], menu: [menuDrawer, 'pop'], settings: [settingsDrawer, 'right'], cert: [certSheet, 'up'], tabs: [tabsView, 'zoom'], update: [updateSheet, 'up'] }[state.overlay];
