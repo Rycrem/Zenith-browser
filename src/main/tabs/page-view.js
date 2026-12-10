@@ -209,7 +209,7 @@ function wireWebContents(tab, wc) {
     navigation.unblank(tab);
     if (tab.tty && (!tab.screen || tab.screen.kind === 'tty')) tty.showTty(tab, true);
   });
-  wc.on('page-favicon-updated', (e, favicons) => favicon.setFavicon(tab, favicons[0]));
+  wc.on('page-favicon-updated', (e, favicons) => favicon.setFavicon(tab, favicons || []));
   wc.on('page-title-updated', (e, title) => {
     tab.title = title;
     const last = state.history.data.entries[state.history.data.entries.length - 1];

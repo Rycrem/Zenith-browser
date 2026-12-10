@@ -414,3 +414,13 @@ test('pwa : manifeste installable ou non', () => {
   assert.strictEqual(parseManifest({ ...m, start_url: 'https://autre.com/' }, 'https://ex.com/manifest.json', 'https://ex.com/'), null);
   assert.strictEqual(parseManifest({ ...m, scope: '/' }, 'https://ex.com/manifest.json', 'https://ex.com/').scope, 'https://ex.com/');
 });
+
+test('imageType reconnaît les icônes par leurs octets, quel que soit le type annoncé', () => {
+  const { imageType } = require('../src/shared/image-type');
+  assert.strictEqual(imageType(Buffer.from([0, 0, 1, 0, 1, 0]), 'application/octet-stream'), 'image/x-icon');
+  assert.strictEqual(imageType(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a]), ''), 'image/png');
+  assert.strictEqual(imageType(Buffer.from('<?xml version="1.0"?>\n<svg xmlns="http://www.w3.org/2000/svg"></svg>'), 'text/plain'), 'image/svg+xml');
+  assert.strictEqual(imageType(Buffer.from('RIFF\0\0\0\0WEBPVP8 '), ''), 'image/webp');
+  assert.strictEqual(imageType(Buffer.from('<html>pas une image</html>'), 'text/html'), '');
+  assert.strictEqual(imageType(Buffer.from('????'), 'image/avif'), 'image/avif');
+});

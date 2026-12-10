@@ -4,6 +4,15 @@
 // Ajouter une entrée en tête à chaque nouvelle version : notes en français, en anglais dans `en`.
 const CHANGELOG = [
   {
+    version: '0.2.13',
+    notes: [
+      'Le logo des sites s\'affiche plus souvent, comme dans Chrome : icône envoyée sans le bon type, première icône introuvable ou site sans icône déclarée (/favicon.ico).',
+    ],
+    en: [
+      'Site logos show up more often, as in Chrome: icon sent without the right type, first icon missing, or site with no declared icon (/favicon.ico).',
+    ],
+  },
+  {
     version: '0.2.12',
     notes: [
       'Sécurité : moteur Chromium mis à jour (Electron 44.11.6), avec le correctif d\'une faille déjà exploitée sur le web (CVE-2026-125350).',
