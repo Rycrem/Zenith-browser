@@ -230,7 +230,9 @@ function placeKeyboard() {
   const kb = `${Math.max(0, Math.round(H - bottom))}px`;
   if (document.documentElement.style.getPropertyValue('--kb') === kb) return;
   document.documentElement.style.setProperty('--kb', kb);
-  render(); // les zones touchables suivent
+  // Pas de render() ici : il referait la barre de commande pendant la saisie (texte effacé,
+  // clavier rouvert après un retour). Seules les zones touchables suivent.
+  sendHitRects();
 }
 Tabs.addListener('keyboard', (e) => {
   kbNative = (e.height || 0) / window.devicePixelRatio;
@@ -290,6 +292,7 @@ function showOutput(tab, output) {
 }
 
 function openTerminal(prefill = '') {
+  state.cmdText = prefill;
   openOverlay('terminal');
   const input = $('#cmd');
   if (input) {
@@ -668,11 +671,11 @@ function terminalSheet() {
   const tab = activeTab();
   return h('section', { class: 'sheet terminal' },
     h('div', { class: 'grab', onclick: closeOverlay }),
-    h('form', { class: 'prompt', onsubmit: (e) => { e.preventDefault(); const v = $('#cmd').value; $('#cmd').value = ''; run(v); } },
+    h('form', { class: 'prompt', onsubmit: (e) => { e.preventDefault(); const v = $('#cmd').value; $('#cmd').value = ''; state.cmdText = ''; run(v); } },
       h('span', { class: 'pill-tag' }, faviconEl(tab, 16), tab && tab.url ? host(tab.url).split('.').slice(-2, -1)[0] || host(tab.url) : t('accueil')),
       h('span', { class: 'acc' }, '›'),
-      h('input', { id: 'cmd', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'go' })),
-    h('div', { class: 'chips' }, chips.map((c) => h('button', { type: 'button', class: 'chip', onclick: () => { const i = $('#cmd'); i.value = `${c} `; i.focus(); } }, h('b', {}, c)))));
+      h('input', { id: 'cmd', value: state.cmdText || '', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'go', oninput: (e) => { state.cmdText = e.target.value; } })),
+    h('div', { class: 'chips' }, chips.map((c) => h('button', { type: 'button', class: 'chip', onclick: () => { const i = $('#cmd'); i.value = `${c} `; state.cmdText = i.value; i.focus(); } }, h('b', {}, c)))));
 }
 
 // Rien n'apparaît ni ne disparaît d'un coup : chaque bloc a une clé (data-key) et une animation
@@ -758,18 +761,27 @@ function render() {
 
   // Pages sous l'interface ; l'écran entier va à l'interface quand un panneau est ouvert.
   Tabs.layout({ panes: state.overlay === 'tabs' ? [] : panes, ratio: window.devicePixelRatio });
+  state.pagesShown = panes.length > 0;
+  sendHitRects();
+  if (state.overlay === 'terminal') setTimeout(() => { const i = $('#cmd'); if (i && document.activeElement !== i) i.focus(); }, 0);
+}
+
+function sendHitRects() {
   requestAnimationFrame(() => {
     const rects = [...document.querySelectorAll('.hit')].filter((el) => !el.closest('.leave')).map((el) => el.getBoundingClientRect()).map((r) => ({ x: r.left, y: r.top, w: r.width, h: r.height }));
-    Tabs.setHitRects({ rects, ratio: window.devicePixelRatio, all: !!state.overlay || !panes.length || !!(focusedTab() && focusedTab().output) });
+    Tabs.setHitRects({ rects, ratio: window.devicePixelRatio, all: !!state.overlay || !state.pagesShown || !!(focusedTab() && focusedTab().output) });
   });
-  if (state.overlay === 'terminal') setTimeout(() => { const i = $('#cmd'); if (i && document.activeElement !== i) i.focus(); }, 0);
 }
 
 Object.assign(app, { activeTab, open, newTab, closeTab, closeAll, activate, goHome, setSplit, openFind, openSettings, applyTheme, render, findUpdate, installUpdate });
 
 // Fold : en dépliant, le split se propose s'il y a un autre onglet.
 let wasOpen = isOpen();
+let lastWidth = window.innerWidth;
 window.addEventListener('resize', () => {
+  // Seule la hauteur change (clavier) : on ne refait pas l'interface pendant la saisie.
+  if (window.innerWidth === lastWidth && state.overlay === 'terminal') return placeKeyboard();
+  lastWidth = window.innerWidth;
   const now = isOpen();
   if (now && !wasOpen && s().foldSplit && state.tabs.filter((x) => x.url).length > 1 && !state.split.on) setSplit(true);
   if (!now && state.split.on) state.split = { on: false, other: null, focus: 0 };
