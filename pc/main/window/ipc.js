@@ -9,6 +9,7 @@ const tabList = require('../tabs/tabs');
 const extPopup = require('../extensions/popup');
 const panels = require('../panels/panels');
 const modal = require('../panels/modal');
+const outputPanel = require('../panels/output-panel');
 const pageView = require('../tabs/page-view');
 const webStore = require('../extensions/web-store');
 const navigation = require('../tabs/navigation');
@@ -21,7 +22,6 @@ const devtools = require('../devtools/devtools');
 const audio = require('../audio/audio');
 const panelData = require('../panels/panel-data');
 const commands = require('../terminal/commands');
-const screens = require('../terminal/screens');
 const aiCommands = require('../ai/ai-command');
 const updates = require('../updates/update-command');
 const completion = require('../terminal/completion');
@@ -73,13 +73,11 @@ function setupIpc() {
       ui.sendStateNow();
     }
     return commands.exec(String(line)).then((res) => {
-      // Le terminal ne fait qu'une ligne : une réponse s'affiche sur la page des résultats, à la place
-      // de la page ou de l'accueil (Échap ou un clic dans la page y revient).
+      // Le terminal ne fait qu'une ligne : une réponse s'affiche dans le volet qui monte au-dessus
+      // de lui (✕, Échap ou un clic à côté le ferme).
       const tab = tabList.activeTab();
       const screen = tab.screen && tab.screen.kind;
-      if (res && res.lines && res.lines.length && !res.hideTerminal && (!screen || screen === 'home' || screen === 'output')) {
-        screens.setScreen(tab, { kind: 'output', tab: tab.id });
-      }
+      if (res && res.lines && res.lines.length && !res.hideTerminal && (!screen || screen === 'home')) outputPanel.open(tab);
       return res;
     });
   });
@@ -112,14 +110,19 @@ function setupIpc() {
       updates.startupUpdateNotes();
     }
   });
+  onUi('ui:output-lines', (e, id, lines) => {
+    if (Array.isArray(lines)) outputPanel.setLines(id, lines.slice(-600).map((l) => ({ t: String(l && l.t), c: String((l && l.c) || '') })));
+  });
+  onUi('ui:output-close', () => outputPanel.close());
   onUi('ui:focus-page', () => {
+    outputPanel.close();
     state.lastCommandAt = 0;
     const tab = tabList.activeTab();
     if (tab.screen && tab.view) {
       tab.screen = null;
       ui.layout();
       ui.sendState();
-    } else if (tab.screen && tab.screen.kind === 'output') screens.showHome(tab);
+    }
     if (tab.view && !tab.screen) tab.view.webContents.focus();
   });
   onUi('ui:tab', (e, id) => {
@@ -455,6 +458,7 @@ function setupIpc() {
     if (state.findWin && !state.findWin.win.isDestroyed() && e.sender === state.findWin.win.webContents) return findInPage.findAction(action, arg);
     if (state.suggest && !state.suggest.win.isDestroyed() && e.sender === state.suggest.win.webContents) return suggestions.suggestAction(action, arg);
     if (fromModal(e)) return modal.modalAction(action);
+    if (outputPanel.isOutput(e.sender)) return action === 'close' && outputPanel.close();
     if (messengers.isDrawer(e.sender)) return messengers.drawerAction(action);
     const p = fromPanel(e);
     if (p) panels.panelAction(p.kind, action, arg, p).catch((err) => output.print([{ t: `  ${err.message}`, c: 'err' }]));

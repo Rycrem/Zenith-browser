@@ -98,7 +98,7 @@ input { font: inherit; color: var(--t); background: none; border: 0; outline: no
 .dim-layer { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.55); }
 .sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 88%; display: flex; flex-direction: column; background: var(--r); border-top: 2px solid var(--a); border-radius: 22px 22px 0 0; padding: 8px 14px 14px; }
 .grab { width: 40px; height: 4px; border-radius: 2px; background: #39414E; margin: 2px auto 12px; flex: none; }
-.out { overflow-y: auto; margin-bottom: 10px; max-height: 45vh; font-size: 12px; line-height: 1.55; }
+.leave { overflow-y: auto; margin-bottom: 10px; max-height: 45vh; font-size: 12px; line-height: 1.55; }
 .line { display: block; width: 100%; white-space: pre-wrap; word-break: break-word; padding: 2px 0; }
 button.line { color: var(--t); padding: 5px 0; border-bottom: 1px solid var(--line); }
 .line.cmd { color: var(--d); }
@@ -173,8 +173,61 @@ button.line { color: var(--t); padding: 5px 0; border-bottom: 1px solid var(--li
 .findbar input { flex: 1; }
 .findbar button { padding: 0 6px; font-size: 15px; }
 
-#toast { position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); background: var(--r); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; font-size: 12px; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
-#toast.on { opacity: 1; }
+#toast { position: fixed; left: 50%; bottom: 80px; transform: translate(-50%, 10px); background: var(--r); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; font-size: 12px; opacity: 0; transition: opacity 0.2s, transform 0.2s; pointer-events: none; }
+#toast.on { opacity: 1; transform: translate(-50%, 0); }
 /* Mise à jour disponible au démarrage : vert, comme le bouton update du PC. */
 .upd-ic { flex: none; width: 44px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--g) 16%, transparent); color: var(--g); font-size: 22px; font-weight: 700; }
 .upd-go { background: var(--g); color: #13161B; border-color: var(--g); }
+
+/* Menu ⋮ : un panneau au-dessus de la pastille, pas toute la hauteur ; icônes plus grandes. */
+.drawer.menu { top: auto; bottom: 74px; right: 10px; width: min(88%, 360px); max-height: min(68%, calc(100% - 96px)); border: 1px solid #2B3340; border-top: 2px solid var(--a); border-radius: 18px; overflow: hidden; transform-origin: bottom right; }
+:root[data-mode="jour"] .drawer.menu { border-color: var(--line); border-top-color: var(--a); }
+.drawer.menu .mi { height: 50px; gap: 14px; font-size: 14px; }
+.drawer.menu .mi .ic { width: 30px; font-size: 21px; line-height: 1; }
+.si .ic { width: 26px; font-size: 18px; }
+
+/* Réponse d'une commande : volet au-dessus de la pastille, bords ronds en haut */
+.outsheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 64%; display: flex; flex-direction: column; background: var(--r); border-top: 2px solid var(--a); border-radius: 22px 22px 0 0; padding: 12px 16px 78px; box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.4); }
+.out-body { overflow-y: auto; min-height: 0; }
+.out-head { display: flex; align-items: center; gap: 8px; padding-bottom: 10px; margin-bottom: 4px; border-bottom: 1px solid var(--line); font-size: 14px; flex: none; }
+.out-head .close { width: 32px; height: 32px; border-radius: 16px; background: var(--chip); color: var(--d); display: flex; align-items: center; justify-content: center; font-size: 14px; }
+.out-head .cmdtxt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.result { display: flex; gap: 10px; width: 100%; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.result .n { flex: none; font-size: 12px; padding-top: 1px; }
+.result .rb { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.result .rtitle { color: var(--t); font-size: 14px; line-height: 1.35; }
+.result .rurl { color: var(--g); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.result .rdesc { font-size: 12px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.outsheet .line { font-size: 12.5px; line-height: 1.55; }
+.outsheet button.line { padding: 9px 0; }
+
+/* Animations : entrée (.enter) et sortie (.leave) de chaque bloc de l'interface */
+[data-anim] { animation-duration: 0.22s; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); animation-fill-mode: both; }
+[data-anim].leave { animation-duration: 0.18s; animation-timing-function: ease-in; pointer-events: none !important; }
+[data-anim="fade"].enter { animation-name: z-fade-in; }
+[data-anim="fade"].leave { animation-name: z-fade-out; }
+[data-anim="up"].enter { animation-name: z-up-in; }
+[data-anim="up"].leave { animation-name: z-up-out; }
+[data-anim="down"].enter { animation-name: z-down-in; }
+[data-anim="down"].leave { animation-name: z-down-out; }
+[data-anim="right"].enter { animation-name: z-right-in; }
+[data-anim="right"].leave { animation-name: z-right-out; }
+[data-anim="left"].enter { animation-name: z-left-in; }
+[data-anim="left"].leave { animation-name: z-left-out; }
+[data-anim="pop"].enter, [data-anim="zoom"].enter, [data-anim="rise"].enter { animation-name: z-pop-in; }
+[data-anim="pop"].leave, [data-anim="zoom"].leave, [data-anim="rise"].leave { animation-name: z-pop-out; }
+[data-anim="rise"] { transform-origin: bottom center; }
+@keyframes z-fade-in { from { opacity: 0; } }
+@keyframes z-fade-out { to { opacity: 0; } }
+@keyframes z-up-in { from { transform: translateY(100%); } }
+@keyframes z-up-out { to { transform: translateY(100%); } }
+@keyframes z-down-in { from { opacity: 0; transform: translateY(-120%); } }
+@keyframes z-down-out { to { opacity: 0; transform: translateY(-120%); } }
+@keyframes z-right-in { from { transform: translateX(100%); } }
+@keyframes z-right-out { to { transform: translateX(100%); } }
+@keyframes z-left-in { from { transform: translateX(-100%); } }
+@keyframes z-left-out { to { transform: translateX(-100%); } }
+@keyframes z-pop-in { from { opacity: 0; transform: translateY(12px) scale(0.94); } }
+@keyframes z-pop-out { to { opacity: 0; transform: translateY(12px) scale(0.94); } }
+.swap { animation: z-swap 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes z-swap { from { opacity: 0; transform: translateX(24px); } }

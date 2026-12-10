@@ -69,6 +69,8 @@ const web = {
 
 const isNative = Capacitor.isNativePlatform();
 const Tabs = isNative ? registerPlugin('ZenithTabs') : web;
+// Sur Android, les pages sont sous l'interface : le fond opaque de l'imitation les cacherait.
+if (isNative) document.getElementById('pages').remove();
 
 // Page de résultats DuckDuckGo (pour « brows ») : par Android, sans les limites CORS du navigateur.
 async function fetchText(url) {

@@ -51,14 +51,6 @@ function cmdLine([name, args, desc]) {
 }
 
 const screens = {
-  // Page des résultats : tout ce que le terminal de l'onglet a affiché, la dernière réponse en bas.
-  output(s) {
-    const el = terms.get(s.tab);
-    return [
-      h('div', { class: 'output' }, el ? [...el.children].map((c) => c.cloneNode(true)) : []),
-      h('div', { class: 'hint' }, t('Échap ou un clic dans la page pour revenir · Ctrl+L vide les résultats')),
-    ];
-  },
   home(s) {
     return [
       h('pre', { class: 'logo-art', 'aria-label': 'Zenith' }, LOGO),

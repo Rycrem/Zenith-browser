@@ -298,6 +298,7 @@ public class TabsPlugin extends Plugin {
             WebView w = makeView(id, priv);
             tabs.put(id, w);
             privateTabs.put(id, priv);
+            w.setVisibility(View.GONE);
             pages.addView(w, new FrameLayout.LayoutParams(0, 0));
             if (Boolean.TRUE.equals(call.getBoolean("desktop", false))) setDesktopMode(w, true);
             if (url != null) w.loadUrl(url);
@@ -358,7 +359,7 @@ public class TabsPlugin extends Plugin {
     public void layout(PluginCall call) {
         JSArray panes = call.getArray("panes", new JSArray());
         getBridge().executeOnMainThread(() -> {
-            for (WebView w : tabs.values()) w.setVisibility(View.GONE);
+            List<WebView> shown = new ArrayList<>();
             try {
                 for (int i = 0; i < panes.length(); i++) {
                     JSONObject p = panes.getJSONObject(i);
@@ -368,11 +369,25 @@ public class TabsPlugin extends Plugin {
                     lp.leftMargin = Math.round((float) p.getDouble("x") * density);
                     lp.topMargin = Math.round((float) p.getDouble("y") * density);
                     w.setLayoutParams(lp);
-                    w.setVisibility(View.VISIBLE);
+                    shown.add(w);
                 }
             } catch (Exception e) {
                 call.reject(e.getMessage());
                 return;
+            }
+            // Comme l'interface : une page apparaît et disparaît en fondu.
+            for (WebView w : tabs.values()) {
+                if (shown.contains(w)) {
+                    if (w.getVisibility() == View.VISIBLE && w.getAlpha() == 1f) continue;
+                    w.animate().cancel();
+                    if (w.getVisibility() != View.VISIBLE) w.setAlpha(0f);
+                    w.setVisibility(View.VISIBLE);
+                    w.bringToFront();
+                    w.animate().alpha(1f).setDuration(200);
+                } else if (w.getVisibility() == View.VISIBLE) {
+                    w.animate().cancel();
+                    w.animate().alpha(0f).setDuration(160).withEndAction(() -> w.setVisibility(View.GONE));
+                }
             }
             call.resolve();
         });

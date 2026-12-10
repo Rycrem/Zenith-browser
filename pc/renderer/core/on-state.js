@@ -22,8 +22,13 @@ function renderUpdate() {
   btn.title = state.update ? t('installer la version {version}', { version: state.update }) : t('installer la mise à jour');
 }
 
+let shownOutput = null;
 api.on('state', (s) => {
   state = s;
+  // Volet des réponses : ses lignes dès qu'il s'ouvre ; fermé si on change d'onglet.
+  if (s.outputTab != null && s.outputTab !== s.panes[s.activePane].tabId) api.closeOutput();
+  else if (s.outputTab !== shownOutput && s.outputTab != null) refreshOutput();
+  shownOutput = s.outputTab;
   if (s.lang && s.lang !== getLang()) {
     setLang(s.lang);
     applyStaticLabels();
