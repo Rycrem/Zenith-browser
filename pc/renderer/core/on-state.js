@@ -13,6 +13,15 @@ function placeUrlBar() {
   if (focused) input.focus();
 }
 
+// Bouton vert « update » quand le démarrage a trouvé une mise à jour.
+function renderUpdate() {
+  const btn = $('.update-btn');
+  btn.hidden = state.update == null;
+  if (btn.hidden) return;
+  btn.replaceChildren('↑ update', ...(state.update ? [' ', h('b', {}, state.update)] : []));
+  btn.title = state.update ? t('installer la version {version}', { version: state.update }) : t('installer la mise à jour');
+}
+
 api.on('state', (s) => {
   state = s;
   if (s.lang && s.lang !== getLang()) {
@@ -32,5 +41,6 @@ api.on('state', (s) => {
   renderPanes();
   renderStatus();
   renderPs1();
+  renderUpdate();
   requestAnimationFrame(sendRects);
 });

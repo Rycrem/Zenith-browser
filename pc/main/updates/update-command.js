@@ -3,7 +3,7 @@
 const { app } = require('electron');
 const fs = require('fs');
 const path = require('path');
-const { newer } = require('../extensions/extensions');
+const { newer } = require('../../../commons/updates');
 const updater = require('./updater');
 const { exactNotes, releaseNotes } = require('../../../commons/changelog');
 const { t, getLang } = require('../../../commons/i18n');
@@ -226,6 +226,8 @@ function startupUpdateNotes() {
     try {
       const r = await updater.check();
       output.print(updateLines(r).filter((l) => l.c === 'warn'));
+      // Bouton « update » à gauche du terminal : la nouvelle version, ou '' pour des commits en attente.
+      state.update = r.installed ? (r.available ? r.latest : null) : (r.behind ? '' : null);
     } catch {
       // hors ligne : on réessaiera au prochain démarrage
     }

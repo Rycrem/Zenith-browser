@@ -8,6 +8,7 @@ cols[0].input.focus();
 
 // Clic droit dans le terminal, comme dans le Terminal Windows : copie le texte sélectionné,
 // sinon colle le presse-papier dans la ligne de commande.
+$('.update-btn').addEventListener('click', () => run('update install'));
 $('#terminal').addEventListener('contextmenu', async (e) => {
   e.preventDefault();
   const c = cols.find((x) => x.el.contains(e.target)) || activeCol();

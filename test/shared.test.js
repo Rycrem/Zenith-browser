@@ -437,3 +437,13 @@ test('vpn : fournisseur par nom ou identifiant, cartes réseau des tunnels', () 
   assert.ok(!V.looksLikeVpnInterface('eth0'));
   assert.ok(!V.looksLikeVpnInterface('Wi-Fi'));
 });
+
+test('mise à jour : APK de la dernière Release', () => {
+  const { newer, apkUpdate } = require('../commons/updates');
+  assert.ok(newer('0.3.1', '0.3.0'));
+  assert.ok(!newer('0.3.0', '0.3.0'));
+  const release = { tag_name: 'v0.3.1', assets: [{ name: 'Zenith-Setup-0.3.1.exe', browser_download_url: 'x.exe' }, { name: 'Zenith-0.3.1.apk', browser_download_url: 'x.apk' }] };
+  assert.deepStrictEqual(apkUpdate(release, '0.3.0'), { version: '0.3.1', url: 'x.apk' });
+  assert.strictEqual(apkUpdate(release, '0.3.1'), null);
+  assert.strictEqual(apkUpdate({ tag_name: 'v0.3.2', assets: [] }, '0.3.0'), null);
+});

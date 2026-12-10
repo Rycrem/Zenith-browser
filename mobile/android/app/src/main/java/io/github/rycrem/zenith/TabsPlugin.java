@@ -3,8 +3,10 @@ package io.github.rycrem.zenith;
 import android.annotation.SuppressLint;
 import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
@@ -33,6 +35,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import androidx.activity.OnBackPressedCallback;
+import androidx.core.content.ContextCompat;
 import androidx.core.content.pm.ShortcutInfoCompat;
 import androidx.core.content.pm.ShortcutManagerCompat;
 import androidx.core.graphics.drawable.IconCompat;
@@ -546,6 +549,41 @@ public class TabsPlugin extends Plugin {
             }
             call.resolve();
         });
+    }
+
+    // Mise à jour de Zenith : télécharge l'APK de la Release puis ouvre l'installateur d'Android.
+    @PluginMethod
+    public void installApk(PluginCall call) {
+        String mime = "application/vnd.android.package-archive";
+        String name = "Zenith-update.apk";
+        new java.io.File(getContext().getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), name).delete();
+        DownloadManager dm = (DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
+        DownloadManager.Request r = new DownloadManager.Request(Uri.parse(call.getString("url")));
+        r.setTitle("Zenith " + call.getString("version", ""));
+        r.setMimeType(mime);
+        r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE);
+        r.setDestinationInExternalFilesDir(getContext(), Environment.DIRECTORY_DOWNLOADS, name);
+        long id = dm.enqueue(r);
+        BroadcastReceiver done = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context ctx, Intent intent) {
+                if (intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1) != id) return;
+                ctx.unregisterReceiver(this);
+                Uri apk = dm.getUriForDownloadedFile(id);
+                JSObject o = new JSObject();
+                if (apk == null) {
+                    o.put("error", "download failed");
+                } else {
+                    Intent i = new Intent(Intent.ACTION_VIEW);
+                    i.setDataAndType(apk, mime);
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                    getActivity().startActivity(i);
+                }
+                notifyListeners("update", o);
+            }
+        };
+        ContextCompat.registerReceiver(getContext(), done, new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), ContextCompat.RECEIVER_EXPORTED);
+        call.resolve();
     }
 
     @PluginMethod

@@ -138,6 +138,7 @@ function sendStateNow() {
     private: !!state.privateMode,
     platform: process.platform,
     engine: state.settings.data.engine,
+    update: state.update ?? null,
     // Aperçu au survol d'un onglet : secondes d'attente, null s'il est désactivé.
     preview: tabPreview.enabled() ? tabPreview.delay() : null,
     tabs: state.tabs.map((t, i) => ({ id: t.id, n: i + 1, side: tabList.sideOf(t), title: tabList.tabTitle(t), loading: t.loading, pane: tabList.paneOf(t), audible: !!t.audible, muted: audio.isMuted(t), private: !!t.private, favicon: !t.screen && t.view ? t.favicon || null : null })),

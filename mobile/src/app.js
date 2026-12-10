@@ -3,12 +3,13 @@
 const C = require('../../commons/commands');
 const fav = require('../../commons/favorites');
 const V = require('../../commons/vpn');
+const U = require('../../commons/updates');
 const { notesFor } = require('../../commons/changelog');
 const { THEMES, PRIVATE_ACCENT, accentOf } = require('../../commons/themes');
 const { t, setLang } = require('../../commons/i18n');
 const { version } = require('../../package.json');
 const store = require('./store');
-const { Tabs } = require('./native');
+const { Tabs, isNative, fetchText } = require('./native');
 const commands = require('./commands');
 
 // Zenith sur Android (maquettes « pastille flottante », Fold 8 fermé et ouvert).
@@ -192,6 +193,7 @@ Tabs.addListener('find', (e) => {
     renderFind();
   }
 });
+Tabs.addListener('update', (e) => { if (e.error) toast(t('mise à jour impossible : {err}', { err: e.error })); });
 Tabs.addListener('download', (e) => toast(e.error ? t('téléchargement impossible : {err}', { err: e.error }) : t('téléchargement : {file}', { file: e.file })));
 Tabs.addListener('openUrl', (e) => newTab(e.url));
 Tabs.addListener('back', () => {
@@ -480,6 +482,28 @@ function certSheet() {
     c.sha256 ? h('div', { class: 'row' }, h('button', { class: 'chip', onclick: () => { navigator.clipboard.writeText(c.sha256); toast(t('empreinte copiée')); } }, t('copier l\'empreinte'))) : null);
 }
 
+function updateSheet() {
+  const u = state.update;
+  return h('section', { class: 'sheet' },
+    h('div', { class: 'grab' }),
+    h('div', { class: 'cert-head' }, h('span', { class: 'upd-ic' }, '↑'),
+      h('div', {}, h('b', { class: 'ok' }, t('Mise à jour disponible')), h('div', { class: 'dim small' }, t('Zenith {version} (tu as la {current})', { version: u.version, current: version })))),
+    h('p', { class: 'dim small' }, t('L\'APK se télécharge puis Android propose de l\'installer. Tes onglets et réglages sont gardés.')),
+    h('div', { class: 'row' },
+      h('button', { class: 'chip upd-go', onclick: () => { closeOverlay(); Tabs.installApk(u); toast(t('téléchargement de Zenith {version}…', { version: u.version })); } }, t('Installer')),
+      h('button', { class: 'chip', onclick: closeOverlay }, t('Plus tard'))));
+}
+
+// Au démarrage : une Release plus récente avec un APK ? On propose de l'installer.
+async function checkUpdate() {
+  try {
+    state.update = U.apkUpdate(JSON.parse(await fetchText(U.LATEST_RELEASE_API)), version);
+  } catch {
+    return; // hors ligne : on réessaiera au prochain démarrage
+  }
+  if (state.update && !state.overlay) openOverlay('update');
+}
+
 function tabsView() {
   return h('section', { class: 'tabsview' },
     h('div', { class: 'tv-head' }, h('b', { class: 'acc' }, 'Zenith'), h('span', { class: 'dim' }, t(' · {n} onglets', { n: state.tabs.length })), h('button', { class: 'chip ml', onclick: closeOverlay }, t('fermer'))),
@@ -554,6 +578,7 @@ function render() {
   if (state.overlay === 'settings') root.append(settingsDrawer());
   if (state.overlay === 'cert') root.append(certSheet());
   if (state.overlay === 'tabs') root.append(tabsView());
+  if (state.overlay === 'update') root.append(updateSheet());
   renderFind();
 
   // Pages sous l'interface ; l'écran entier va à l'interface quand un panneau est ouvert.
@@ -590,6 +615,7 @@ async function start() {
   else if (!state.tabs.length) await newTab(null);
   else state.active = state.tabs[state.tabs.length - 1].id;
   render();
+  if (isNative) checkUpdate();
 }
 
 start();

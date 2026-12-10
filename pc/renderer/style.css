@@ -356,6 +356,10 @@ th { color: var(--dim); }
 .term-col[data-pane="1"], .term-sep { display: none; }
 #app.split .term-col[data-pane="1"] { display: flex; }
 #app.split .term-sep { display: block; width: 6px; background: var(--bg-deep); border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+/* Mise à jour trouvée au démarrage : pastille verte à gauche de l'invite. */
+.update-btn { order: -1; flex: none; display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 12px; border: 1px solid color-mix(in srgb, var(--green) 45%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--green) 16%, transparent); color: var(--green); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.update-btn[hidden] { display: none; }
+.update-btn:hover { background: var(--green); color: var(--term-bg); }
 /* Une seule ligne : la commande ; à sa droite, seulement une question qui attend une réponse. */
 #terminal:not(.asking) .scrollback { display: none; }
 .scrollback { order: 1; flex: 0 1 auto; max-width: 50%; overflow: hidden; white-space: nowrap; font-size: 13px; }

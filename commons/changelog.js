@@ -12,6 +12,7 @@ const CHANGELOG = [
       'Nouvelle commande vpn (et page « settings vpn ») : choisir son appli de VPN (Hotspot Shield, Proton VPN, NordVPN…), l\'ouvrir, voir si un VPN est actif.',
       'La réponse d\'une commande s\'affiche sur une page de résultats, avec les commandes précédentes de l\'onglet ; Échap ou un clic dans la page revient au site.',
       'Le terminal a un fond gris.',
+      'Quand une mise à jour est disponible au démarrage, un bouton vert « update » apparaît à gauche du terminal ; sur Android, Zenith propose de l\'installer.',
     ],
     en: [
       'Zenith comes to Android (APK in the Release): the site full screen, a pill at the bottom with the certificate padlock, the address, > for the terminal and ⋮ for the menu.',
@@ -20,6 +21,7 @@ const CHANGELOG = [
       'New vpn command (and “settings vpn” page): pick your VPN app (Hotspot Shield, Proton VPN, NordVPN…), open it, see whether a VPN is active.',
       'A command\'s output is shown on a results page, with the tab\'s previous commands; Esc or a click in the page goes back to the site.',
       'The terminal has a gray background.',
+      'When an update is available at startup, a green “update” button shows up left of the terminal; on Android, Zenith offers to install it.',
     ],
   },
   {

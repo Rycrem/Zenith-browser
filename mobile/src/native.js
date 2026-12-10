@@ -58,6 +58,7 @@ const web = {
   async vpnStatus() { return { on: false }; },
   async openApp() {},
   async openVpnSettings() {},
+  async installApk({ url }) { window.open(url, '_blank'); },
   async exit() {},
   async info() { return { privateProfiles: true }; },
   async addListener(name, fn) {

@@ -175,3 +175,6 @@ button.line { color: var(--t); padding: 5px 0; border-bottom: 1px solid var(--li
 
 #toast { position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); background: var(--r); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; font-size: 12px; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
 #toast.on { opacity: 1; }
+/* Mise à jour disponible au démarrage : vert, comme le bouton update du PC. */
+.upd-ic { flex: none; width: 44px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--g) 16%, transparent); color: var(--g); font-size: 22px; font-weight: 700; }
+.upd-go { background: var(--g); color: #13161B; border-color: var(--g); }

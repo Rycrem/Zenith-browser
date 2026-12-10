@@ -7,19 +7,12 @@ const AdmZip = require('adm-zip');
 const { crxToZip, extensionIdFrom } = require('../../../commons/crx');
 const { patchExtension } = require('./storage-sync');
 const { t } = require('../../../commons/i18n');
+const { newer } = require('../../../commons/updates');
 
 // uBlock Origin complet (MV2) n'est plus sur le Chrome Web Store : on le prend dans ses Releases GitHub.
 // uBlock Origin Lite (MV3) bloque avec declarativeNetRequest, qu'Electron ne gère pas.
 const UBLOCK_IDS = ['cjpalhdlnbpafiamejdnhcphjbkeiagm', 'ddkjiahejlhfcafbddmgiahcphecmpfh'];
 const UBLOCK_NAMES = /^(ublock|ubo|ublock[ -]?origin|ublock0)$/i;
-
-// Vrai si la version a est plus récente que b (« 1.62.0 » > « 1.61.2 »).
-function newer(a, b) {
-  const x = String(a).split('.').map(Number);
-  const y = String(b).split('.').map(Number);
-  for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
-  return false;
-}
 
 // Gère les extensions Chrome : installation depuis le Chrome Web Store ou un dossier,
 // activation, désactivation et popups. La liste est gardée dans settings.extensions.
@@ -402,4 +395,4 @@ class Extensions {
   }
 }
 
-module.exports = { Extensions, newer };
+module.exports = { Extensions };

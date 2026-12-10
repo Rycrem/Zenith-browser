@@ -161,6 +161,7 @@ Une vérification se fait à chaque lancement (`update auto off` la coupe) ; `up
 - `update` compare la version installée avec la dernière Release GitHub et signale quand un nouvel installateur est publié, avec un récapitulatif de ce qu'apporte chaque version depuis la tienne.
 - `update -v` liste les versions publiées ; tape un numéro pour lire les notes de cette version dans le terminal, puis l'installer si tu veux (même une plus ancienne). `update -v 0.1.12` va directement à cette version.
 - `update install` télécharge le nouvel installateur, l'applique et relance l'appli. Sur macOS (appli non signée, la mise à jour automatique y est impossible), il ouvre la page de la Release pour télécharger le `.dmg`.
+- Quand le démarrage trouve une mise à jour, un bouton vert `update` s'affiche à gauche du terminal : un clic fait `update install`. Sur Android, Zenith vérifie aussi la dernière Release au démarrage et propose d'installer le nouvel APK.
 - Electron et Chromium sont livrés avec l'installateur : chaque nouvelle Release les met à jour.
 
 **Lancée depuis le code** (`npm start`) :
