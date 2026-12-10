@@ -6,6 +6,32 @@
 // 'android' dit à laquelle l'entrée appartient (sans app : les deux, comme avant 0.3.4).
 const CHANGELOG = [
   {
+    version: '0.3.7',
+    app: 'android',
+    notes: [
+      'Nouvelle barre de recherche : le nombre d\'onglets dans un rond à gauche, la barre avec le site et le > orange, le menu ⋮ dans un rond à droite.',
+      'Accueil au style du PC : commandes, favoris récents et nouveautés dans des cartes aux bords ronds.',
+      'VPN intégré : importe le profil WireGuard (.conf) de ton fournisseur dans Paramètres › VPN, puis connecte-toi depuis Zenith, pour Zenith seul ou pour tout le téléphone, sans autre appli.',
+      'Navigation privée : seuls les onglets privés se voient, la page est masquée dans les applis récentes (et les captures d\'écran sont bloquées), et « tout fermer » y met fin.',
+      'Vue des onglets : glisse un onglet à gauche ou à droite pour le fermer ; la croix est plus grande.',
+      'Un retour ferme le clavier et la barre de commande d\'un coup.',
+      'Les paramètres s\'ouvrent dans un petit panneau, comme le menu ⋮.',
+      'Paramètres › Général : faire de Zenith le navigateur par défaut.',
+      'Fold déplié : la colonne d\'onglets ne se coupe plus en deux quand on la replie.',
+    ],
+    en: [
+      'New search bar: the tab count in a circle on the left, the bar with the site and the orange >, the ⋮ menu in a circle on the right.',
+      'Home screen in the PC style: commands, recent favorites and what\'s new in rounded cards.',
+      'Built-in VPN: import your provider\'s WireGuard profile (.conf) in Settings › VPN, then connect from Zenith, for Zenith only or the whole phone, with no other app.',
+      'Private browsing: only private tabs are shown, the page is hidden in recent apps (and screenshots are blocked), and “close all” ends it.',
+      'Tabs view: swipe a tab left or right to close it; the cross is bigger.',
+      'Back closes the keyboard and the command bar at once.',
+      'Settings open in a small panel, like the ⋮ menu.',
+      'Settings › General: make Zenith the default browser.',
+      'Unfolded Fold: the tab column no longer gets cut in half when you fold it away.',
+    ],
+  },
+  {
     version: '0.3.6',
     app: 'android',
     notes: ['Barre de recherche : le texte tapé n\'est plus effacé quand le clavier bouge, et le retour ferme bien le clavier puis la barre.'],

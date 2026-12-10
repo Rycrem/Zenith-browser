@@ -48,6 +48,25 @@ function make(app) {
 
   async function vpn(args, rest, lines) {
     const sub = (args[0] || '').toLowerCase();
+    const profiles = store.data.vpnProfiles;
+    const profile = () => profiles.find((x) => x.name === s().vpnProfile);
+    if (sub === 'use' && profiles.some((x) => x.name.toLowerCase() === rest.replace(/^\s*use\s*/i, '').trim().toLowerCase())) {
+      s().vpnProfile = profiles.find((x) => x.name.toLowerCase() === rest.replace(/^\s*use\s*/i, '').trim().toLowerCase()).name;
+      store.save();
+      lines.push({ t: t('  ✓ VPN intégré : profil {name}', { name: s().vpnProfile }), c: 'ok' });
+      return;
+    }
+    // VPN intégré (profil WireGuard importé dans Paramètres › VPN) : prioritaire sur les applis.
+    if ((sub === 'on' || sub === 'open') && profile()) {
+      await app.vpnConnect();
+      lines.push({ t: t('  ✓ VPN {name} connecté ({scope})', { name: s().vpnProfile, scope: s().vpnScope === 'all' ? t('tout le téléphone') : t('Zenith seulement') }), c: 'ok' });
+      return;
+    }
+    if (sub === 'off') {
+      await app.vpnDisconnect();
+      lines.push({ t: t('  ✓ VPN intégré déconnecté'), c: 'ok' });
+      return;
+    }
     if (sub === 'use') {
       const name = rest.replace(/^\s*use\s*/i, '').trim();
       const apps = (await Tabs.vpnApps()).apps || [];
@@ -70,7 +89,8 @@ function make(app) {
       lines.push({ t: t('  ✓ {name} ouvert : connecte-toi depuis son appli', { name: p ? p.name : s().vpn }), c: 'ok' });
       return;
     }
-    if (sub) throw new Error('vpn [use <appli> | on]');
+    if (sub) throw new Error('vpn [use <profil | appli> | on | off]');
+    if (profile()) lines.push({ t: t('  VPN intégré : {name} {state}', { name: s().vpnProfile, state: app.state.wgOn ? t('(connecté)') : t('(déconnecté)') }), c: app.state.wgOn ? 'ok' : 'dim' });
     const on = (await Tabs.vpnStatus()).on;
     const p = V.findProvider(s().vpn);
     lines.push({ t: t('  VPN choisi : {name}', { name: p ? p.name : s().vpn || t('aucun') }) });
