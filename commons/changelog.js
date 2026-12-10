@@ -7,9 +7,15 @@ const CHANGELOG = [
     version: '0.3.3',
     notes: [
       'Android, Fold déplié : ‹ en haut de la colonne d\'onglets la replie, et la languette › sur le bord gauche la rouvre.',
+      'Android : « vérifier » dans Paramètres › À propos cherche une mise à jour et propose de l\'installer.',
+      'Android : nouvelle commande update (et update install), comme sur le PC.',
+      'Android : la vérification de mise à jour au démarrage marche enfin (la réponse de GitHub était mal lue).',
     ],
     en: [
       'Android, unfolded Fold: ‹ at the top of the tab column folds it away, and the › tab on the left edge brings it back.',
+      'Android: “check” in Settings › About looks for an update and offers to install it.',
+      'Android: new update command (and update install), as on the PC.',
+      'Android: the update check at startup finally works (GitHub\'s answer was misread).',
     ],
   },
   {
