@@ -116,7 +116,10 @@ function openPanel(kind) {
 }
 // Ctrl+J, Ctrl+Maj+B et Ctrl+Maj+E.
 api.on('ui:panel', openPanel);
-api.on('term:clear', () => term().replaceChildren());
+api.on('term:clear', () => {
+  term().replaceChildren();
+  refreshOutput();
+});
 api.on('term:toggle', () => setTerminalHidden(!app.classList.contains('term-hidden')));
 api.on('term:focus', (prefill, open) => {
   if (!open && app.classList.contains('term-hidden')) return api.focusPage();
