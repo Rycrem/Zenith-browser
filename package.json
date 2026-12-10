@@ -3,7 +3,7 @@
   "productName": "Zenith",
   "version": "0.2.14",
   "description": "Zenith, navigateur basé sur Chromium qui se pilote comme un terminal",
-  "main": "src/main/main.js",
+  "main": "pc/main/main.js",
   "scripts": {
     "start": "electron .",
     "test": "node --test test/*.test.js",
@@ -35,11 +35,12 @@
     "appId": "io.github.rycrem.devbrows",
     "productName": "Zenith",
     "directories": {
-      "buildResources": "build",
+      "buildResources": "pc/build",
       "output": "dist"
     },
     "files": [
-      "src/**/*",
+      "pc/**/*",
+      "commons/**/*",
       "package.json"
     ],
     "electronDownload": {
@@ -88,7 +89,7 @@
         "en_US"
       ],
       "displayLanguageSelector": true,
-      "include": "build/installer.nsh"
+      "include": "pc/build/installer.nsh"
     },
     "mac": {
       "target": [

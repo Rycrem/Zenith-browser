@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert');
-const { syncPolyfill } = require('../src/main/extensions/ext-sync-preload');
+const { syncPolyfill } = require('../pc/main/extensions/ext-sync-preload');
 
 function fakeChrome() {
   const listeners = new Set();

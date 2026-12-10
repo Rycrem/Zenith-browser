@@ -8,7 +8,7 @@
 const { spawnSync, spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
-const { CASTLABS_REPO, castlabsVersions, pickCastlabs, castlabsSpec, compare } = require('../src/shared/castlabs');
+const { CASTLABS_REPO, castlabsVersions, pickCastlabs, castlabsSpec, compare } = require('../commons/castlabs');
 
 const [appDir, pid, mode, reportFile] = process.argv.slice(2);
 const win = process.platform === 'win32';

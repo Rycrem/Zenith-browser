@@ -4,10 +4,10 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
-const fav = require('../src/shared/favorites');
-const cmd = require('../src/shared/commands');
-const search = require('../src/shared/search');
-const crx = require('../src/shared/crx');
+const fav = require('../commons/favorites');
+const cmd = require('../commons/commands');
+const search = require('../commons/search');
+const crx = require('../commons/crx');
 
 test('add crée les dossiers manquants', () => {
   const t = fav.emptyTree();
@@ -148,21 +148,21 @@ test('une commande suivie de mots inattendus devient une recherche', () => {
 });
 
 test('les notes de mise à jour couvrent la version de package.json', () => {
-  const { CHANGELOG } = require('../src/shared/changelog');
+  const { CHANGELOG } = require('../commons/changelog');
   const { version } = require('../package.json');
   assert.strictEqual(CHANGELOG[0].version, version);
   assert.ok(CHANGELOG[0].notes.length > 0);
 });
 
 test('les notes de mise à jour existent en anglais, autant qu\'en français', () => {
-  const { CHANGELOG, notesFor } = require('../src/shared/changelog');
+  const { CHANGELOG, notesFor } = require('../commons/changelog');
   for (const e of CHANGELOG) assert.strictEqual((e.en || []).length, e.notes.length, e.version);
   assert.deepStrictEqual(notesFor(CHANGELOG[0].version, 'en').notes, CHANGELOG[0].en);
   assert.deepStrictEqual(notesFor('0.0.0').notes, CHANGELOG[0].notes);
 });
 
 test('t traduit en anglais, remplace les variables et revient au français', () => {
-  const i18n = require('../src/shared/i18n');
+  const i18n = require('../commons/i18n');
   try {
     assert.strictEqual(i18n.t('aucun résultat'), 'aucun résultat');
     i18n.setLang('en');
@@ -179,7 +179,7 @@ test('t traduit en anglais, remplace les variables et revient au français', () 
 });
 
 test('chaque phrase passée à t() a sa traduction anglaise', () => {
-  const { EN } = require('../src/shared/i18n');
+  const { EN } = require('../commons/i18n');
   const files = [];
   const walk = (d) => {
     for (const f of fs.readdirSync(d)) {
@@ -188,7 +188,7 @@ test('chaque phrase passée à t() a sa traduction anglaise', () => {
       else if (p.endsWith('.js') && !p.endsWith('i18n.js')) files.push(p);
     }
   };
-  walk(path.join(__dirname, '..', 'src'));
+  for (const d of ['pc', 'commons', 'mobile/src']) if (fs.existsSync(path.join(__dirname, '..', d))) walk(path.join(__dirname, '..', d));
   const missing = [];
   for (const f of files) {
     const src = fs.readFileSync(f, 'utf8');
@@ -204,7 +204,7 @@ test('chaque phrase passée à t() a sa traduction anglaise', () => {
 });
 
 test('notes d\'une Release GitHub : section de la langue, sinon les puces', () => {
-  const { releaseNotes } = require('../src/shared/changelog');
+  const { releaseNotes } = require('../commons/changelog');
   const body = '### Français\n\n- Nouveau A\n\n### English\n\n- New A\n\n## What\'s Changed\n* Titre de PR by @Rycrem in https://github.com/Rycrem/dev-brows/pull/19\n';
   assert.deepStrictEqual(releaseNotes(body, 'fr'), ['Nouveau A']);
   assert.deepStrictEqual(releaseNotes(body, 'en'), ['New A']);
@@ -214,7 +214,7 @@ test('notes d\'une Release GitHub : section de la langue, sinon les puces', () =
 });
 
 test('import des favoris : Chromium, Firefox (.jsonlz4), export HTML, fusion sans doublons', () => {
-  const b = require('../src/shared/bookmarks-import');
+  const b = require('../commons/bookmarks-import');
   const chrome = {
     roots: {
       bookmark_bar: { type: 'folder', name: 'Barre de favoris', children: [
@@ -253,7 +253,7 @@ test('import des favoris : Chromium, Firefox (.jsonlz4), export HTML, fusion san
 });
 
 test('config : export sans les clés, import validé', () => {
-  const config = require('../src/shared/config');
+  const config = require('../commons/config');
   const tree = fav.emptyTree();
   fav.addFavorite(tree, 'dev/github', 'https://github.com', 'GitHub');
   const data = config.exportConfig({
@@ -290,7 +290,7 @@ test('reload hard et popback ne sont pas des recherches', () => {
 });
 
 test('castLabs : versions stables triées et choix de la mise à jour', () => {
-  const cl = require('../src/shared/castlabs');
+  const cl = require('../commons/castlabs');
   const out = [
     'abc\trefs/tags/v44.9.3+wvcus',
     'abc\trefs/tags/v44.10.1+wvcus',
@@ -306,7 +306,7 @@ test('castLabs : versions stables triées et choix de la mise à jour', () => {
 });
 
 test('applis de discussion : non-lus du titre, adresses, épinglage', () => {
-  const M = require('../src/shared/messengers');
+  const M = require('../commons/messengers');
   assert.ok(M.isAccountPage('gmail', 'https://mail.google.com/mail/u/1/'));
   assert.ok(!M.isAccountPage('gmail', 'https://mail.google.com/mail/u/0/?view=cm'));
   assert.ok(!M.isAccountPage('gmail', 'https://accounts.google.com/u/1/'));
@@ -341,7 +341,7 @@ test('applis de discussion : non-lus du titre, adresses, épinglage', () => {
   assert.deepStrictEqual(M.pinAt(['whatsapp'], 'discord'), ['whatsapp', 'discord']);
 });
 
-const keys = require('../src/shared/shortcuts');
+const keys = require('../commons/shortcuts');
 
 test('raccourcis : touches tapées ou écrites, affichage', () => {
   assert.strictEqual(keys.normalize('ctrl+maj+o'), 'CmdOrCtrl+Shift+O');
@@ -392,21 +392,21 @@ test('raccourcis : chacun dans une catégorie de « settings keys »', () => {
   assert.strictEqual(cmd.acceptsArgs('dl', ['del', '2']), true);
 });
 
-// Tout raccourci doit passer par src/shared/shortcuts.js pour apparaître dans « settings keys ».
+// Tout raccourci doit passer par commons/shortcuts.js pour apparaître dans « settings keys ».
 test('raccourcis : aucun écrit en dur dans le code', () => {
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
-  const bad = walk(path.join(__dirname, '../src/main')).filter((f) => f.endsWith('.js') && /accelerator:\s*['"`]/.test(fs.readFileSync(f, 'utf8')));
+  const bad = walk(path.join(__dirname, '../pc/main')).filter((f) => f.endsWith('.js') && /accelerator:\s*['"`]/.test(fs.readFileSync(f, 'utf8')));
   assert.deepStrictEqual(bad, []);
 });
 
 test('config : raccourcis importés seulement s\'ils sont valides', () => {
-  const { parseConfig } = require('../src/shared/config');
+  const { parseConfig } = require('../commons/config');
   const r = parseConfig(JSON.stringify({ format: 1, settings: { shortcuts: { 'new-tab': ['CmdOrCtrl+Shift+O'], clear: [], find: ['n importe quoi'], x: 'y' } } }));
   assert.deepStrictEqual(r.settings.shortcuts, { 'new-tab': ['CmdOrCtrl+Shift+O'], clear: [] });
 });
 
 test('pwa : manifeste installable ou non', () => {
-  const { parseManifest } = require('../src/shared/pwa');
+  const { parseManifest } = require('../commons/pwa');
   const m = { name: 'Notes', display: 'standalone', start_url: '/app/?src=pwa', icons: [{ src: 'i/48.png', sizes: '48x48' }, { src: 'i/512.png', sizes: '512x512' }, { src: 'i/logo.svg', sizes: 'any', type: 'image/svg+xml' }] };
   assert.deepStrictEqual(parseManifest(m, 'https://ex.com/manifest.json', 'https://ex.com/page'), { name: 'Notes', url: 'https://ex.com/app/?src=pwa', scope: 'https://ex.com/app/', icon: 'https://ex.com/i/512.png' });
   assert.strictEqual(parseManifest({ ...m, display: 'browser' }, 'https://ex.com/manifest.json', 'https://ex.com/'), null);
@@ -416,7 +416,7 @@ test('pwa : manifeste installable ou non', () => {
 });
 
 test('imageType reconnaît les icônes par leurs octets, quel que soit le type annoncé', () => {
-  const { imageType } = require('../src/shared/image-type');
+  const { imageType } = require('../commons/image-type');
   assert.strictEqual(imageType(Buffer.from([0, 0, 1, 0, 1, 0]), 'application/octet-stream'), 'image/x-icon');
   assert.strictEqual(imageType(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a]), ''), 'image/png');
   assert.strictEqual(imageType(Buffer.from('<?xml version="1.0"?>\n<svg xmlns="http://www.w3.org/2000/svg"></svg>'), 'text/plain'), 'image/svg+xml');
