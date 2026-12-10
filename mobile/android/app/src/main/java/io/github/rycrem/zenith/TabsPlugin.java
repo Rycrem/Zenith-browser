@@ -1,6 +1,7 @@
 package io.github.rycrem.zenith;
 
 import android.annotation.SuppressLint;
+import android.app.role.RoleManager;
 import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
@@ -17,6 +18,7 @@ import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.Uri;
+import android.net.VpnService;
 import android.net.http.SslCertificate;
 import android.net.http.SslError;
 import android.os.Environment;
@@ -25,6 +27,7 @@ import android.util.Base64;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.SslErrorHandler;
 import android.webkit.URLUtil;
@@ -36,6 +39,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResult;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.pm.ShortcutInfoCompat;
 import androidx.core.content.pm.ShortcutManagerCompat;
@@ -50,7 +54,13 @@ import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.wireguard.android.backend.GoBackend;
+import com.wireguard.android.backend.Tunnel;
+import com.wireguard.config.Config;
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
 import java.io.ByteArrayOutputStream;
 import java.security.MessageDigest;
 import java.security.cert.X509Certificate;
@@ -669,7 +679,7 @@ public class TabsPlugin extends Plugin {
         List<String> seen = new ArrayList<>();
         for (ResolveInfo r : found) {
             String pkg = r.serviceInfo.packageName;
-            if (seen.contains(pkg)) continue;
+            if (seen.contains(pkg) || pkg.equals(getContext().getPackageName())) continue;
             seen.add(pkg);
             JSObject o = new JSObject();
             o.put("id", pkg);
@@ -717,6 +727,104 @@ public class TabsPlugin extends Plugin {
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         getActivity().startActivity(i);
         call.resolve();
+    }
+
+    // VPN intégré : profil WireGuard importé (texte du .conf), lancé par la bibliothèque officielle.
+    private GoBackend wg;
+    private final Tunnel wgTunnel = new Tunnel() {
+        @Override
+        public String getName() {
+            return "zenith";
+        }
+
+        @Override
+        public void onStateChange(Tunnel.State state) {
+            JSObject o = new JSObject();
+            o.put("on", state == Tunnel.State.UP);
+            notifyListeners("vpn", o);
+        }
+    };
+
+    @PluginMethod
+    public void wgUp(PluginCall call) {
+        // Première fois : Android demande d'autoriser Zenith à créer un VPN.
+        Intent ask = VpnService.prepare(getContext());
+        if (ask != null) startActivityForResult(call, ask, "wgAllowed");
+        else wgStart(call);
+    }
+
+    @ActivityCallback
+    private void wgAllowed(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        if (VpnService.prepare(getContext()) != null) call.reject("autorisation refusée");
+        else wgStart(call);
+    }
+
+    private void wgStart(PluginCall call) {
+        String conf = call.getString("conf", "");
+        new Thread(() -> {
+            try {
+                Config c = Config.parse(new ByteArrayInputStream(conf.getBytes(StandardCharsets.UTF_8)));
+                if (wg == null) wg = new GoBackend(getContext().getApplicationContext());
+                wg.setState(wgTunnel, Tunnel.State.UP, c);
+                call.resolve();
+            } catch (Exception e) {
+                call.reject(e.getMessage() == null ? e.toString() : e.getMessage());
+            }
+        }).start();
+    }
+
+    @PluginMethod
+    public void wgDown(PluginCall call) {
+        new Thread(() -> {
+            try {
+                if (wg != null) wg.setState(wgTunnel, Tunnel.State.DOWN, null);
+                call.resolve();
+            } catch (Exception e) {
+                call.reject(e.toString());
+            }
+        }).start();
+    }
+
+    @PluginMethod
+    public void wgStatus(PluginCall call) {
+        JSObject o = new JSObject();
+        try {
+            o.put("on", wg != null && wg.getState(wgTunnel) == Tunnel.State.UP);
+        } catch (Exception e) {
+            o.put("on", false);
+        }
+        call.resolve(o);
+    }
+
+    // Navigation privée : pas d'aperçu dans les applis récentes ni de capture d'écran.
+    @PluginMethod
+    public void setPrivate(PluginCall call) {
+        boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
+        getBridge().executeOnMainThread(() -> {
+            if (on) getActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            else getActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            call.resolve();
+        });
+    }
+
+    // Navigateur par défaut : Android le demande (Android 10+), sinon ses réglages d'applis par défaut.
+    @PluginMethod
+    public void defaultBrowser(PluginCall call) {
+        boolean ask = Boolean.TRUE.equals(call.getBoolean("ask", false));
+        boolean held = false;
+        Intent i = new Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS);
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            RoleManager rm = getContext().getSystemService(RoleManager.class);
+            if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_BROWSER)) {
+                held = rm.isRoleHeld(RoleManager.ROLE_BROWSER);
+                if (!Boolean.TRUE.equals(call.getBoolean("settings", false))) i = rm.createRequestRoleIntent(RoleManager.ROLE_BROWSER);
+            }
+        }
+        if (ask && (!held || Boolean.TRUE.equals(call.getBoolean("settings", false)))) getActivity().startActivityForResult(i, 7301);
+        JSObject o = new JSObject();
+        o.put("held", held);
+        call.resolve(o);
     }
 
     @PluginMethod
