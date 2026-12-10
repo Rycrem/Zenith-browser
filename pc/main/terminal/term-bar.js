@@ -43,16 +43,16 @@ function watch(on) {
 // ------------------------------------------------ la barre au-dessus de la page
 
 // Une vue transparente posée par-dessus la page de l'écran actif, en bas au milieu : la page garde
-// toute sa hauteur. Rangée (retour à la souris désactivé), il n'en reste que l'onglet orange à la
-// loupe qui monte de la barre du bas. L'interface lui dit quoi afficher (barData) et sous quelle
+// toute sa hauteur. Rangée (retour à la souris désactivé), il n'en reste qu'une fine excroissance
+// de la barre du bas, avec une flèche. L'interface lui dit quoi afficher (barData) et sous quelle
 // forme (setMode) ; ce qu'on y tape repart vers l'interface (barAction).
-const BAR_W = 680; // largeur maximale de la pastille
+const BAR_W = 440; // largeur maximale de la pastille
 const PILL_H = 40;
 const PAD_X = 12; // marges de la vue autour de la pastille, pour son ombre
 const PAD_TOP = 10;
 const GAP = 12; // entre la pastille et le bas de l'écran
-const TAB_W = 76;
-const TAB_H = 22;
+const TAB_W = 132; // excroissance de la barre du bas, avec la flèche qui ressort la barre
+const TAB_H = 15; // 14 px au-dessus de la barre du bas, 1 px sur son trait du haut
 
 function bar() {
   const w = state.current();
@@ -109,7 +109,7 @@ function layoutBar() {
   const show = b.mode !== 'hidden' && pill && !state.fullTab && !state.dragging;
   b.view.setVisible(!!show);
   if (!show) return;
-  if (b.mode === 'tab') b.view.setBounds({ x: Math.round(r.x + (r.width - TAB_W) / 2), y: r.y + r.height - TAB_H, width: TAB_W, height: TAB_H });
+  if (b.mode === 'tab') b.view.setBounds({ x: Math.round(r.x + (r.width - TAB_W) / 2), y: r.y + r.height - TAB_H + 1, width: TAB_W, height: TAB_H });
   else b.view.setBounds({ x: pill.x - PAD_X, y: pill.y - PAD_TOP, width: pill.width + 2 * PAD_X, height: PAD_TOP + PILL_H + GAP });
   require('../panels/output-panel').place();
 }
@@ -158,7 +158,7 @@ function termCommand(args, say) {
     say(onOff ? t('  ✓ la barre de commande se cache après une recherche') : t('  ✓ la barre de commande reste affichée'), 'ok');
   } else if (sub === 'hover' && onOff !== null) {
     d.termHover = onOff;
-    say(onOff ? t('  ✓ la barre revient quand la souris s\'approche du bas') : t('  ✓ une flèche range la barre, l\'onglet à la loupe au-dessus de la barre du bas la ressort'), 'ok');
+    say(onOff ? t('  ✓ la barre revient quand la souris s\'approche du bas') : t('  ✓ une flèche range la barre, la flèche de la barre du bas la ressort'), 'ok');
   } else if (sub === 'delay' && DELAYS.includes(Number(val))) {
     d.termHideDelay = Number(val);
     say(t('  ✓ fondu au plus tard {s} s après la recherche', { s: val }), 'ok');

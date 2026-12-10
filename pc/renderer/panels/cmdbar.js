@@ -53,9 +53,11 @@ window.panel.onData((d) => {
   const ps1 = $('#ps1');
   if (d.asking) ps1.replaceChildren(h('span', { class: 'warn' }, d.asking), h('span', { class: 'acc' }, '❯'));
   else {
+    // À l'accueil, la maison seule ; sur un site, son logo et son nom.
     const icon = d.favicon ? h('img', { class: 'pill-icon', src: d.favicon, alt: '', onerror: (e) => e.target.remove() }) : d.home ? homeIcon() : null;
-    ps1.replaceChildren(h('span', { class: 'pill' }, ...(icon ? [icon] : []), d.host), h('span', { class: 'chev' }, '›'));
+    ps1.replaceChildren(...(icon ? [icon] : []), d.home ? '' : h('span', { class: 'host' }, d.host));
   }
+  input.placeholder = d.home ? d.labels.placeholder : '';
   $('#question').textContent = d.question || '';
 
   const up = $('#update');

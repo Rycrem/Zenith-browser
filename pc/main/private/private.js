@@ -64,7 +64,7 @@ async function setPrivate(on) {
     state.activePane = saved.activePane;
     wipePrivate();
   }
-  if (process.platform !== 'darwin' && state.win) state.win.setTitleBarOverlay({ color: state.privateMode ? '#1B0F26' : '#000000' });
+  if (process.platform !== 'darwin' && state.win) state.win.setTitleBarOverlay({ color: state.privateMode ? '#1B0F26' : '#0B0E12' });
   ui.layout();
   ui.sendState();
   output.focusTerminal();

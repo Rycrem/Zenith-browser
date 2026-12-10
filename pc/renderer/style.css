@@ -14,6 +14,9 @@
   --ratio: 0.5;
   --mono: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', 'DejaVu Sans Mono', Consolas, monospace;
   --on-accent: #0E1116;
+  /* Barres du haut et du bas : toujours sombres, même en mode jour. */
+  --bar-bg: #0B0E12;
+  --bar-line: #1A1F26;
 }
 
 /* Mode jour (« mode jour » ou le bouton soleil) : la barre des onglets reste noire. */
@@ -94,7 +97,6 @@ button:focus-visible, .item:focus-visible { outline: 2px solid var(--accent); ou
   --text: #D6DEE8;
   --dim: #8A96A6;
   --green: #7FD18B;
-  --tab-border: #4A5565;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -102,9 +104,9 @@ button:focus-visible, .item:focus-visible { outline: 2px solid var(--accent); ou
   padding: 8px 12px 0;
   /* Les boutons de la fenêtre (réduire, agrandir, fermer) sont dessinés à droite par le système. */
   padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 12px);
-  background: #000;
+  background: var(--bar-bg);
   color: var(--text);
-  border-bottom: 1px solid #000;
+  border-bottom: 1px solid var(--bar-line);
   -webkit-app-region: drag;
   font-size: 13px;
   min-width: 0;
@@ -116,7 +118,7 @@ button:focus-visible, .item:focus-visible { outline: 2px solid var(--accent); ou
 #tabbar button, #tabbar .tab, #tabbar .url { -webkit-app-region: no-drag; }
 /* Seul onglet de la fenêtre (Windows) : il la déplace comme la barre de titre ; × reste un bouton. */
 #tabbar .tab.handle, #tabbar .tab.handle .label { -webkit-app-region: drag; }
-:root[data-private] #tabbar { background: #1B0F26; border-bottom-color: #1B0F26; --bg-raised: #231531; --chip: #2C1B3D; --line: #36234B; --tab-border: #4A3363; }
+:root[data-private] #tabbar { background: #1B0F26; border-bottom-color: #2A1A3A; --bg-raised: #231531; --chip: #2C1B3D; --line: #36234B; }
 
 #tabs { flex: 1 1 auto; display: flex; align-items: center; min-width: 0; align-self: stretch; }
 .tab-group { flex: 1 1 0; display: flex; align-items: center; gap: 4px; min-width: 0; }
@@ -137,16 +139,13 @@ button:focus-visible, .item:focus-visible { outline: 2px solid var(--accent); ou
   width: 220px;
   min-width: 52px;
   padding: 4px 6px 4px 10px;
-  border-radius: 4px;
-  /* Bordure à droite et en bas : chaque onglet se détache nettement de ses voisins. */
-  border-right: 1px solid var(--tab-border);
-  border-bottom: 1px solid var(--tab-border);
+  border-radius: 6px;
   color: var(--dim);
   white-space: nowrap;
 }
 
 .tab:hover { background: var(--bg-raised); color: var(--text); }
-.tab.active { background: var(--chip); color: var(--text); }
+.tab.active { background: #1E232B; color: var(--text); }
 .tab .label { overflow: hidden; text-overflow: ellipsis; }
 .tab .close { width: 18px; height: 18px; border-radius: 3px; color: var(--dim); }
 .tab .close:hover { background: var(--line); color: var(--text); }
@@ -165,9 +164,6 @@ button:focus-visible, .item:focus-visible { outline: 2px solid var(--accent); ou
 .tab .spin { flex: none; width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: tab-spin .7s linear infinite; }
 @keyframes tab-spin { to { transform: rotate(360deg); } }
 .tab.private { box-shadow: inset 0 -2px 0 #B48CF2; }
-/* Onglet affiché : souligné de la couleur d'accent (orange par défaut) ; plus discret dans l'écran inactif du split. */
-.tab.active { box-shadow: inset 0 -2px 0 var(--accent); }
-#app.split .tab-group:not(.active) .tab.active { box-shadow: inset 0 -2px 0 var(--dim); }
 .pane[data-private], .term-col[data-private] { --accent: #E5484D; }
 .tab.dragging { position: relative; z-index: 2; background: var(--chip); color: var(--text); box-shadow: 0 0 0 1px var(--accent); cursor: grabbing; }
 /* Les voisins s'écartent doucement pour ouvrir la place, puis l'onglet lâché y glisse. */
@@ -186,14 +182,14 @@ button:focus-visible, .item:focus-visible { outline: 2px solid var(--accent); ou
 .new-tab { flex: none; width: 26px; height: 26px; border-radius: 4px; color: var(--dim); font-size: 16px; }
 .new-tab:hover { background: var(--bg-raised); color: var(--text); }
 /* Onglet précédent / suivant, dans un petit cadre au bout de la barre, à côté de l'adresse. */
-.tab-nav { flex: none; margin-left: auto; display: flex; height: 24px; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.tab-nav { flex: none; margin-left: auto; display: flex; height: 24px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .tab-nav button { width: 20px; color: var(--dim); font-size: 15px; line-height: 1; }
 .tab-nav button + button { border-left: 1px solid var(--line); }
 .tab-nav button:hover:not(:disabled) { background: var(--bg-raised); color: var(--text); }
 .tab-nav button:disabled { opacity: .35; cursor: default; }
 
 /* Recharger | adresse | copier : une seule boîte de largeur fixe (2 fois celle qu'elle avait sur l'accueil), le bouton recharger séparé par un trait. */
-.url { margin-left: auto; flex: none; display: flex; align-items: center; position: relative; height: 28px; width: 456px; max-width: 50vw; border: 1px solid var(--line); border-radius: 4px; }
+.url { margin-left: auto; flex: none; display: flex; align-items: center; position: relative; height: 28px; width: 456px; max-width: 50vw; border: 1px solid var(--line); border-radius: 6px; background: #10141A; }
 .url:focus-within { border-color: var(--accent); background: var(--bg-raised); }
 /* En split : une barre par écran, au-dessus de son terminal, aux mêmes largeurs que lui. */
 /* Toujours dans la grille (0 de haut hors split), sinon le terminal prendrait sa ligne. */
@@ -274,9 +270,19 @@ form.url .copied[hidden] { display: none; }
 
 .logo-art { margin: 0 0 24px; color: var(--accent); font-weight: 700; font-size: 13px; line-height: 1.15; }
 .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 32px; margin-top: 24px; }
-.cmd-list div { white-space: pre-wrap; }
-.changes { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--line); max-width: 860px; }
-.changes ul { margin: 0; padding-left: 20px; color: var(--dim); }
+/* Cartes aux bords ronds (accueil, réglages). */
+.card { background: var(--bg-raised); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px 16px; }
+.screen .card h3 { color: var(--text); font-size: 13px; font-weight: 700; }
+.home-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; margin-top: 22px; max-width: 1400px; }
+#app.split .home-cards { grid-template-columns: minmax(0, 1fr); }
+.cmd-row { display: flex; gap: 12px; align-items: baseline; padding: 2px 0; font-size: 13px; }
+.cmd-name { flex: none; width: 190px; }
+.cmd-chip { display: inline-block; padding: 0 7px; border-radius: 5px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); white-space: pre; }
+.cmd-args { color: color-mix(in srgb, var(--accent) 55%, var(--text)); }
+.recent .item { align-items: center; gap: 12px; padding: 4px 8px; }
+.recent .num { flex: none; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; background: var(--chip); color: var(--dim); font-size: 11px; }
+.recent .hint { font-size: 12px; }
+.changes ul { margin: 0; padding-left: 18px; color: var(--dim); font-size: 13px; }
 .changes li { margin: 2px 0; }
 
 .item {
@@ -318,7 +324,7 @@ form.url .copied[hidden] { display: none; }
 table { border-collapse: collapse; }
 td, th { padding: 4px 18px 4px 0; text-align: left; font-weight: 400; vertical-align: top; }
 th { color: var(--dim); }
-.pill { padding: 1px 8px; border-radius: 3px; background: var(--chip); }
+.pill { padding: 1px 8px; border-radius: 4px; background: var(--chip); }
 .pill:hover { background: var(--line); }
 
 .cert { max-width: 640px; margin: 24px auto 0; line-height: 1.6; }
@@ -368,32 +374,36 @@ th { color: var(--dim); }
   align-items: center;
   gap: 14px;
   padding: 0 12px;
-  background: var(--accent);
-  color: var(--on-accent);
+  /* Sombre comme la barre d'onglets, les favoris en pastilles grises. */
+  background: var(--bar-bg);
+  border-top: 1px solid var(--bar-line);
+  color: var(--text);
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
 }
+:root[data-private] #status { background: #1B0F26; border-top-color: #2A1A3A; }
 
 #status .grow { flex: 1; }
 #status [hidden] { display: none !important; }
 /* Barre des favoris : à gauche de la barre du bas, ceux qui ne tiennent pas passent dans ». */
 #fav-bar { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 0 1 auto; overflow: hidden; }
 /* Fond noir pour tous ; les dossiers (sans icône) se reconnaissent à leur flèche ▴. */
-#status .chip.fav { flex: none; background: #0E1116; color: #D6DEE8; gap: 5px; }
+#status .chip.fav { flex: none; background: #1C2128; color: #C3CCD7; gap: 5px; border-radius: 5px; }
 #status .chip.fav .fav-up { font-size: 11px; line-height: 1; color: var(--accent); }
-#status .chip.fav:hover, #status .chip.fav:focus-visible { background: #232B36; }
+#status .chip.fav:hover, #status .chip.fav:focus-visible { background: #2A313B; color: #fff; }
 #fav-search { padding: 0 6px; }
+#status .chip { background: #1C2128; border-radius: 5px; }
 #status .chip.fav .favicon { width: 14px; height: 14px; object-fit: contain; }
 #status .chip.fav .fav-name { max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
 #status .chip.fav.dragging { opacity: .4; }
 #status .chip.fav.drop-before { box-shadow: inset 2px 0 0 var(--accent); }
 #status .chip.fav.drop-after { box-shadow: inset -2px 0 0 var(--accent); }
 #status .chip.fav.drop-into { background: #232B36; box-shadow: inset 0 0 0 1px var(--accent); }
-#status .dev .pill { background: var(--bg); color: var(--text); font-size: 12px; }
+#status .dev .pill { background: #1C2128; color: var(--text); font-size: 12px; }
 #status .dev .pill:hover { color: var(--accent); }
-#status .pill.zoom { background: var(--bg); color: var(--text); font-size: 12px; }
+#status .pill.zoom { background: #1C2128; color: var(--text); font-size: 12px; }
 .chip { box-sizing: border-box; height: 22px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 8px; border-radius: 3px; background: var(--bg); color: var(--green); font-size: 12px; font-weight: 600; }
 .chip.off { color: var(--dim); }
 .chip.ext { padding: 0 5px; position: relative; }
@@ -443,17 +453,18 @@ th { color: var(--dim); }
 .player .volume { -webkit-appearance: none; appearance: none; width: 90px; height: 6px; margin: 0 2px; border-radius: 3px; cursor: pointer;
   background: linear-gradient(to right, var(--accent) var(--fill, 50%), var(--line) var(--fill, 50%)); }
 .player .volume::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: var(--text); border: 2px solid var(--accent); }
-.chip:hover { outline: 2px solid var(--bg); outline-offset: 1px; }
+.chip:hover { outline: 1px solid var(--line); outline-offset: 1px; }
 .link-btn { padding: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-align: left; }
 .link-btn:hover { color: var(--accent); text-decoration: underline; }
 tr.current td { background: var(--bg-raised); }
 td .pill + .pill { margin-left: 6px; }
-.settings-wrap { display: flex; gap: 32px; align-items: flex-start; }
-.settings-nav { display: flex; flex-direction: column; min-width: 190px; border-right: 1px solid var(--line); padding-right: 12px; }
-.settings-nav button { padding: 5px 10px; border-radius: 3px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.settings-wrap { display: flex; gap: 18px; align-items: flex-start; }
+.settings-nav { display: flex; flex-direction: column; min-width: 210px; padding: 8px; }
+.settings-card { flex: 1; min-width: 0; padding: 10px 18px; }
+.settings-nav button { padding: 5px 12px; border-radius: 6px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .settings-nav button.sub { padding-left: 22px; color: var(--dim); }
 .settings-nav button.sub2 { padding-left: 38px; font-size: 13px; }
-.settings-search { display: block; width: 100%; max-width: 520px; margin: 0 0 18px; padding: 5px 10px; background: var(--chip); border: 1px solid var(--line); border-radius: 4px; color: var(--text); font: inherit; outline: none; }
+.settings-search { display: block; width: 100%; max-width: 520px; margin: 0 0 18px; padding: 6px 12px; background: var(--bg-raised); border: 1px solid var(--line); border-radius: 6px; color: var(--text); font: inherit; outline: none; }
 .settings-search:focus { border-color: var(--accent); }
 table.settings tr.settings-head th { padding: 14px 0 4px; color: var(--cyan); font-weight: 400; text-align: left; border-bottom: 1px solid var(--line); }
 table.settings tr.settings-head:first-child th { padding-top: 0; }
@@ -491,7 +502,7 @@ table.settings .pill.on { background: var(--accent); color: var(--bg); }
 /* Même gap que la barre (14 px) : autant d'écart entre deux applis qu'entre deux extensions. */
 #apps-group { display: inline-flex; align-items: center; gap: 14px; }
 /* La flèche, dessinée directement sur la barre, sans pastille. */
-.apps-arrow { position: relative; width: 18px; height: 22px; display: grid; place-items: center; color: var(--on-accent); }
+.apps-arrow { position: relative; width: 18px; height: 22px; display: grid; place-items: center; color: var(--dim); }
 .apps-arrow .chevron-icon { width: 14px; height: 14px; display: block; }
 .apps-arrow:hover { opacity: .7; }
 /* Après la flèche, même écart visible (14 px) : le trait du chevron s'arrête 3 px avant le bord de son bouton. */
@@ -503,6 +514,6 @@ table.settings .pill.on { background: var(--accent); color: var(--bg); }
 /* La barre (28 px) coupe ce qui dépasse : la pastille reste dans sa hauteur, en haut à droite de l'icône. */
 .app-badge { position: absolute; right: -5px; top: -3px; min-width: 13px; height: 13px; padding: 0 3px; border-radius: 7px; background: #E5484D; color: #fff; font: 700 9px/13px sans-serif; text-align: center; pointer-events: none; }
 .app-badge.dot { min-width: 8px; width: 8px; height: 8px; padding: 0; right: -3px; top: -3px; }
-.app-slot { width: 28px; height: 22px; border: 2px dashed var(--on-accent); border-radius: 4px; background: rgba(255, 255, 255, .35); }
+.app-slot { width: 28px; height: 22px; border: 2px dashed var(--dim); border-radius: 4px; background: rgba(255, 255, 255, .35); }
 /* Gap du groupe (14) à gauche, gap de la barre (14) à droite : 14 px des deux côtés, comme entre les boutons. */
-.apps-sep { width: 1px; height: 16px; background: var(--on-accent); opacity: .35; }
+.apps-sep { width: 1px; height: 16px; background: var(--dim); opacity: .35; }

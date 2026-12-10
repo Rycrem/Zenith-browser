@@ -6,6 +6,22 @@
 // 'android' dit à laquelle l'entrée appartient (sans app : les deux, comme avant 0.3.4).
 const CHANGELOG = [
   {
+    version: '0.3.6',
+    app: 'pc',
+    notes: [
+      'Barres du haut et du bas sombres : l\'onglet affiché devient une pastille grise arrondie, les favoris du bas des pastilles grises.',
+      'Barre de commande plus compacte : le logo du site (la maison à l\'accueil), la commande et le > orange.',
+      'Rangée en mode manuel, la barre ne laisse plus qu\'une fine excroissance de la barre du bas, avec une flèche pour la ressortir.',
+      'Accueil et réglages en cartes aux bords ronds, les commandes dans des pastilles.',
+    ],
+    en: [
+      'Dark top and bottom bars: the shown tab becomes a rounded grey pill, bottom favorites grey pills.',
+      'More compact command bar: the site\'s logo (the house on the home screen), the command and the orange >.',
+      'Tucked away in manual mode, the bar leaves only a thin bump on the bottom bar, with an arrow to bring it back.',
+      'Home and settings in rounded cards, commands in pills.',
+    ],
+  },
+  {
     version: '0.3.5',
     app: 'pc',
     notes: [

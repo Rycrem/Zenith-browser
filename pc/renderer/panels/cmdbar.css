@@ -1,13 +1,13 @@
-/* Barre de commande posée au-dessus de la page : une pastille centrée, ou l'onglet orange à la loupe
-   qui monte de la barre du bas quand elle est rangée (réglages › Terminal, retour à la souris désactivé). */
-:root { --term-bg: #262B33; --on-accent: #0E1116; }
-:root[data-mode="jour"] { --term-bg: #DCE0E5; }
-:root[data-private] { --term-bg: #2C1B3D; }
+/* Barre de commande posée au-dessus de la page : une pastille centrée, ou une fine excroissance de la
+   barre du bas avec une flèche quand elle est rangée (réglages › Terminal, retour à la souris désactivé). */
+:root { --term-bg: #161A20; --bar-bg: #0B0E12; --on-accent: #0E1116; }
+:root[data-mode="jour"] { --term-bg: #FFFFFF; }
+:root[data-private] { --term-bg: #231531; --bar-bg: #1B0F26; }
 html, body { height: 100%; }
 body { font: 14px/1.5 var(--mono); }
 button { border: 0; padding: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 
-#bar { position: absolute; left: 12px; right: 12px; top: 10px; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 5px 0 12px; border: 1px solid color-mix(in srgb, var(--dim) 30%, transparent); border-radius: 20px; background: var(--term-bg); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35); transition: opacity .5s ease, transform .5s ease, border-color .2s, box-shadow .2s, border-radius .15s; }
+#bar { position: absolute; left: 12px; right: 12px; top: 10px; height: 40px; display: flex; align-items: center; gap: 10px; padding: 0 5px 0 14px; border: 1px solid var(--line); border-radius: 20px; background: var(--term-bg); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35); transition: opacity .5s ease, transform .5s ease, border-color .2s, box-shadow .2s, border-radius .15s; }
 #bar:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent), 0 6px 14px rgba(0, 0, 0, 0.35); }
 #bar.has-update { padding-left: 6px; }
 /* Volet des réponses ouvert : il prolonge la barre vers le haut, comme si elle s'agrandissait. */
@@ -22,30 +22,31 @@ body.tab #bar { display: none; }
 
 #question { display: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--accent); }
 body.asking #question { display: block; }
-#ps1 { flex: none; white-space: nowrap; display: flex; align-items: center; gap: 10px; }
-#ps1 .pill { display: inline-flex; align-items: center; gap: 6px; max-width: 200px; padding: 2px 10px 2px 6px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
-#ps1 .pill-icon { flex: none; width: 14px; height: 14px; border-radius: 3px; }
-#ps1 svg.pill-icon { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
-#ps1 .chev, #ps1 .acc { color: var(--accent); font-weight: 700; }
-#ps1 .warn { color: var(--accent); }
+/* Le logo du site (la maison à l'accueil) et son nom, en couleur d'accent. */
+#ps1 { flex: none; max-width: 45%; white-space: nowrap; display: flex; align-items: center; gap: 8px; color: var(--accent); }
+#ps1 .host { overflow: hidden; text-overflow: ellipsis; }
+#ps1 .pill-icon { flex: none; width: 16px; height: 16px; border-radius: 3px; }
+#ps1 svg.pill-icon { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; }
+#ps1 .acc { font-weight: 700; }
+#input::placeholder { color: var(--dim); opacity: .8; }
 
 .input-wrap { flex: 1; min-width: 0; position: relative; display: flex; }
 #input { flex: 1; width: 100%; height: 1.5em; max-height: 1.5em; margin: 0; padding: 0; border: 0; outline: 0; resize: none; overflow: hidden; white-space: nowrap; background: transparent; color: var(--text); font: inherit; line-height: 1.5; caret-color: var(--accent); }
 #ghost { position: absolute; inset: 0; pointer-events: none; overflow: hidden; line-height: 1.5; white-space: pre; color: var(--dim); }
 #ghost .typed { visibility: hidden; }
 
-#go { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-weight: 800; display: inline-flex; align-items: center; justify-content: center; transition: transform .15s; }
+#go { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-weight: 800; display: inline-flex; align-items: center; justify-content: center; transition: transform .15s; }
 #go:hover { transform: scale(1.08); }
 #tuck { flex: none; width: 26px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; color: var(--dim); }
 #tuck[hidden] { display: none; }
 #tuck::before { content: ""; width: 8px; height: 8px; margin-top: -5px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); }
 #tuck:hover { color: var(--accent); }
 
-/* Onglet orange aux épaules arrondies, collé à la barre du bas, une loupe au milieu. */
-#tab { display: none; position: absolute; left: 0; bottom: 0; width: 76px; height: 22px; }
+/* Excroissance de la barre du bas, aux épaules arrondies, avec la flèche orange qui ressort la barre. */
+#tab { display: none; position: absolute; left: 0; bottom: 0; width: 132px; height: 15px; }
 body.tab #tab { display: block; animation: tab-in .25s ease-out both; }
-#tab .shape { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--accent); }
-#tab .loupe { position: absolute; left: 29px; top: 3px; width: 18px; height: 18px; fill: none; stroke: var(--on-accent); stroke-width: 2.6; stroke-linecap: round; transition: transform .15s; }
-#tab:hover .loupe { transform: scale(1.12); }
+#tab .shape { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--bar-bg); }
+#tab .chev { position: absolute; left: 62px; top: 5px; width: 7px; height: 7px; border-left: 2px solid var(--accent); border-top: 2px solid var(--accent); transform: rotate(45deg); transition: transform .15s; }
+#tab:hover .chev { transform: translateY(-1px) rotate(45deg); }
 @keyframes tab-in { from { transform: translateY(100%); } }
 @keyframes upd-in { from { opacity: 0; transform: scale(.6); } }
