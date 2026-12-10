@@ -21,7 +21,7 @@ const vpn = require('./vpn');
 // Une nouvelle commande qui a des réglages doit avoir sa page ici (PAGES, TITLES et BUILD).
 // Les raccourcis ont une sous-page par catégorie (keys-tabs…), sous « Raccourcis » qui les montre toutes.
 const KEY_PAGES = K.GROUPS.map((g) => `keys-${g.id}`);
-const PAGES = ['general', 'keys', ...KEY_PAGES, 'ia', 'alias', 'ext', 'perm', 'vpn', 'update'];
+const PAGES = ['general', 'keys', ...KEY_PAGES, 'term', 'ia', 'alias', 'ext', 'perm', 'vpn', 'update'];
 
 const opt = (label, cmd, on) => ({ label, cmd, on: !!on });
 // Formulaire : des champs, et la commande où {0}, {1}… sont remplacés par leur valeur.
@@ -128,11 +128,24 @@ function updatePage() {
   ];
 }
 
+// Barre de commande : cachée en fondu après une recherche, et comment elle revient.
+function termPage() {
+  const b = require('../terminal/term-bar').settings();
+  return [
+    { heading: t('Barre de commande') },
+    { label: t('Cacher après une recherche'), hint: t('fondu quand la page a fini de charger'), options: [opt(t('oui'), 'term auto on', b.auto), opt(t('non'), 'term auto off', !b.auto)] },
+    { label: t('Délai maximum avant le fondu'), hint: t('si la page met du temps à charger'), options: [3, 5, 10].map((s) => opt(t('{s} s', { s }), `term delay ${s}`, b.delay === s)) },
+    { label: t('Revenir quand la souris s\'approche'), hint: t('sinon, un chevron au-dessus de la barre du bas'), options: [opt(t('oui'), 'term hover on', b.hover), opt(t('non'), 'term hover off', !b.hover)] },
+    { label: t('Cacher ou montrer le terminal'), options: [opt(t('cacher'), 'term')] },
+  ];
+}
+
 const TITLES = {
+  term: 'Terminal (term)',
   general: 'Général', keys: 'Raccourcis (keys)', ia: 'IA (ia)', alias: 'Alias', ext: 'Extensions (ext)', perm: 'Autorisations (perm)', vpn: 'VPN (vpn)', update: 'Mises à jour (update)',
 };
 for (const g of K.GROUPS) TITLES[`keys-${g.id}`] = g.label;
-const BUILD = { general, keys: () => keys.keysPage(), ia: iaPage, alias: aliasPage, ext: extPage, perm: permPage, vpn: vpnPage, update: updatePage };
+const BUILD = { general, term: termPage, keys: () => keys.keysPage(), ia: iaPage, alias: aliasPage, ext: extPage, perm: permPage, vpn: vpnPage, update: updatePage };
 for (const g of K.GROUPS) BUILD[`keys-${g.id}`] = () => keys.keysPage(g.id);
 
 function showSettings(tab, page = 'general') {

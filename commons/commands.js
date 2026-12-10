@@ -92,6 +92,7 @@ const COMMANDS = [
   ['devtools', '[detach | close]', 'outils de développement : ouvrir, détacher dans une fenêtre, fermer'],
   ['whatsapp / messages / gmail / chat / discord', '[pin | unpin | reload | zoom +|-|% | close]', 'ouvrir ou fermer WhatsApp, Google Messages, Gmail, Google Chat ou Discord au-dessus de la barre du bas (aussi la flèche ⌃ et leurs icônes) ; pin l\'épingle dans la barre, zoom agrandit ou rétrécit l\'appli, close libère la mémoire'],
   ['term', '', 'cacher le terminal (Ctrl+² pour le rappeler)'],
+  ['term', 'auto|delay|hover', 'barre de commande cachée après une recherche (réglages › Terminal)'],
   ['fullscreen', '[on | off]', 'plein écran (F11)'],
   ['quit / exit', '', 'quitter le navigateur'],
   ['pwa', '[n | rm n]', 'applis installées depuis la barre d\'adresse (bouton à gauche de ☆) : n l\'ouvre dans sa fenêtre, rm n la désinstalle'],
@@ -109,6 +110,7 @@ const COMMAND_NAMES = [
 ];
 
 const SUBCOMMANDS = {
+  term: ['auto', 'delay', 'hover'],
   fav: ['rm', 'mv', 'rename', 'import'],
   ext: ['add', 'on', 'off', 'pin', 'rm', 'alias', 'log'],
   dl: ['cancel', 'rm', 'del'],
@@ -130,7 +132,7 @@ const SUBCOMMANDS = {
   lasttab: ['quit', 'keep'],
   preview: ['on', 'off'],
   keys: ['reset', ...SHORTCUTS.map((s) => s.id)],
-  settings: ['general', 'ia', 'alias', 'ext', 'perm', 'update', 'vpn', 'keys', 'keys-terminal', 'keys-tabs', 'keys-nav', 'keys-window', 'keys-panels', 'keys-dev'],
+  settings: ['general', 'term', 'ia', 'alias', 'ext', 'perm', 'update', 'vpn', 'keys', 'keys-terminal', 'keys-tabs', 'keys-nav', 'keys-window', 'keys-panels', 'keys-dev'],
   reload: ['hard'],
   pwa: ['rm'],
   config: ['export', 'import'],
@@ -144,9 +146,9 @@ const SUBCOMMANDS = {
 // Commandes qui n'acceptent pas de texte libre : ce qu'elles acceptent après leur nom.
 const ARG_SHAPES = {
   help: null, '?': null, clear: null, home: null, accueil: null, back: null, b: null, fwd: null, f: null,
-  reload: /^hard$/i, r: /^hard$/i, n: null, next: null, p: null, prev: null, clicks: null, links: null, l: null, term: null, quit: null, exit: null, q: null, fullscreen: /^(on|off)$/i, fs: /^(on|off)$/i, tty: /^(on|off)$/i, gpu: /^(on|off)$/i, lasttab: /^(quit|keep)$/i, preview: /^(on|off|\d+([.,]\d+)?)$/i,
+  reload: /^hard$/i, r: /^hard$/i, n: null, next: null, p: null, prev: null, clicks: null, links: null, l: null, term: /^(auto|delay|hover)$/i, quit: null, exit: null, q: null, fullscreen: /^(on|off)$/i, fs: /^(on|off)$/i, tty: /^(on|off)$/i, gpu: /^(on|off)$/i, lasttab: /^(quit|keep)$/i, preview: /^(on|off|\d+([.,]\d+)?)$/i,
   keys: new RegExp(`^(reset|${SHORTCUTS.map((s) => s.id).join('|')})$`, 'i'),
-  undo: null, ps: null, pwa: /^(\d+|rm)$/i, focus: null, unsafe: null, settings: /^(general|ia|alias|ext|perm|update|vpn|keys(-(terminal|tabs|nav|window|panels|dev))?)$/i, reglages: /^(general|ia|alias|ext|perm|update|vpn|keys(-(terminal|tabs|nav|window|panels|dev))?)$/i, 'réglages': /^(general|ia|alias|ext|perm|update|vpn|keys(-(terminal|tabs|nav|window|panels|dev))?)$/i, popback: null, default: null, config: /^(export|import)$/i, lang: /^(fr|en)$/i, vpn: /^(use|on|open|path)$/i, langue: /^(fr|en)$/i, update: /^(install|electron|auto|-v|versions)$/i,
+  undo: null, ps: null, pwa: /^(\d+|rm)$/i, focus: null, unsafe: null, settings: /^(general|term|ia|alias|ext|perm|update|vpn|keys(-(terminal|tabs|nav|window|panels|dev))?)$/i, reglages: /^(general|term|ia|alias|ext|perm|update|vpn|keys(-(terminal|tabs|nav|window|panels|dev))?)$/i, 'réglages': /^(general|term|ia|alias|ext|perm|update|vpn|keys(-(terminal|tabs|nav|window|panels|dev))?)$/i, popback: null, default: null, config: /^(export|import)$/i, lang: /^(fr|en)$/i, vpn: /^(use|on|open|path)$/i, langue: /^(fr|en)$/i, update: /^(install|electron|auto|-v|versions)$/i,
   whatsapp: /^(pin|unpin|reload|zoom|close)$/i, messages: /^(pin|unpin|reload|zoom|close)$/i, gmail: /^(pin|unpin|reload|zoom|close)$/i, chat: /^(pin|unpin|reload|zoom|close)$/i, discord: /^(pin|unpin|reload|zoom|close)$/i,
   tab: /^(\d+|new|save)$/i, tabs: /^(\d+|new|save)$/i, close: /^\d+$/, dl: /^(\d+|cancel|rm|del)$/i, split: /^(off|close)$/i,
   devtools: /^(detach|detacher|attach|rattacher|close|off)$/i, dev: /^(detach|detacher|attach|rattacher|close|off)$/i,

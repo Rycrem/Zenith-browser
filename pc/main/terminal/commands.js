@@ -441,7 +441,12 @@ async function exec(raw, depth = 0) {
         else devtools.toggleDevtools(tab);
         break;
       case 'term':
-        result.hideTerminal = true;
+        // Sans argument : cacher le terminal. « term auto|delay|hover » : la barre cachée après une recherche.
+        if (!args.length) result.hideTerminal = true;
+        else {
+          require('./term-bar').termCommand(args, say);
+          ui.sendStateAll();
+        }
         break;
       case 'whatsapp':
       case 'messages':
