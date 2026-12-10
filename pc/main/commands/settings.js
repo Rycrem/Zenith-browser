@@ -12,6 +12,8 @@ const keys = require('./keys');
 const menu = require('../window/menu');
 const K = require('../../../commons/shortcuts');
 const tabPreview = require('../tabs/preview');
+const V = require('../../../commons/vpn');
+const vpn = require('./vpn');
 
 // Page des réglages (« settings [page] », bouton ⚙ en bas à droite). Un volet à gauche liste les
 // pages : les réglages généraux, puis une page par commande qui a des réglages. Chaque choix ou
@@ -19,7 +21,7 @@ const tabPreview = require('../tabs/preview');
 // Une nouvelle commande qui a des réglages doit avoir sa page ici (PAGES, TITLES et BUILD).
 // Les raccourcis ont une sous-page par catégorie (keys-tabs…), sous « Raccourcis » qui les montre toutes.
 const KEY_PAGES = K.GROUPS.map((g) => `keys-${g.id}`);
-const PAGES = ['general', 'keys', ...KEY_PAGES, 'ia', 'alias', 'ext', 'perm', 'update'];
+const PAGES = ['general', 'keys', ...KEY_PAGES, 'ia', 'alias', 'ext', 'perm', 'vpn', 'update'];
 
 const opt = (label, cmd, on) => ({ label, cmd, on: !!on });
 // Formulaire : des champs, et la commande où {0}, {1}… sont remplacés par leur valeur.
@@ -107,6 +109,17 @@ function permPage() {
   ];
 }
 
+function vpnPage() {
+  const d = state.settings.data;
+  const cur = vpn.provider();
+  const on = vpn.activeInterfaces();
+  return [
+    { label: t('État'), hint: on.length ? t('un VPN semble actif ({list})', { list: on.join(', ') }) : t('aucun VPN détecté'), options: [opt(t('ouvrir l\'appli'), 'vpn on')] },
+    ...V.PROVIDERS.map((p) => ({ label: p.name, options: [opt(cur && cur.id === p.id ? t('● choisi') : t('choisir'), `vpn use ${p.id}`, cur && cur.id === p.id)] })),
+    { label: t('Chemin de l\'appli'), hint: d.vpnPath || t('trouvé tout seul'), form: form('vpn path {0}', [{ placeholder: t('chemin de l\'exécutable'), wide: true }], t('enregistrer')), options: d.vpnPath ? [opt(t('retirer'), 'vpn path')] : [] },
+  ];
+}
+
 function updatePage() {
   const auto = updates.autoUpdateOn();
   return [
@@ -116,10 +129,10 @@ function updatePage() {
 }
 
 const TITLES = {
-  general: 'Général', keys: 'Raccourcis (keys)', ia: 'IA (ia)', alias: 'Alias', ext: 'Extensions (ext)', perm: 'Autorisations (perm)', update: 'Mises à jour (update)',
+  general: 'Général', keys: 'Raccourcis (keys)', ia: 'IA (ia)', alias: 'Alias', ext: 'Extensions (ext)', perm: 'Autorisations (perm)', vpn: 'VPN (vpn)', update: 'Mises à jour (update)',
 };
 for (const g of K.GROUPS) TITLES[`keys-${g.id}`] = g.label;
-const BUILD = { general, keys: () => keys.keysPage(), ia: iaPage, alias: aliasPage, ext: extPage, perm: permPage, update: updatePage };
+const BUILD = { general, keys: () => keys.keysPage(), ia: iaPage, alias: aliasPage, ext: extPage, perm: permPage, vpn: vpnPage, update: updatePage };
 for (const g of K.GROUPS) BUILD[`keys-${g.id}`] = () => keys.keysPage(g.id);
 
 function showSettings(tab, page = 'general') {

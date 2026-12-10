@@ -30,6 +30,7 @@ const alias = require('../commands/alias');
 const defaultBrowser = require('../commands/default-browser');
 const configFile = require('../commands/config');
 const lang = require('../commands/lang');
+const vpn = require('../commands/vpn');
 const settingsPage = require('../commands/settings');
 const keys = require('../commands/keys');
 const aiCommands = require('../ai/ai-command');
@@ -415,6 +416,9 @@ async function exec(raw, depth = 0) {
       }
       case 'perm':
         permissions.permCommand(args, say);
+        break;
+      case 'vpn':
+        await vpn.vpnCommand(args, rest, say);
         break;
       case 'lang':
       case 'langue':

@@ -424,3 +424,16 @@ test('imageType reconnaît les icônes par leurs octets, quel que soit le type a
   assert.strictEqual(imageType(Buffer.from('<html>pas une image</html>'), 'text/html'), '');
   assert.strictEqual(imageType(Buffer.from('????'), 'image/avif'), 'image/avif');
 });
+
+test('vpn : fournisseur par nom ou identifiant, cartes réseau des tunnels', () => {
+  const V = require('../commons/vpn');
+  assert.equal(V.findProvider('hotspot').name, 'Hotspot Shield');
+  assert.equal(V.findProvider('Hotspot Shield').id, 'hotspot');
+  assert.equal(V.findProvider('proton').id, 'proton');
+  assert.equal(V.findProvider('inconnu'), null);
+  assert.equal(V.providerOfApp({ name: 'VPN Hotspot Shield: Fast Proxy' }).id, 'hotspot');
+  assert.ok(V.looksLikeVpnInterface('tun0'));
+  assert.ok(V.looksLikeVpnInterface('NordLynx'));
+  assert.ok(!V.looksLikeVpnInterface('eth0'));
+  assert.ok(!V.looksLikeVpnInterface('Wi-Fi'));
+});
