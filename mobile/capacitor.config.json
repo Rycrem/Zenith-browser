@@ -1,0 +1,8 @@
+{
+  "appId": "io.github.rycrem.zenith",
+  "appName": "Zenith",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#0E1116"
+  }
+}

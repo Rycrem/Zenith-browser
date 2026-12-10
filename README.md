@@ -19,6 +19,7 @@ Installers are on the [Releases](https://github.com/Rycrem/Zenith-browser/releas
 
 - Windows: `Zenith-Setup-x.y.z.exe`. The installer asks for the app's language (English or French) and, on its Privacy page, whether the app may check for updates on its own. The installer is not signed: Windows SmartScreen shows "Windows protected your PC": click "More info" › "Run anyway". Windows 11 Smart App Control blocks unsigned installers with no way around it.
 - macOS: `.dmg` (`arm64` for Apple Silicon Macs, `x64` for Intel Macs). The app is not signed: on first launch, right-click the app › Open.
+- Android: `Zenith-x.y.z.apk`, open it on the phone (allow installing apps from the browser or file manager when Android asks).
 - Linux: `.AppImage` (make it executable, then run it) or `.deb`.
 
 **Uninstall:** on Windows, Settings › Apps › Installed apps › Zenith › Uninstall. On macOS, drag Zenith from Applications to the Trash. On Linux, delete the `.AppImage`, or `sudo apt remove zenith` for the `.deb`. Your data stays in the folder listed under "Data" until you delete it.
@@ -35,6 +36,25 @@ npm start
 ```
 
 Logic tests (bookmarks, aliases, result parsing, extensions, translations): `npm test`. `npm run ublock` downloads uBlock Origin into `vendor/` so it is preinstalled at launch. `npm run dist` does that too, then builds the installer for the current OS into `dist/`.
+
+## Code layout
+
+- `pc/`: the Windows, macOS and Linux app (Electron): `pc/main` (main process), `pc/renderer` (interface), `pc/build` (installer).
+- `mobile/`: the Android app (Capacitor): `mobile/src` (interface: pill, terminal, ⋮ menu, settings), `mobile/android` (tab pages, certificate, VPN, shortcuts).
+- `commons/`: code shared by both: commands and help, translations, bookmarks, search result parsing, themes, VPN, changelog.
+
+A new feature is made on PC and mobile at the same time; whatever can be shared goes in `commons/`. One version, the one in `package.json`, for both.
+
+Run the Android app from source (Node 24, Android Studio or the Android SDK):
+
+```bash
+cd mobile
+npm install
+npm run sync          # builds www/ and updates the Android project
+npx cap run android   # on a connected phone or an emulator
+```
+
+`npm run preview` shows the interface in a browser (pages in `<iframe>`, without Android features).
 
 ## Commands
 
@@ -69,6 +89,7 @@ Logic tests (bookmarks, aliases, result parsing, extensions, translations): `npm
 | `alias name = command [; command…]`, `unalias name` | your own shortcuts, which can chain commands |
 | `engine ddg\|google\|bing\|qwant`, `theme ambre\|vert\|cyan\|rose\|violet\|#rrggbb`, `lang [en\|fr]` | settings |
 | `settings [page]` | settings page, with a page list on the left: General (night/day mode, follow the Windows theme, color with a picker for your own color, language, engine, hardware acceleration, default browser, backup), then one page per command that has settings: `keys` (sorted by category, each with its own page: `keys-tabs`, `keys-nav`…), `ia`, `alias`, `ext`, `perm`, `update`; a search bar at the top looks through every page; Ctrl+, opens them, Ctrl+PgDn / Ctrl+PgUp switches pages; also the ⚙ button at the far right of the status bar. Away from the home screen, settings open in a new tab |
+| `vpn`, `vpn use <app>`, `vpn on`, `vpn path <path>` | VPN: `vpn use hotspot` picks Hotspot Shield (or `proton`, `nord`, `surfshark`, `express`, `mullvad`, `windscribe`, `wireguard`), `vpn on` opens its app so you can connect, `vpn` tells whether a VPN seems active; `vpn path` if the app isn't found; also in `settings vpn` |
 | `gpu [on\|off]` | turns hardware acceleration on or off (Zenith offers to restart) |
 | `keys [shortcut <keys\|off\|default>\|reset]` | change the keyboard shortcuts: `keys` lists them, `keys new-tab ctrl+shift+o` changes one, `off` removes it, `default` restores it, `keys reset` restores them all; also in `settings keys`, where you click a shortcut's field and press the keys |
 | `preview [on\|off\|seconds]` | preview of the hovered tab (image of its page, title and address): on by default after 2 s of hovering; `off` turns it off, a number changes the delay (e.g. `preview 1.5`); also in `settings` |
@@ -146,6 +167,7 @@ A check runs at every launch (`update auto off` turns it off); `update` runs it 
 - `update` compares the installed version with the latest GitHub Release and says when a new installer is out, with a recap of what each version since yours brings.
 - `update -v` lists the published versions; type a number to read that version's notes in the terminal, then install it if you want (an older one too). `update -v 0.1.12` goes straight to that version.
 - `update install` downloads the new installer, applies it and restarts the app. On macOS (unsigned app, where automatic updates are impossible), it opens the Release page to download the `.dmg`.
+- When startup finds an update, a green `update` button shows up left of the terminal: a click runs `update install`. On Android, Zenith also checks the latest Release at startup and offers to install the new APK.
 - Electron and Chromium ship with the installer: each new Release updates them.
 
 **Run from source** (`npm start`):

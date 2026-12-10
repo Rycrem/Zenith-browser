@@ -13,6 +13,7 @@ Les installateurs sont sur la page [Releases](https://github.com/Rycrem/Zenith-b
 - Windows : `Zenith-Setup-x.y.z.exe`. L'installateur demande la langue de l'appli (français ou anglais) et, sur sa page Confidentialité, si l'appli peut chercher les mises à jour toute seule. L'installateur n'est pas signé : Windows SmartScreen affiche « Windows a protégé votre ordinateur » : cliquer sur « Informations complémentaires » › « Exécuter quand même ». Le Contrôle intelligent des applications de Windows 11, lui, bloque un installateur non signé sans proposer d'exception.
 - macOS : `.dmg` (`arm64` pour les Mac Apple Silicon, `x64` pour les Mac Intel). L'appli n'est pas signée : au premier lancement, clic droit sur l'appli › Ouvrir.
 - Linux : `.AppImage` (le rendre exécutable puis le lancer) ou `.deb`.
+- Android : `Zenith-x.y.z.apk`, à ouvrir sur le téléphone (autoriser l'installation d'applis depuis le navigateur ou le gestionnaire de fichiers quand Android le demande).
 
 **Désinstaller :** sous Windows, Paramètres › Applications › Applications installées › Zenith › Désinstaller. Sous macOS, glisser Zenith des Applications vers la Corbeille. Sous Linux, supprimer le `.AppImage`, ou `sudo apt remove zenith` pour le `.deb`. Tes données restent dans le dossier indiqué dans « Données » tant que tu ne le supprimes pas.
 
@@ -28,6 +29,25 @@ npm start
 ```
 
 Tests de la logique (favoris, alias, lecture des résultats, extensions) : `npm test`. `npm run ublock` télécharge uBlock Origin dans `vendor/` pour qu'il soit préinstallé au lancement. `npm run dist` le fait aussi, puis construit l'installateur du système courant dans `dist/`.
+
+## Organisation du code
+
+- `pc/` : l'appli Windows, macOS et Linux (Electron) : `pc/main` (processus principal), `pc/renderer` (interface), `pc/build` (installateur).
+- `mobile/` : l'appli Android (Capacitor) : `mobile/src` (interface : pastille, terminal, menu ⋮, réglages), `mobile/android` (pages des onglets, certificat, VPN, raccourcis).
+- `commons/` : le code commun aux deux : commandes et aide, traductions, favoris, lecture des résultats de recherche, thèmes, VPN, journal des versions.
+
+Une nouveauté se fait sur le PC et sur le mobile en même temps ; ce qui peut être partagé va dans `commons/`. Une seule version, celle de `package.json`, pour les deux.
+
+Lancer l'appli Android depuis le code (Node 24, Android Studio ou le SDK Android) :
+
+```bash
+cd mobile
+npm install
+npm run sync          # construit www/ et met à jour le projet Android
+npx cap run android   # sur un téléphone branché ou un émulateur
+```
+
+`npm run preview` montre l'interface dans un navigateur (pages en `<iframe>`, sans les fonctions d'Android).
 
 ## Commandes
 
@@ -62,6 +82,7 @@ Tests de la logique (favoris, alias, lecture des résultats, extensions) : `npm 
 | `alias nom = commande [; commande…]`, `unalias nom` | raccourcis perso, qui peuvent enchaîner des commandes |
 | `engine ddg\|google\|bing\|qwant`, `theme ambre\|vert\|cyan\|rose\|violet\|#rrggbb`, `lang [fr\|en]` | réglages |
 | `settings [page]` | page des réglages, avec un volet de pages à gauche : Général (mode nuit/jour, suivre le thème de Windows, couleur avec un sélecteur pour une couleur à soi, langue, moteur, accélération matérielle, navigateur par défaut, sauvegarde), puis une page par commande qui a des réglages : `keys` (rangés par catégorie, chacune avec sa page : `keys-tabs`, `keys-nav`…), `ia`, `alias`, `ext`, `perm`, `update` ; une barre de recherche en haut cherche dans toutes les pages ; Ctrl+, les ouvre, Ctrl+Pg.suiv / Ctrl+Pg.préc change de page ; aussi le bouton ⚙ tout à droite de la barre d'état. Hors de l'accueil, les réglages s'ouvrent dans un nouvel onglet |
+| `vpn`, `vpn use <appli>`, `vpn on`, `vpn path <chemin>` | VPN : `vpn use hotspot` choisit Hotspot Shield (ou `proton`, `nord`, `surfshark`, `express`, `mullvad`, `windscribe`, `wireguard`), `vpn on` ouvre son appli pour s'y connecter, `vpn` dit si un VPN semble actif ; `vpn path` si l'appli n'est pas trouvée ; aussi dans `settings vpn` |
 | `gpu [on\|off]` | active ou coupe l'accélération matérielle (Zenith propose de se relancer) |
 | `keys [raccourci <touches\|off\|default>\|reset]` | changer les raccourcis clavier : `keys` les liste, `keys new-tab ctrl+maj+o` en change un, `off` le retire, `default` le remet, `keys reset` les remet tous ; aussi dans `settings keys`, où l'on clique le champ d'un raccourci puis appuie sur les touches |
 | `preview [on\|off\|secondes]` | aperçu de l'onglet survolé (image de sa page, titre et adresse) : activé par défaut après 2 s de survol ; `off` le désactive, un nombre change le temps (ex. `preview 1.5`) ; aussi dans `settings` |
@@ -140,6 +161,7 @@ Une vérification se fait à chaque lancement (`update auto off` la coupe) ; `up
 - `update` compare la version installée avec la dernière Release GitHub et signale quand un nouvel installateur est publié, avec un récapitulatif de ce qu'apporte chaque version depuis la tienne.
 - `update -v` liste les versions publiées ; tape un numéro pour lire les notes de cette version dans le terminal, puis l'installer si tu veux (même une plus ancienne). `update -v 0.1.12` va directement à cette version.
 - `update install` télécharge le nouvel installateur, l'applique et relance l'appli. Sur macOS (appli non signée, la mise à jour automatique y est impossible), il ouvre la page de la Release pour télécharger le `.dmg`.
+- Quand le démarrage trouve une mise à jour, un bouton vert `update` s'affiche à gauche du terminal : un clic fait `update install`. Sur Android, Zenith vérifie aussi la dernière Release au démarrage et propose d'installer le nouvel APK.
 - Electron et Chromium sont livrés avec l'installateur : chaque nouvelle Release les met à jour.
 
 **Lancée depuis le code** (`npm start`) :

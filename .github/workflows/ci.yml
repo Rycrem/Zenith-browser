@@ -17,4 +17,9 @@ jobs:
       - run: npm ci
       - run: npm test
       - name: Vérifier la syntaxe
-        run: for f in $(find src scripts -name '*.js'); do node --check "$f"; done
+        run: for f in $(find pc commons scripts mobile/src mobile/build.js -name '*.js'); do node --check "$f"; done
+
+  # L'APK Android se construit (et se télécharge depuis l'onglet Actions) à chaque PR.
+  android:
+    uses: ./.github/workflows/android.yml
+    secrets: inherit

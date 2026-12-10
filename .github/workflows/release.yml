@@ -1,4 +1,4 @@
-# Construit les installateurs Windows, macOS et Linux et les publie dans une Release GitHub.
+# Construit les installateurs Windows, macOS et Linux, et l'APK Android, et les publie dans une Release GitHub.
 # Se lance en poussant un tag vX.Y.Z (égal à la version de package.json), ou à la main
 # depuis l'onglet Actions. L'appli installée détecte ensuite la nouvelle Release avec « update ».
 name: Installateurs
@@ -88,8 +88,15 @@ jobs:
           # Windows : signés avec le certificat Certum si les secrets CERTUM_* existent. macOS : non signés.
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
 
+  android:
+    needs: prepare
+    uses: ./.github/workflows/android.yml
+    with:
+      release: true
+    secrets: inherit
+
   publish:
-    needs: [prepare, build]
+    needs: [prepare, build, android]
     runs-on: ubuntu-latest
     steps:
       - name: Publier la Release

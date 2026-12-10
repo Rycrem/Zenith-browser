@@ -1,0 +1,668 @@
+package io.github.rycrem.zenith;
+
+import android.annotation.SuppressLint;
+import android.app.DownloadManager;
+import android.content.ActivityNotFoundException;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.RectF;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.Uri;
+import android.net.http.SslCertificate;
+import android.net.http.SslError;
+import android.os.Environment;
+import android.provider.Settings;
+import android.util.Base64;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.CookieManager;
+import android.webkit.SslErrorHandler;
+import android.webkit.URLUtil;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebStorage;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import androidx.activity.OnBackPressedCallback;
+import androidx.core.content.ContextCompat;
+import androidx.core.content.pm.ShortcutInfoCompat;
+import androidx.core.content.pm.ShortcutManagerCompat;
+import androidx.core.graphics.drawable.IconCompat;
+import androidx.webkit.ProfileStore;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
+import com.getcapacitor.JSArray;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.ByteArrayOutputStream;
+import java.security.MessageDigest;
+import java.security.cert.X509Certificate;
+import java.text.DateFormat;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+// Les pages des onglets : une WebView Android par onglet, posée sous l'interface (la WebView de
+// Capacitor, transparente). L'interface dit où sont ses boutons (setHitRects) : un toucher ailleurs
+// va à la page. Les pages se placent là où l'interface le demande (layout), en pixels CSS.
+@CapacitorPlugin(name = "ZenithTabs")
+public class TabsPlugin extends Plugin {
+
+    private static final String PRIVATE_PROFILE = "prive";
+
+    private FrameLayout pages;
+    private final Map<Integer, WebView> tabs = new HashMap<>();
+    private final Map<Integer, Boolean> privateTabs = new HashMap<>();
+    private final List<RectF> hitRects = new ArrayList<>();
+    private boolean hitAll = true;
+    private boolean routing = false;
+    private float density = 1f;
+
+    @SuppressLint("ClickableViewAccessibility")
+    @Override
+    public void load() {
+        density = getContext().getResources().getDisplayMetrics().density;
+        WebView ui = getBridge().getWebView();
+        ui.setBackgroundColor(Color.TRANSPARENT);
+        pages = new FrameLayout(getContext());
+        pages.setBackgroundColor(Color.parseColor("#0E1116"));
+        ViewGroup parent = (ViewGroup) ui.getParent();
+        parent.addView(pages, parent.indexOfChild(ui), new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        // Les pages suivent la place réelle de l'interface (marges des barres du système, clavier).
+        ui.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> syncPages());
+        syncPages();
+
+        ui.setOnTouchListener((v, e) -> {
+            float x = e.getX() - ui.getPaddingLeft();
+            float y = e.getY() - ui.getPaddingTop();
+            if (e.getActionMasked() == MotionEvent.ACTION_DOWN) routing = !hitAll && !isOnUi(x, y);
+            if (!routing) return false;
+            MotionEvent copy = MotionEvent.obtain(e);
+            copy.offsetLocation(-ui.getPaddingLeft(), -ui.getPaddingTop());
+            pages.dispatchTouchEvent(copy);
+            copy.recycle();
+            if (e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL) routing = false;
+            return true;
+        });
+
+        // Retour arrière : l'interface décide (fermer un panneau, page précédente, quitter).
+        getActivity().getOnBackPressedDispatcher().addCallback(getActivity(), new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                notifyListeners("back", new JSObject());
+            }
+        });
+    }
+
+    private void syncPages() {
+        WebView ui = getBridge().getWebView();
+        ViewGroup.LayoutParams lp = pages.getLayoutParams();
+        int w = ui.getWidth() - ui.getPaddingLeft() - ui.getPaddingRight();
+        int h = ui.getHeight() - ui.getPaddingTop() - ui.getPaddingBottom();
+        if (w <= 0 || h <= 0) return;
+        if (lp.width != w || lp.height != h) {
+            lp.width = w;
+            lp.height = h;
+            pages.setLayoutParams(lp);
+        }
+        pages.setX(ui.getX() + ui.getPaddingLeft());
+        pages.setY(ui.getY() + ui.getPaddingTop());
+    }
+
+    private boolean isOnUi(float x, float y) {
+        for (RectF r : hitRects) if (r.contains(x, y)) return true;
+        return false;
+    }
+
+    private JSObject pageInfo(int id, WebView w) {
+        JSObject o = new JSObject();
+        o.put("id", id);
+        o.put("url", w.getUrl());
+        o.put("title", w.getTitle());
+        o.put("canBack", w.canGoBack());
+        o.put("canForward", w.canGoForward());
+        o.put("progress", w.getProgress());
+        return o;
+    }
+
+    private void emitPage(int id, WebView w, boolean loading) {
+        JSObject o = pageInfo(id, w);
+        o.put("loading", loading);
+        notifyListeners("page", o);
+    }
+
+    private static String desktopAgent(String ua) {
+        return ua.replaceAll("\\(Linux; Android [^)]*\\)", "(X11; Linux x86_64)").replace(" Mobile", "");
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private WebView makeView(int id, boolean priv) {
+        WebView w = new WebView(getContext());
+        if (priv && WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
+            // Profil à part : cookies, cache et stockage séparés, effacés quand le dernier onglet privé se ferme.
+            ProfileStore.getInstance().getOrCreateProfile(PRIVATE_PROFILE);
+            WebViewCompat.setProfile(w, PRIVATE_PROFILE);
+        }
+        WebSettings s = w.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(true);
+        s.setSupportZoom(true);
+        s.setBuiltInZoomControls(true);
+        s.setDisplayZoomControls(false);
+        s.setLoadWithOverviewMode(true);
+        s.setUseWideViewPort(true);
+        s.setAllowFileAccess(false);
+        if (priv) s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        w.setBackgroundColor(Color.WHITE);
+        w.setVisibility(View.GONE);
+
+        w.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
+                String scheme = req.getUrl().getScheme();
+                if ("http".equals(scheme) || "https".equals(scheme)) return false;
+                // intent:, mailto:, tel:, market:… : l'appli qui sait les ouvrir.
+                try {
+                    Intent i = "intent".equals(scheme) ? Intent.parseUri(req.getUrl().toString(), Intent.URI_INTENT_SCHEME) : new Intent(Intent.ACTION_VIEW, req.getUrl());
+                    i.addCategory(Intent.CATEGORY_BROWSABLE);
+                    i.setComponent(null);
+                    getActivity().startActivity(i);
+                } catch (Exception ignored) {
+                    // aucune appli : on ne fait rien
+                }
+                return true;
+            }
+
+            @Override
+            public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                emitPage(id, view, true);
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                emitPage(id, view, false);
+            }
+
+            @Override
+            public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
+                emitPage(id, view, view.getProgress() < 100);
+            }
+
+            @Override
+            public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
+                // Certificat refusé : on ne passe pas outre, l'interface affiche l'erreur.
+                handler.cancel();
+                JSObject o = new JSObject();
+                o.put("id", id);
+                o.put("url", error.getUrl());
+                o.put("error", error.getPrimaryError());
+                o.put("certificate", certInfo(error.getCertificate(), false));
+                notifyListeners("sslError", o);
+            }
+        });
+
+        w.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onReceivedTitle(WebView view, String title) {
+                emitPage(id, view, view.getProgress() < 100);
+            }
+
+            @Override
+            public void onProgressChanged(WebView view, int p) {
+                JSObject o = new JSObject();
+                o.put("id", id);
+                o.put("progress", p);
+                notifyListeners("progress", o);
+            }
+
+            @Override
+            public void onReceivedIcon(WebView view, Bitmap icon) {
+                Bitmap small = Bitmap.createScaledBitmap(icon, 32, 32, true);
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                small.compress(Bitmap.CompressFormat.PNG, 100, out);
+                JSObject o = new JSObject();
+                o.put("id", id);
+                o.put("icon", "data:image/png;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP));
+                notifyListeners("icon", o);
+            }
+        });
+
+        w.setFindListener((active, count, done) -> {
+            JSObject o = new JSObject();
+            o.put("id", id);
+            o.put("active", count == 0 ? 0 : active + 1);
+            o.put("count", count);
+            o.put("done", done);
+            notifyListeners("find", o);
+        });
+
+        w.setDownloadListener((url, agent, disposition, mime, length) -> {
+            String name = URLUtil.guessFileName(url, disposition, mime);
+            try {
+                DownloadManager.Request r = new DownloadManager.Request(Uri.parse(url));
+                r.setMimeType(mime);
+                String cookies = CookieManager.getInstance().getCookie(url);
+                if (cookies != null && !priv) r.addRequestHeader("cookie", cookies);
+                r.addRequestHeader("User-Agent", agent);
+                r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name);
+                DownloadManager dm = (DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
+                dm.enqueue(r);
+                JSObject o = new JSObject();
+                o.put("id", id);
+                o.put("url", url);
+                o.put("file", name);
+                notifyListeners("download", o);
+            } catch (Exception e) {
+                JSObject o = new JSObject();
+                o.put("id", id);
+                o.put("url", url);
+                o.put("error", e.getMessage());
+                notifyListeners("download", o);
+            }
+        });
+        return w;
+    }
+
+    private WebView tab(PluginCall call) {
+        Integer id = call.getInt("id");
+        WebView w = id == null ? null : tabs.get(id);
+        if (w == null) call.reject("onglet inconnu");
+        return w;
+    }
+
+    @PluginMethod
+    public void create(PluginCall call) {
+        int id = call.getInt("id", 0);
+        boolean priv = Boolean.TRUE.equals(call.getBoolean("private", false));
+        String url = call.getString("url");
+        getBridge().executeOnMainThread(() -> {
+            WebView w = makeView(id, priv);
+            tabs.put(id, w);
+            privateTabs.put(id, priv);
+            pages.addView(w, new FrameLayout.LayoutParams(0, 0));
+            if (Boolean.TRUE.equals(call.getBoolean("desktop", false))) setDesktopMode(w, true);
+            if (url != null) w.loadUrl(url);
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
+    public void navigate(PluginCall call) {
+        getBridge().executeOnMainThread(() -> {
+            WebView w = tab(call);
+            if (w == null) return;
+            w.loadUrl(call.getString("url", "about:blank"));
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
+    public void close(PluginCall call) {
+        getBridge().executeOnMainThread(() -> {
+            WebView w = tab(call);
+            if (w == null) return;
+            int id = call.getInt("id");
+            pages.removeView(w);
+            w.destroy();
+            tabs.remove(id);
+            Boolean wasPrivate = privateTabs.remove(id);
+            if (Boolean.TRUE.equals(wasPrivate) && !privateTabs.containsValue(true) && WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
+                try {
+                    ProfileStore.getInstance().deleteProfile(PRIVATE_PROFILE);
+                } catch (Exception ignored) {
+                    // encore utilisé par une vue en cours de destruction : effacé au prochain lancement
+                }
+            }
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
+    public void go(PluginCall call) {
+        String what = call.getString("action", "");
+        getBridge().executeOnMainThread(() -> {
+            WebView w = tab(call);
+            if (w == null) return;
+            switch (what) {
+                case "back": if (w.canGoBack()) w.goBack(); break;
+                case "forward": if (w.canGoForward()) w.goForward(); break;
+                case "reload": w.reload(); break;
+                case "stop": w.stopLoading(); break;
+                default: break;
+            }
+            call.resolve();
+        });
+    }
+
+    // panes : [{ id, x, y, w, h }] en pixels CSS ; les autres onglets sont cachés.
+    @PluginMethod
+    public void layout(PluginCall call) {
+        JSArray panes = call.getArray("panes", new JSArray());
+        getBridge().executeOnMainThread(() -> {
+            for (WebView w : tabs.values()) w.setVisibility(View.GONE);
+            try {
+                for (int i = 0; i < panes.length(); i++) {
+                    JSONObject p = panes.getJSONObject(i);
+                    WebView w = tabs.get(p.getInt("id"));
+                    if (w == null) continue;
+                    FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.round((float) p.getDouble("w") * density), Math.round((float) p.getDouble("h") * density));
+                    lp.leftMargin = Math.round((float) p.getDouble("x") * density);
+                    lp.topMargin = Math.round((float) p.getDouble("y") * density);
+                    w.setLayoutParams(lp);
+                    w.setVisibility(View.VISIBLE);
+                }
+            } catch (Exception e) {
+                call.reject(e.getMessage());
+                return;
+            }
+            call.resolve();
+        });
+    }
+
+    // Zones de l'interface (pastille, boutons) ; all : tout l'écran (panneau ouvert, accueil).
+    @PluginMethod
+    public void setHitRects(PluginCall call) {
+        JSArray rects = call.getArray("rects", new JSArray());
+        boolean all = Boolean.TRUE.equals(call.getBoolean("all", false));
+        getBridge().executeOnMainThread(() -> {
+            hitRects.clear();
+            hitAll = all;
+            try {
+                for (int i = 0; i < rects.length(); i++) {
+                    JSONObject r = rects.getJSONObject(i);
+                    float x = (float) r.getDouble("x") * density;
+                    float y = (float) r.getDouble("y") * density;
+                    hitRects.add(new RectF(x, y, x + (float) r.getDouble("w") * density, y + (float) r.getDouble("h") * density));
+                }
+            } catch (Exception ignored) {
+                hitAll = true;
+            }
+            call.resolve();
+        });
+    }
+
+    private JSObject certInfo(SslCertificate c, boolean secure) {
+        JSObject o = new JSObject();
+        o.put("secure", secure);
+        if (c == null) return o;
+        DateFormat f = DateFormat.getDateInstance(DateFormat.SHORT);
+        o.put("issuedTo", c.getIssuedTo() != null ? c.getIssuedTo().getCName() : "");
+        o.put("issuedToOrg", c.getIssuedTo() != null ? c.getIssuedTo().getOName() : "");
+        o.put("issuedBy", c.getIssuedBy() != null ? c.getIssuedBy().getCName() : "");
+        o.put("issuedByOrg", c.getIssuedBy() != null ? c.getIssuedBy().getOName() : "");
+        if (c.getValidNotBeforeDate() != null) o.put("from", f.format(c.getValidNotBeforeDate()));
+        if (c.getValidNotAfterDate() != null) o.put("until", f.format(c.getValidNotAfterDate()));
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            X509Certificate x = c.getX509Certificate();
+            if (x != null) {
+                try {
+                    byte[] d = MessageDigest.getInstance("SHA-256").digest(x.getEncoded());
+                    StringBuilder sb = new StringBuilder();
+                    for (int i = 0; i < d.length; i++) sb.append(i > 0 ? ":" : "").append(String.format("%02X", d[i]));
+                    o.put("sha256", sb.toString());
+                } catch (Exception ignored) {
+                    // empreinte indisponible
+                }
+            }
+        }
+        return o;
+    }
+
+    @PluginMethod
+    public void certificate(PluginCall call) {
+        getBridge().executeOnMainThread(() -> {
+            WebView w = tab(call);
+            if (w == null) return;
+            String url = w.getUrl() == null ? "" : w.getUrl();
+            call.resolve(certInfo(w.getCertificate(), url.startsWith("https:") && w.getCertificate() != null));
+        });
+    }
+
+    @PluginMethod
+    public void setZoom(PluginCall call) {
+        int percent = call.getInt("percent", 100);
+        getBridge().executeOnMainThread(() -> {
+            WebView w = tab(call);
+            if (w == null) return;
+            w.getSettings().setTextZoom(percent);
+            call.resolve();
+        });
+    }
+
+    private void setDesktopMode(WebView w, boolean on) {
+        WebSettings s = w.getSettings();
+        String def = WebSettings.getDefaultUserAgent(getContext());
+        s.setUserAgentString(on ? desktopAgent(def) : null);
+    }
+
+    @PluginMethod
+    public void setDesktop(PluginCall call) {
+        boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
+        getBridge().executeOnMainThread(() -> {
+            WebView w = tab(call);
+            if (w == null) return;
+            setDesktopMode(w, on);
+            w.reload();
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
+    public void find(PluginCall call) {
+        String text = call.getString("text", "");
+        String dir = call.getString("dir", "");
+        getBridge().executeOnMainThread(() -> {
+            WebView w = tab(call);
+            if (w == null) return;
+            if ("next".equals(dir)) w.findNext(true);
+            else if ("prev".equals(dir)) w.findNext(false);
+            else if (text.isEmpty()) w.clearMatches();
+            else w.findAllAsync(text);
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
+    public void share(PluginCall call) {
+        Intent i = new Intent(Intent.ACTION_SEND);
+        i.setType("text/plain");
+        i.putExtra(Intent.EXTRA_SUBJECT, call.getString("title", ""));
+        i.putExtra(Intent.EXTRA_TEXT, call.getString("url", ""));
+        getActivity().startActivity(Intent.createChooser(i, null));
+        call.resolve();
+    }
+
+    // Raccourci sur l'écran d'accueil du téléphone : rouvre l'adresse dans Zenith.
+    @PluginMethod
+    public void shortcut(PluginCall call) {
+        String url = call.getString("url", "");
+        String title = call.getString("title", url);
+        String icon = call.getString("icon");
+        Context ctx = getContext();
+        if (!ShortcutManagerCompat.isRequestPinShortcutSupported(ctx)) {
+            call.reject("unsupported");
+            return;
+        }
+        Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse(url), ctx, MainActivity.class);
+        IconCompat ic = IconCompat.createWithResource(ctx, R.mipmap.ic_launcher);
+        if (icon != null && icon.startsWith("data:image")) {
+            byte[] b = Base64.decode(icon.substring(icon.indexOf(',') + 1), Base64.DEFAULT);
+            Bitmap bmp = android.graphics.BitmapFactory.decodeByteArray(b, 0, b.length);
+            if (bmp != null) ic = IconCompat.createWithBitmap(Bitmap.createScaledBitmap(bmp, 96, 96, true));
+        }
+        ShortcutInfoCompat info = new ShortcutInfoCompat.Builder(ctx, "zenith-" + url.hashCode())
+            .setShortLabel(title.length() > 24 ? title.substring(0, 24) : title)
+            .setIcon(ic)
+            .setIntent(open)
+            .build();
+        ShortcutManagerCompat.requestPinShortcut(ctx, info, null);
+        call.resolve();
+    }
+
+    // Adresse avec laquelle Zenith a été ouvert (raccourci, lien d'une autre appli).
+    @PluginMethod
+    public void launchUrl(PluginCall call) {
+        Intent i = getActivity().getIntent();
+        JSObject o = new JSObject();
+        if (i != null && Intent.ACTION_VIEW.equals(i.getAction()) && i.getData() != null) o.put("url", i.getData().toString());
+        call.resolve(o);
+    }
+
+    @Override
+    protected void handleOnNewIntent(Intent intent) {
+        super.handleOnNewIntent(intent);
+        if (Intent.ACTION_VIEW.equals(intent.getAction()) && intent.getData() != null) {
+            JSObject o = new JSObject();
+            o.put("url", intent.getData().toString());
+            notifyListeners("openUrl", o);
+        }
+    }
+
+    @PluginMethod
+    public void clearData(PluginCall call) {
+        boolean all = Boolean.TRUE.equals(call.getBoolean("all", false));
+        getBridge().executeOnMainThread(() -> {
+            for (WebView w : tabs.values()) w.clearHistory();
+            if (all) {
+                CookieManager.getInstance().removeAllCookies(null);
+                WebStorage.getInstance().deleteAllData();
+                for (WebView w : tabs.values()) w.clearCache(true);
+            }
+            call.resolve();
+        });
+    }
+
+    // Mise à jour de Zenith : télécharge l'APK de la Release puis ouvre l'installateur d'Android.
+    @PluginMethod
+    public void installApk(PluginCall call) {
+        String mime = "application/vnd.android.package-archive";
+        String name = "Zenith-update.apk";
+        new java.io.File(getContext().getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), name).delete();
+        DownloadManager dm = (DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
+        DownloadManager.Request r = new DownloadManager.Request(Uri.parse(call.getString("url")));
+        r.setTitle("Zenith " + call.getString("version", ""));
+        r.setMimeType(mime);
+        r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE);
+        r.setDestinationInExternalFilesDir(getContext(), Environment.DIRECTORY_DOWNLOADS, name);
+        long id = dm.enqueue(r);
+        BroadcastReceiver done = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context ctx, Intent intent) {
+                if (intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1) != id) return;
+                ctx.unregisterReceiver(this);
+                Uri apk = dm.getUriForDownloadedFile(id);
+                JSObject o = new JSObject();
+                if (apk == null) {
+                    o.put("error", "download failed");
+                } else {
+                    Intent i = new Intent(Intent.ACTION_VIEW);
+                    i.setDataAndType(apk, mime);
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                    getActivity().startActivity(i);
+                }
+                notifyListeners("update", o);
+            }
+        };
+        ContextCompat.registerReceiver(getContext(), done, new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), ContextCompat.RECEIVER_EXPORTED);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void openDownloads(PluginCall call) {
+        Intent i = new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        getActivity().startActivity(i);
+        call.resolve();
+    }
+
+    // Applis de VPN installées : celles qui déclarent un service VpnService.
+    @PluginMethod
+    public void vpnApps(PluginCall call) {
+        PackageManager pm = getContext().getPackageManager();
+        List<ResolveInfo> found = pm.queryIntentServices(new Intent("android.net.VpnService"), 0);
+        JSONArray list = new JSONArray();
+        List<String> seen = new ArrayList<>();
+        for (ResolveInfo r : found) {
+            String pkg = r.serviceInfo.packageName;
+            if (seen.contains(pkg)) continue;
+            seen.add(pkg);
+            JSObject o = new JSObject();
+            o.put("id", pkg);
+            o.put("name", String.valueOf(r.serviceInfo.applicationInfo.loadLabel(pm)));
+            list.put(o);
+        }
+        JSObject res = new JSObject();
+        res.put("apps", list);
+        call.resolve(res);
+    }
+
+    @PluginMethod
+    public void vpnStatus(PluginCall call) {
+        ConnectivityManager cm = (ConnectivityManager) getContext().getSystemService(Context.CONNECTIVITY_SERVICE);
+        boolean on = false;
+        for (Network n : cm.getAllNetworks()) {
+            NetworkCapabilities caps = cm.getNetworkCapabilities(n);
+            if (caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) on = true;
+        }
+        JSObject o = new JSObject();
+        o.put("on", on);
+        call.resolve(o);
+    }
+
+    // Ouvre une appli installée ; sinon sa recherche dans le Play Store.
+    @PluginMethod
+    public void openApp(PluginCall call) {
+        String pkg = call.getString("id");
+        String search = call.getString("search");
+        Context ctx = getContext();
+        Intent i = pkg == null ? null : ctx.getPackageManager().getLaunchIntentForPackage(pkg);
+        try {
+            if (i == null) i = new Intent(Intent.ACTION_VIEW, Uri.parse("market://search?q=" + Uri.encode(search == null ? "vpn" : search)));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getActivity().startActivity(i);
+            call.resolve();
+        } catch (ActivityNotFoundException e) {
+            call.reject("introuvable");
+        }
+    }
+
+    @PluginMethod
+    public void openVpnSettings(PluginCall call) {
+        Intent i = new Intent(Settings.ACTION_VPN_SETTINGS);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        getActivity().startActivity(i);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void exit(PluginCall call) {
+        getActivity().moveTaskToBack(true);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void info(PluginCall call) {
+        JSObject o = new JSObject();
+        o.put("privateProfiles", WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE));
+        call.resolve(o);
+    }
+}
