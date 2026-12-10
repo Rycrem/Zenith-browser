@@ -220,10 +220,26 @@ Tabs.addListener('find', (e) => {
   }
 });
 // Clavier : l'interface remonte de sa hauteur (Android ne la réduit pas en plein écran).
+// Selon la version de WebView, le clavier décale aussi la partie visible de la page (visualViewport) :
+// on cale le bas de l'interface sur le haut du clavier, dans la partie visible, quel que soit l'ordre des évènements.
+let kbNative = 0;
+function placeKeyboard() {
+  const vv = window.visualViewport;
+  const H = window.innerHeight;
+  const bottom = vv ? Math.min(H - kbNative + vv.offsetTop, vv.offsetTop + vv.height) : H - kbNative;
+  const kb = `${Math.max(0, Math.round(H - bottom))}px`;
+  if (document.documentElement.style.getPropertyValue('--kb') === kb) return;
+  document.documentElement.style.setProperty('--kb', kb);
+  render(); // les zones touchables suivent
+}
 Tabs.addListener('keyboard', (e) => {
-  document.documentElement.style.setProperty('--kb', `${Math.round((e.height || 0) / window.devicePixelRatio)}px`);
-  render();
+  kbNative = (e.height || 0) / window.devicePixelRatio;
+  placeKeyboard();
 });
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', placeKeyboard);
+  window.visualViewport.addEventListener('scroll', placeKeyboard);
+}
 Tabs.addListener('update', (e) => { if (e.error) toast(t('mise à jour impossible : {err}', { err: e.error })); });
 Tabs.addListener('download', (e) => toast(e.error ? t('téléchargement impossible : {err}', { err: e.error }) : t('téléchargement : {file}', { file: e.file })));
 Tabs.addListener('openUrl', (e) => newTab(e.url));

@@ -40,7 +40,7 @@ input { font: inherit; color: var(--t); background: none; border: 0; outline: no
 .web-page { position: absolute; border: 0; background: #fff; }
 
 /* --kb : hauteur du clavier ; l'interface remonte au-dessus. */
-#ui { position: fixed; inset: 0 0 var(--kb, 0px); pointer-events: none; transition: bottom 0.18s; }
+#ui { position: fixed; inset: 0 0 var(--kb, 0px); pointer-events: none; }
 .bar-bg { position: absolute; bottom: 0; background: var(--bg); pointer-events: none !important; }
 #ui > *, #findbar > * { pointer-events: auto; }
 .screen { position: absolute; overflow-y: auto; background: var(--bg); }
