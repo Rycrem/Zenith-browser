@@ -7,8 +7,8 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
-// Une seule version pour le PC et le mobile : celle du package.json à la racine du dépôt.
-def zenithVersion = new groovy.json.JsonSlurper().parse(rootProject.file('../../package.json')).version
+// La version de l'APK : celle de mobile/package.json (le PC a la sienne, à la racine).
+def zenithVersion = new groovy.json.JsonSlurper().parse(rootProject.file('../package.json')).version
 def zenithCode = zenithVersion.tokenize('.').collect { it.replaceAll(/\D.*/, '') as int }.with { it[0] * 10000 + it[1] * 100 + it[2] }
 
 android {

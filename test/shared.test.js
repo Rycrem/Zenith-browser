@@ -147,18 +147,22 @@ test('une commande suivie de mots inattendus devient une recherche', () => {
   assert.strictEqual(cmd.acceptsArgs('devtools', ['detach']), true);
 });
 
-test('les notes de mise à jour couvrent la version de package.json', () => {
-  const { CHANGELOG } = require('../commons/changelog');
-  const { version } = require('../package.json');
-  assert.strictEqual(CHANGELOG[0].version, version);
-  assert.ok(CHANGELOG[0].notes.length > 0);
+test('les notes de mise à jour couvrent la version du PC et celle de l\'APK', () => {
+  const { CHANGELOG, exactNotes } = require('../commons/changelog');
+  assert.ok(exactNotes(require('../package.json').version, 'fr', 'pc').length > 0);
+  assert.ok(exactNotes(require('../mobile/package.json').version, 'fr', 'android').length > 0);
+  assert.strictEqual(CHANGELOG.find((e) => e.app !== 'android').version, require('../package.json').version);
+  assert.strictEqual(CHANGELOG.find((e) => e.app !== 'pc').version, require('../mobile/package.json').version);
 });
 
 test('les notes de mise à jour existent en anglais, autant qu\'en français', () => {
   const { CHANGELOG, notesFor } = require('../commons/changelog');
   for (const e of CHANGELOG) assert.strictEqual((e.en || []).length, e.notes.length, e.version);
-  assert.deepStrictEqual(notesFor(CHANGELOG[0].version, 'en').notes, CHANGELOG[0].en);
-  assert.deepStrictEqual(notesFor('0.0.0').notes, CHANGELOG[0].notes);
+  const pc = CHANGELOG.find((e) => e.app !== 'android');
+  const android = CHANGELOG.find((e) => e.app !== 'pc');
+  assert.deepStrictEqual(notesFor(pc.version, 'en').notes, pc.en);
+  assert.deepStrictEqual(notesFor('0.0.0').notes, pc.notes);
+  assert.deepStrictEqual(notesFor(android.version, 'en', 'android').notes, android.en);
 });
 
 test('t traduit en anglais, remplace les variables et revient au français', () => {
@@ -446,4 +450,6 @@ test('mise à jour : APK de la dernière Release', () => {
   assert.deepStrictEqual(apkUpdate(release, '0.3.0'), { version: '0.3.1', url: 'x.apk' });
   assert.strictEqual(apkUpdate(release, '0.3.1'), null);
   assert.strictEqual(apkUpdate({ tag_name: 'v0.3.2', assets: [] }, '0.3.0'), null);
+  const android = { tag_name: 'android-v0.3.5', assets: [{ name: 'Zenith-0.3.5.apk', browser_download_url: 'y.apk' }] };
+  assert.deepStrictEqual(apkUpdate([release, android, { ...android, tag_name: 'android-v0.3.9', draft: true }], '0.3.0'), { version: '0.3.5', url: 'y.apk' });
 });

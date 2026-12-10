@@ -38,6 +38,7 @@
 - `pc/` : appli Electron. `mobile/` : appli Android (Capacitor). `commons/` : code partagé (commandes, i18n, favoris, recherche, thèmes, vpn, changelog).
 - Toute modification demandée sur le mobile se fait aussi sur le PC, et inversement, sauf si la fonction n'a pas de sens sur l'un des deux (le dire dans la PR).
 - Ce qui peut être partagé va dans `commons/` (sans Electron ni Android) ; ne pas dupliquer une liste, un texte ou une règle entre `pc/` et `mobile/`.
-- Une seule version (`package.json` à la racine) pour le PC et l'APK ; une seule entrée de changelog.
+- Deux versions : `package.json` à la racine pour le PC, `mobile/package.json` pour l'APK. Une PR ne monte que la version de l'appli qu'elle change (les deux si elle touche aux deux, ou à `commons/` d'une façon visible des deux). Entrée de changelog avec `app: 'pc'` ou `app: 'android'` (sans `app` : les deux).
+- Livrer : « Installateur Windows » seulement si le PC a changé, « APK Android (publication) » seulement si le mobile a changé (Release `android-vX.Y.Z`, jamais « latest »).
 - Les textes du mobile passent par `t()` avec leur anglais dans `commons/i18n.js` (le test le vérifie aussi pour `mobile/src`).
-- L'APK se construit dans la CI (`.github/workflows/android.yml`) et rejoint la Release avec les installateurs.
+- L'APK se construit dans la CI (`.github/workflows/android.yml`) ; sa publication est `release-android.yml`.

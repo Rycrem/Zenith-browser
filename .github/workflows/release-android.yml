@@ -1,0 +1,17 @@
+# Construit l'APK Android et le publie dans la Release android-vX.Y.Z (version de
+# mobile/package.json). Se lance à la main depuis l'onglet Actions, seulement quand le mobile a changé ;
+# le PC a sa propre publication (« Installateur Windows »).
+name: APK Android (publication)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    uses: ./.github/workflows/android.yml
+    with:
+      release: true
+    secrets: inherit

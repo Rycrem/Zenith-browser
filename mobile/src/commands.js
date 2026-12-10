@@ -6,7 +6,7 @@ const search = require('../../commons/search');
 const V = require('../../commons/vpn');
 const { THEMES } = require('../../commons/themes');
 const { t, setLang } = require('../../commons/i18n');
-const { version } = require('../../package.json');
+const { version } = require('../package.json');
 const store = require('./store');
 const { Tabs, fetchText } = require('./native');
 

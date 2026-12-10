@@ -1,7 +1,7 @@
 {
   "name": "zenith-mobile",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.3.4",
   "description": "Zenith pour Android : la même ligne de commande, en pastille",
   "license": "GPL-3.0-or-later",
   "scripts": {

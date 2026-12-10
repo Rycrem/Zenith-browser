@@ -19,7 +19,7 @@ Installers are on the [Releases](https://github.com/Rycrem/Zenith-browser/releas
 
 - Windows: `Zenith-Setup-x.y.z.exe`. The installer asks for the app's language (English or French) and, on its Privacy page, whether the app may check for updates on its own. The installer is not signed: Windows SmartScreen shows "Windows protected your PC": click "More info" › "Run anyway". Windows 11 Smart App Control blocks unsigned installers with no way around it.
 - macOS: `.dmg` (`arm64` for Apple Silicon Macs, `x64` for Intel Macs). The app is not signed: on first launch, right-click the app › Open.
-- Android: `Zenith-x.y.z.apk`, open it on the phone (allow installing apps from the browser or file manager when Android asks).
+- Android: `Zenith-x.y.z.apk`, in the latest "Zenith Android" Release ([all Releases](https://github.com/Rycrem/Zenith-browser/releases)), open it on the phone (allow installing apps from the browser or file manager when Android asks).
 - Linux: `.AppImage` (make it executable, then run it) or `.deb`.
 
 **Uninstall:** on Windows, Settings › Apps › Installed apps › Zenith › Uninstall. On macOS, drag Zenith from Applications to the Trash. On Linux, delete the `.AppImage`, or `sudo apt remove zenith` for the `.deb`. Your data stays in the folder listed under "Data" until you delete it.
@@ -43,7 +43,7 @@ Logic tests (bookmarks, aliases, result parsing, extensions, translations): `npm
 - `mobile/`: the Android app (Capacitor): `mobile/src` (interface: pill, terminal, ⋮ menu, settings), `mobile/android` (tab pages, certificate, VPN, shortcuts).
 - `commons/`: code shared by both: commands and help, translations, bookmarks, search result parsing, themes, VPN, changelog.
 
-A new feature is made on PC and mobile at the same time; whatever can be shared goes in `commons/`. One version, the one in `package.json`, for both.
+A new feature is made on PC and mobile at the same time; whatever can be shared goes in `commons/`. Each app has its own version: `package.json` for the PC, `mobile/package.json` for the APK, published in its own `android-vX.Y.Z` Release; only the one that changed is rebuilt and published.
 
 Run the Android app from source (Node 24, Android Studio or the Android SDK):
 
