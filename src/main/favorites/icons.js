@@ -3,6 +3,7 @@
 const { session } = require('electron');
 const fav = require('../../shared/favorites');
 const state = require('../state');
+const { imageType } = require('../../shared/image-type');
 
 // Logos des sites mis en favori, gardés par nom d'hôte (icones.json) : celui de l'onglet quand on
 // visite le site, sinon /favicon.ico lu une fois en arrière-plan. Seulement pour les favoris.
@@ -33,9 +34,9 @@ function remember(url, data) {
 async function fetchIcon(host) {
   try {
     const res = await session.defaultSession.fetch(`https://${host}/favicon.ico`);
-    const type = (res.headers.get('content-type') || '').split(';')[0].trim();
     const buf = Buffer.from(await res.arrayBuffer());
-    if (!res.ok || !/^image\//.test(type) || !buf.length || buf.length > MAX_BYTES) return '';
+    const type = imageType(buf, (res.headers.get('content-type') || '').split(';')[0].trim());
+    if (!res.ok || !type || !buf.length || buf.length > MAX_BYTES) return '';
     return `data:${type};base64,${buf.toString('base64')}`;
   } catch {
     return '';
