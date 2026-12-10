@@ -6,6 +6,12 @@
 // 'android' dit à laquelle l'entrée appartient (sans app : les deux, comme avant 0.3.4).
 const CHANGELOG = [
   {
+    version: '0.3.6',
+    app: 'android',
+    notes: ['Barre de recherche : le texte tapé n\'est plus effacé quand le clavier bouge, et le retour ferme bien le clavier puis la barre.'],
+    en: ['Search bar: typed text is no longer wiped when the keyboard moves, and back properly closes the keyboard, then the bar.'],
+  },
+  {
     version: '0.3.5',
     app: 'android',
     notes: ['La barre de recherche se place juste au-dessus du clavier dès qu\'il s\'ouvre (elle montait trop haut).'],
