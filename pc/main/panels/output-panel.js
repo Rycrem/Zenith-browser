@@ -4,16 +4,19 @@ const state = require('../state');
 const ui = require('../window/ui');
 const { popupWindow } = require('./popup-window');
 
-// Volet des réponses : le terminal s'agrandit vers le haut, au-dessus de la page. C'est une popup,
-// une page étant toujours au-dessus de l'interface. Elle couvre l'écran de l'onglet : en haut un
-// voile (un clic dessus ferme), en bas le volet avec les lignes du terminal de l'onglet.
-// Elle s'affiche sans prendre le focus : on continue de taper dans le terminal.
+// Volet des réponses : la barre de commande s'agrandit vers le haut, au-dessus de la page. C'est une
+// popup (une page est toujours au-dessus de l'interface), de la largeur de la barre et collée à elle,
+// à la hauteur de ses lignes (60 % de l'écran au plus). Elle s'affiche sans prendre le focus : on
+// continue de taper dans la barre.
 
-function bounds() {
+function bounds(height) {
   const b = state.win.getContentBounds();
+  const pill = require('../terminal/term-bar').pillRect();
   const r = state.rects[state.activePane];
-  if (!r) return { x: b.x, y: b.y + 48, width: b.width, height: Math.max(100, b.height - 48 - 66) };
-  return { x: b.x + r.x, y: b.y + r.y, width: r.width, height: r.height };
+  const max = Math.max(120, Math.round((r ? r.height : b.height) * 0.6));
+  const h = Math.min(Math.max(Math.ceil(height || 0), 60), max);
+  if (!pill) return { x: b.x, y: b.y + b.height - 28 - h, width: b.width, height: h };
+  return { x: b.x + pill.x, y: b.y + pill.y - h, width: pill.width, height: h };
 }
 
 // Un clic dans une page (l'autre écran du split) ferme aussi le volet.
@@ -31,17 +34,17 @@ function open(tab) {
   const p = state.outputPanel;
   if (p && !p.win.isDestroyed() && !p.closing) {
     p.tab = tab.id;
-    p.win.setBounds(bounds());
+    p.win.setBounds(bounds(p.height));
     ui.sendState();
     return;
   }
-  const win = popupWindow('output.html', bounds());
-  const panel = { win, tab: tab.id, lines: null, loaded: false, closing: false, unwatch: [] };
+  const win = popupWindow('output.html', bounds(0));
+  const panel = { win, tab: tab.id, lines: null, loaded: false, closing: false, unwatch: [], height: 0, shown: false };
   state.outputPanel = panel;
+  // Affichée à la hauteur de ses lignes, quand elle la connaît (setSize).
   win.webContents.once('did-finish-load', () => {
     panel.loaded = true;
     if (panel.lines) win.webContents.send('panel:data', panel.lines);
-    win.showInactive();
   });
   win.on('blur', () => close());
   win.on('closed', () => {
@@ -61,6 +64,24 @@ function setLines(tabId, lines) {
   if (p.loaded) p.win.webContents.send('panel:data', lines);
 }
 
+// Hauteur des lignes, donnée par le volet.
+function setSize(height) {
+  const p = state.outputPanel;
+  if (!p || p.closing || p.win.isDestroyed()) return;
+  p.height = height;
+  p.win.setBounds(bounds(height));
+  if (!p.shown) {
+    p.shown = true;
+    p.win.showInactive();
+  }
+}
+
+// La barre a bougé (fenêtre, split…) : le volet la suit.
+function place() {
+  const p = state.outputPanel;
+  if (p && !p.closing && !p.win.isDestroyed()) p.win.setBounds(bounds(p.height));
+}
+
 // Le volet redescend (animation du panneau), puis la popup se ferme.
 function close() {
   const p = state.outputPanel;
@@ -76,4 +97,4 @@ function close() {
 const isOutput = (wc) => !!state.outputPanel && !state.outputPanel.win.isDestroyed() && state.outputPanel.win.webContents === wc;
 const openTab = () => (state.outputPanel && !state.outputPanel.closing ? state.outputPanel.tab : null);
 
-Object.assign(module.exports, { open, close, setLines, isOutput, openTab });
+Object.assign(module.exports, { open, close, setLines, setSize, place, isOutput, openTab });

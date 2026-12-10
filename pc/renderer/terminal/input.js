@@ -23,24 +23,9 @@ cols.forEach((c, i) => {
     histIndex = cmdHistory.length;
     run(line, { newTab });
   });
-  // Un clic n'importe où dans le terminal place le curseur dans la ligne de commande, sauf sur
-  // un bouton ou un lien, ou pour sélectionner du texte.
-  c.el.addEventListener('click', (e) => {
-    if (e.button !== 0 || String(getSelection()) || e.target.closest('a, button, textarea, input')) return;
-    c.input.focus();
-  });
   // Écrire sous un écran le rend actif.
   c.input.addEventListener('focus', () => state && state.activePane !== i && state.panes[i] && api.pane(i));
-  // Un collage sur plusieurs lignes reste une seule commande.
-  c.input.addEventListener('input', () => {
-    if (/[\r\n]/.test(c.input.value)) {
-      const pos = c.input.selectionStart;
-      c.input.value = c.input.value.replace(/\r?\n/g, ' ');
-      c.input.setSelectionRange(pos, pos);
-    }
-    grow(c.input);
-    predict(c);
-  });
+  c.input.addEventListener('input', () => predict(c));
   c.input.addEventListener('keydown', async (e) => {
     const ta = c.input;
     if (e.key === 'Enter') {
@@ -91,22 +76,25 @@ cols.forEach((c, i) => {
   });
 });
 
-// Taper n'importe où dans l'interface renvoie au terminal, sauf s'il est caché : il ne se rouvre pas tout seul.
+// Taper n'importe où dans l'interface renvoie à la barre de commande, sauf si elle est cachée :
+// elle ne se rouvre pas toute seule.
 document.addEventListener('keydown', (e) => {
   if (isField(e.target) || e.ctrlKey || e.altKey || e.metaKey || e.key.length !== 1) return;
   if (app.classList.contains('term-hidden') && !autoHidden) return;
+  e.preventDefault();
   if (autoHidden) showBar(false);
-  activeCol().input.focus();
+  const ta = activeCol().input;
+  setInput(ta, ta.value + e.key);
+  focusBar();
 });
 
 function setTerminalHidden(hidden) {
   resetAutoHide();
-  animateLayout();
   app.classList.toggle('term-hidden', hidden);
   persist('termHidden', hidden);
+  setBarMode();
   if (hidden) api.focusPage();
-  else activeCol().input.focus();
-  requestAnimationFrame(sendRects);
+  else focusBar();
 }
 
 api.on('term:print', print);
@@ -129,5 +117,5 @@ api.on('term:focus', (prefill, open) => {
   else if (app.classList.contains('term-hidden')) setTerminalHidden(false);
   const ta = activeCol().input;
   if (prefill) setInput(ta, prefill);
-  ta.focus();
+  focusBar();
 });

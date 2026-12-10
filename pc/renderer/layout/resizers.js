@@ -36,15 +36,6 @@ let ratio = load('paneRatio', 0.5);
 document.documentElement.style.setProperty('--ratio', ratio);
 if (load('termHidden', false)) app.classList.add('term-hidden');
 
-// Terminal caché ou montré : la ligne du terminal change de hauteur en douceur.
-// Pas pendant un glissement, où elle doit suivre la souris.
-let animTimer = null;
-function animateLayout() {
-  app.classList.add('anim');
-  clearTimeout(animTimer);
-  animTimer = setTimeout(() => app.classList.remove('anim'), 250);
-}
-
 dragger($('.pane-resizer'), (e) => {
   const r = content.getBoundingClientRect();
   ratio = Math.min(Math.max((e.clientX - r.left) / r.width, 0.15), 0.85);

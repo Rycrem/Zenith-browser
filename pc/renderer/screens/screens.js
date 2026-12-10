@@ -85,7 +85,7 @@ const screens = {
       onkeydown: (e) => {
         if (e.key === 'Escape') {
           e.preventDefault();
-          activeCol().input.focus();
+          focusBar();
         } else if (e.key === 'Enter' && !e.shiftKey) {
           e.preventDefault();
           const text = e.target.value.trim();

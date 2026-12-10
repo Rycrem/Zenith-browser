@@ -30,6 +30,7 @@ const messengers = require('../messengers/messengers');
 const dl = require('../downloads/downloads');
 const pwa = require('../pwa/pwa');
 const { fromInternal } = require('../panels/popup-window');
+const termBar = require('../terminal/term-bar');
 
 function setupIpc() {
   // Les canaux ui:* ne répondent qu'à l'interface d'une fenêtre, jamais à une page ou une
@@ -93,7 +94,9 @@ function setupIpc() {
   onUi('ui:recent-menu', () => tabList.recentMenu());
   onUi('ui:reload-menu', () => navigation.reloadMenu());
   onUi('ui:term-watch', (e, on) => require('../terminal/term-bar').watch(!!on));
-  onUi('ui:more-menu', (e, x, y) => require('../terminal/term-bar').moreMenu(Number(x) || 0, Number(y) || 0));
+  onUi('ui:bar-data', (e, d) => d && typeof d === 'object' && require('../terminal/term-bar').barData(d));
+  onUi('ui:bar-mode', (e, mode) => ['bar', 'tab', 'hidden'].includes(mode) && require('../terminal/term-bar').setMode(mode));
+  onUi('ui:bar-focus', () => require('../terminal/term-bar').focusBar());
   onUi('ui:find-result', (e, r) => {
     if (state.findWin && state.findWin.screen && !state.findWin.win.isDestroyed() && r) state.findWin.win.webContents.send('panel:data', { ordinal: Number(r.ordinal) || 0, matches: Number(r.matches) || 0 });
   });
@@ -461,6 +464,7 @@ function setupIpc() {
     if (state.suggest && !state.suggest.win.isDestroyed() && e.sender === state.suggest.win.webContents) return suggestions.suggestAction(action, arg);
     if (fromModal(e)) return modal.modalAction(action);
     if (outputPanel.isOutput(e.sender)) return action === 'close' && outputPanel.close();
+    if (termBar.isBar(e.sender)) return termBar.barAction(String(action), arg);
     if (messengers.isDrawer(e.sender)) return messengers.drawerAction(action);
     const p = fromPanel(e);
     if (p) panels.panelAction(p.kind, action, arg, p).catch((err) => output.print([{ t: `  ${err.message}`, c: 'err' }]));
@@ -472,6 +476,7 @@ function setupIpc() {
   });
   onPopup('panel:size', (e, height) => {
     if (fromModal(e) && Number.isFinite(height)) return modal.modalSize(height);
+    if (outputPanel.isOutput(e.sender) && Number.isFinite(height)) return outputPanel.setSize(height);
     const p = fromPanel(e);
     if (p && Number.isFinite(height)) p.win.setBounds(p.place(Math.min(Math.max(Math.ceil(height), p.level ? 30 : 60), 520)));
   });

@@ -6,6 +6,24 @@
 // 'android' dit à laquelle l'entrée appartient (sans app : les deux, comme avant 0.3.4).
 const CHANGELOG = [
   {
+    version: '0.3.5',
+    app: 'pc',
+    notes: [
+      'La barre de commande flotte par-dessus la page au lieu de la pousser vers le haut : la page garde toute la hauteur.',
+      'La barre s\'efface après chaque chargement de page (lien cliqué, résultat de « brows »…), plus seulement après une commande.',
+      'Le résultat d\'une commande s\'affiche juste au-dessus de la barre, à sa largeur, comme si elle s\'agrandissait.',
+      'Sans retour à la souris (Réglages › Terminal), une flèche dans la barre la range et un petit onglet orange à la loupe, sur la barre du bas, la ressort.',
+      'Le menu ⋮ quitte la barre de commande.',
+    ],
+    en: [
+      'The command bar floats over the page instead of pushing it up: the page keeps its full height.',
+      'The bar fades out after every page load (clicked link, “brows” result…), not only after a command.',
+      'A command\'s output shows right above the bar, at its width, as if the bar grew.',
+      'Without mouse return (Settings › Terminal), an arrow in the bar tucks it away and a small orange magnifier tab on the bottom bar brings it back.',
+      'The ⋮ menu leaves the command bar.',
+    ],
+  },
+  {
     version: '0.3.7',
     app: 'android',
     notes: [

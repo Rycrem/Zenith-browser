@@ -75,7 +75,7 @@ function refreshOutput() {
 const SECRET = /^(\s*(?:ia|ai)\s+(?:key|connect\s+\S+)\s+)\S+/i;
 const masked = (line) => line.replace(SECRET, '$1••••••••');
 
-// La ligne de commande s'agrandit quand le texte passe à la ligne.
+// La réponse sous une réponse de l'IA s'agrandit quand le texte passe à la ligne.
 function grow(ta) {
   ta.style.height = 'auto';
   ta.style.height = `${ta.scrollHeight}px`;
@@ -83,7 +83,6 @@ function grow(ta) {
 
 function setInput(ta, value) {
   ta.value = value;
-  grow(ta);
   const col = cols.find((c) => c.input === ta);
   if (col) showGhost(col, '');
 }
@@ -93,7 +92,7 @@ function setInput(ta, value) {
 function showGhost(col, full) {
   const typed = col.input.value;
   col.prediction = full && full.length > typed.length && full.toLowerCase().startsWith(typed.toLowerCase()) ? full : '';
-  col.ghost.replaceChildren(...(col.prediction ? [h('span', { class: 'typed' }, typed), col.prediction.slice(typed.length)] : []));
+  syncBar();
 }
 
 async function predict(col) {
@@ -120,28 +119,9 @@ async function run(line, { echo = true, newTab = false } = {}) {
   print(echo && !el ? [echoLine, ...res.lines] : res.lines, out);
   if (res.hideTerminal) setTerminalHidden(true);
   // Sauf si la commande a donné le clavier à la page (« clicks » sur un champ) ou à la réponse de l'IA.
-  else if (document.hasFocus() && (!isField(document.activeElement) || document.activeElement.classList.contains('input'))) activeCol().input.focus();
+  else if (document.hasFocus() && (!isField(document.activeElement) || document.activeElement.classList.contains('input'))) focusBar();
   if (!res.hideTerminal) armAutoHide();
 }
 
-function renderPs1() {
-  // Les réponses du terminal ne s'affichent pas, sauf une question qui attend une réponse.
-  $('#terminal').classList.toggle('asking', !!awaiting);
-  cols.forEach((c, i) => {
-    const p = state && state.panes[i];
-    if (awaiting && (!state || i === state.activePane)) {
-      c.ps1.replaceChildren(h('span', { class: 'warn' }, awaiting), ' ', h('span', { class: 'acc' }, '❯'));
-      return;
-    }
-    // Pastille : logo du site (maison à l'accueil) et nom de l'endroit, puis la flèche.
-    const host = p ? p.host || t('accueil') : '…';
-    const tab = p && state.tabs.find((tb) => tb.id === p.tabId);
-    const icon = tab && tab.favicon
-      ? h('img', { class: 'pill-icon', src: tab.favicon, alt: '', onerror: (e) => e.target.remove() })
-      : p && p.screen && p.screen.kind === 'home' ? homeIcon() : null;
-    c.ps1.replaceChildren(
-      h('span', { class: 'pill' }, ...(icon ? [icon] : []), host),
-      h('span', { class: 'acc chev' }, '›'),
-    );
-  });
-}
+// L'invite (logo et nom du site, ou la question en attente) est dessinée par la barre.
+const renderPs1 = () => syncBar();

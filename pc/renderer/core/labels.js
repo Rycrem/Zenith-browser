@@ -25,18 +25,6 @@ function applyStaticLabels() {
     el.setAttribute('aria-label', t('Copier l\'adresse'));
   }
   for (const el of document.querySelectorAll('.url .copied')) el.textContent = t('copié');
-  for (const b of document.querySelectorAll('.go-btn')) {
-    b.title = t('Lancer la commande');
-    b.setAttribute('aria-label', b.title);
-  }
-  for (const b of document.querySelectorAll('.more-btn')) {
-    b.title = t('Menu');
-    b.setAttribute('aria-label', b.title);
-  }
-  for (const b of document.querySelectorAll('.term-chevron')) {
-    b.title = t('Afficher la barre de commande');
-    b.setAttribute('aria-label', b.title);
-  }
   $('.pane-resizer').title = t('Glisser pour redimensionner');
   for (const b of document.querySelectorAll('.devbar .detach')) b.title = t('Détacher dans une fenêtre (devtools detach)');
   for (const b of document.querySelectorAll('.devbar .close')) b.title = t('Fermer les DevTools (F12)');

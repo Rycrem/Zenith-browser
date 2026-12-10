@@ -1,0 +1,26 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:">
+  <title>Zenith</title>
+  <link rel="stylesheet" href="panel.css">
+  <link rel="stylesheet" href="cmdbar.css">
+</head>
+<body>
+  <div id="bar">
+    <button id="update" type="button" hidden></button>
+    <span id="question"></span>
+    <label id="ps1" for="input"></label>
+    <div class="input-wrap"><div id="ghost" aria-hidden="true"></div><textarea id="input" rows="1" spellcheck="false"></textarea></div>
+    <button id="go" type="button">&gt;</button>
+    <button id="tuck" type="button" hidden></button>
+  </div>
+  <button id="tab" type="button">
+    <svg class="shape" viewBox="0 0 76 22" aria-hidden="true"><path d="M0 22C8 22 10 20 11.5 14L13 8C14.5 2.5 17 0 23 0H53C59 0 61.5 2.5 63 8L64.5 14C66 20 68 22 76 22Z"/></svg>
+    <svg class="loupe" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>
+  </button>
+  <script src="common.js"></script>
+  <script src="cmdbar.js"></script>
+</body>
+</html>
