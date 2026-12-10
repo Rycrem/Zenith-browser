@@ -46,8 +46,9 @@ const HOME_COMMANDS = [
   ['help', '', mark('toutes les commandes et raccourcis')],
 ];
 
+// Une commande de l'accueil : son nom (et ses arguments) dans une pastille, puis ce qu'elle fait.
 function cmdLine([name, args, desc]) {
-  return h('div', {}, h('span', { class: 'acc' }, name), ` ${t(args)}`.padEnd(20 - name.length), h('span', { class: 'dim' }, t(desc)));
+  return h('div', { class: 'cmd-row' }, h('span', { class: 'cmd-name' }, h('span', { class: 'cmd-chip' }, name, args ? h('span', { class: 'cmd-args' }, ` ${t(args)}`) : null)), h('span', {}, t(desc)));
 }
 
 const screens = {
@@ -55,23 +56,24 @@ const screens = {
     return [
       h('pre', { class: 'logo-art', 'aria-label': 'Zenith' }, LOGO),
       h('div', { class: 'dim' }, t('Bonjour {user}. Tape ', { user: s.user }), h('span', { class: 'acc' }, 'help'), t(' pour la liste des commandes, ou directement une recherche ou une adresse.')),
+      // Des cartes : commandes, favoris récents, puis les nouveautés sous les commandes.
       h(
         'div',
-        { class: 'cols' },
-        h('div', { class: 'cmd-list' }, h('h3', {}, t('Commandes')), HOME_COMMANDS.map(cmdLine)),
+        { class: 'home-cards' },
+        h('div', { class: 'card cmd-list' }, h('h3', {}, t('Commandes')), HOME_COMMANDS.map(cmdLine)),
         h(
           'div',
-          {},
+          { class: 'card recent' },
           h('h3', {}, t('Favoris récents')),
           s.recent.length
-            ? s.recent.map((r) => item('', String(r.n), h('span', { class: 'dim' }, `[${r.n}]`), r.path))
+            ? s.recent.map((r) => item('', String(r.n), h('span', { class: 'num' }, r.n), r.path))
             : h('div', { class: 'dim' }, t('Aucun favori. Sur un site, tape « add dossier/nom ».')),
           s.recent.length ? h('div', { class: 'hint' }, t('Tape un numéro pour ouvrir.')) : null,
         ),
+        s.changes ? h('div', { class: 'card changes' },
+          h('h3', {}, t('Nouveautés de la version {version}', { version: s.changes.version })),
+          h('ul', {}, s.changes.notes.map((n) => h('li', {}, n)))) : null,
       ),
-      s.changes ? h('div', { class: 'changes' },
-        h('h3', {}, t('Nouveautés de la version {version}', { version: s.changes.version })),
-        h('ul', {}, s.changes.notes.map((n) => h('li', {}, n)))) : null,
     ];
   },
 
@@ -365,8 +367,8 @@ const screens = {
       head(t('réglages'), 'settings'),
       search,
       h('div', { class: 'settings-wrap' },
-        h('nav', { class: 'settings-nav' }, nav),
-        table),
+        h('nav', { class: 'card settings-nav' }, nav),
+        h('div', { class: 'card settings-card' }, table)),
       h('div', { class: 'hint' }, t('Chaque choix lance sa commande dans le terminal : survole-le pour la voir. Ctrl+Pg.préc / Ctrl+Pg.suiv : page précédente / suivante.')),
     ];
   },

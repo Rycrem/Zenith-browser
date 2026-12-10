@@ -8,7 +8,7 @@
 // tape dans la barre, qui affiche l'invite, la prédiction en gris et la question en attente.
 // Sur une page, la barre s'efface en fondu quand un chargement se termine (ou au plus tard au bout
 // du délai), puis revient quand la souris s'approche du bas ; si ce retour est désactivé, une
-// flèche la range et l'onglet orange à la loupe la ressort. Réglages › Terminal, commande « term ».
+// flèche la range et une fine excroissance de la barre du bas, avec une flèche, la ressort. Réglages › Terminal, commande « term ».
 let autoHidden = false; // cachée par le fondu ou la flèche (pas par Ctrl+² / « term »)
 let hoverShown = false; // revenue à l'approche de la souris : repart quand elle s'éloigne
 let pendingHide = null; // { tabId, sawLoading, timer }
@@ -59,7 +59,7 @@ function sendBar() {
     favicon: (tab && tab.favicon) || '',
     home: !!(p.screen && p.screen.kind === 'home'),
     update: state.update == null ? '' : state.update ? t('installer la version {version}', { version: state.update }) : t('installer la mise à jour'),
-    labels: { go: t('Lancer la commande'), tuck: t('Ranger la barre de commande'), open: t('Afficher la barre de commande') },
+    labels: { go: t('Lancer la commande'), tuck: t('Ranger la barre de commande'), open: t('Afficher la barre de commande'), placeholder: t('commande, recherche, adresse') },
     ghost: c.prediction || '',
   };
   // La ligne ne repart que si l'interface l'a changée (Tab, ↑, Entrée…) ou si l'écran actif a changé.
@@ -143,7 +143,7 @@ function autoHide(force = false) {
   }, 500);
 }
 
-// La barre revient (souris, onglet à la loupe, Ctrl+K…) ; focus : le curseur dans la barre.
+// La barre revient (souris, excroissance de la barre du bas, Ctrl+K…) ; focus : le curseur dans la barre.
 function showBar(focus) {
   cancelAutoHide();
   clearTimeout(fadeTimer);
