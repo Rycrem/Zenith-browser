@@ -54,7 +54,7 @@ function showContextMenu(tab, p) {
     );
   }
   items.push(
-    { label: t('Ajouter aux favoris…'), click: () => output.focusTerminal('add ') },
+    { label: t('Ajouter aux favoris…'), click: () => output.focusTerminal('add ', true) },
     { label: t('Code source de la page'), click: () => tabList.createTab({ url: `view-source:${tab.url}` }) },
     { type: 'separator' },
     { label: t('Inspecter'), click: () => devtools.openDevtools(tab, p.x, p.y) },

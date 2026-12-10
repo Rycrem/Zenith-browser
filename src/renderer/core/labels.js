@@ -26,7 +26,6 @@ function applyStaticLabels() {
   }
   for (const el of document.querySelectorAll('.url .copied')) el.textContent = t('copié');
   $('.pane-resizer').title = t('Glisser pour redimensionner');
-  $('#resizer').title = t('Glisser pour redimensionner le terminal (double-clic : taille par défaut)');
   for (const b of document.querySelectorAll('.devbar .detach')) b.title = t('Détacher dans une fenêtre (devtools detach)');
   for (const b of document.querySelectorAll('.devbar .close')) b.title = t('Fermer les DevTools (F12)');
 }

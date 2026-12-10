@@ -91,10 +91,10 @@ cols.forEach((c, i) => {
   });
 });
 
-// Taper n'importe où dans l'interface renvoie au terminal.
+// Taper n'importe où dans l'interface renvoie au terminal, sauf s'il est caché : il ne se rouvre pas tout seul.
 document.addEventListener('keydown', (e) => {
   if (isField(e.target) || e.ctrlKey || e.altKey || e.metaKey || e.key.length !== 1) return;
-  if (app.classList.contains('term-hidden')) setTerminalHidden(false);
+  if (app.classList.contains('term-hidden')) return;
   activeCol().input.focus();
 });
 
@@ -118,8 +118,8 @@ function openPanel(kind) {
 api.on('ui:panel', openPanel);
 api.on('term:clear', () => term().replaceChildren());
 api.on('term:toggle', () => setTerminalHidden(!app.classList.contains('term-hidden')));
-api.on('term:focus', (prefill, soft) => {
-  if (soft && app.classList.contains('term-hidden')) return api.focusPage();
+api.on('term:focus', (prefill, open) => {
+  if (!open && app.classList.contains('term-hidden')) return api.focusPage();
   if (app.classList.contains('term-hidden')) setTerminalHidden(false);
   const ta = activeCol().input;
   if (prefill) setInput(ta, prefill);

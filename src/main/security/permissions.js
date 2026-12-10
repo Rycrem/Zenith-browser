@@ -73,7 +73,7 @@ function setupPermissions(s = state.ses) {
     });
     if (lines.length) {
       output.print(lines);
-      output.focusTerminal();
+      output.focusTerminal(undefined, true);
     }
     return undefined;
   });

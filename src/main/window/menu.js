@@ -65,11 +65,11 @@ function buildMenu() {
   };
   const panel = (kind) => () => state.win.webContents.send('ui:panel', kind);
   const ACTIONS = {
-    terminal: () => output.focusTerminal(),
+    terminal: () => output.focusTerminal(undefined, true),
     history: act(() => commands.runCommand('hist')),
     clear: () => state.win.webContents.send('term:clear'),
     fullscreen: () => state.win.setFullScreen(!state.win.isFullScreen()),
-    'new-tab': act(() => { tabList.createTab(); output.focusTerminal(); }),
+    'new-tab': act(() => { tabList.createTab(); output.focusTerminal(undefined, true); }),
     'close-tab': act(() => tabList.closeTab(tabList.activeTab())),
     'reopen-tab': act(() => tabList.reopenClosed(0)),
     'next-tab': act(() => tabList.cycleTab(1)),
@@ -79,7 +79,7 @@ function buildMenu() {
     reload: act(() => navigation.reloadTab(tabList.activeTab())),
     'hard-reload': act(() => navigation.reloadTab(tabList.activeTab(), true)),
     find: () => findInPage.openFind(),
-    bookmark: () => output.focusTerminal('add '),
+    bookmark: () => output.focusTerminal('add ', true),
     split: () => commands.runCommand(state.panes.length > 1 ? 'split off' : 'split'),
     'switch-pane': () => state.panes.length > 1 && commands.runCommand('focus'),
     devtools: act(() => devtools.toggleDevtools(tabList.activeTab())),

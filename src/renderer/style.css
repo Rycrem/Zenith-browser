@@ -11,7 +11,7 @@
   --cyan: #6CC5D9;
   --red: #F07B7B;
   --yellow: #E8B44C;
-  --term-h: 220px;
+  --term-h: 38px;
   --ratio: 0.5;
   --mono: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', 'DejaVu Sans Mono', Consolas, monospace;
   --on-accent: #0E1116;
@@ -62,19 +62,19 @@ button:focus-visible, .item:focus-visible { outline: 2px solid var(--accent); ou
 
 #app {
   display: grid;
-  /* barre d'onglets, écrans, poignée, barre d'adresse (split seulement), terminal, barre d'état */
-  grid-template-rows: 48px minmax(0, 1fr) 6px 0 var(--term-h) 28px;
+  /* barre d'onglets, écrans, barre d'adresse (split seulement), terminal d'une ligne, barre d'état */
+  grid-template-rows: 48px minmax(0, 1fr) 0 var(--term-h) 28px;
   height: 100vh;
 }
-#app.split { grid-template-rows: 48px minmax(0, 1fr) 6px 36px var(--term-h) 28px; }
+#app.split { grid-template-rows: 48px minmax(0, 1fr) 36px var(--term-h) 28px; }
 
 /* Caché, le terminal garde sa ligne à 0 de haut : il se replie et se déplie en douceur (classe anim),
    et la page le suit. */
-#app.term-hidden { grid-template-rows: 48px minmax(0, 1fr) 0 0 0 28px; }
-#app.split.term-hidden { grid-template-rows: 48px minmax(0, 1fr) 0 36px 0 28px; }
-#app.term-hidden #terminal, #app.term-hidden #resizer { visibility: hidden; overflow: hidden; border: 0; }
+#app.term-hidden { grid-template-rows: 48px minmax(0, 1fr) 0 0 28px; }
+#app.split.term-hidden { grid-template-rows: 48px minmax(0, 1fr) 36px 0 28px; }
+#app.term-hidden #terminal { visibility: hidden; overflow: hidden; border: 0; }
 #app.anim { transition: grid-template-rows .2s ease-out; }
-#app.anim.term-hidden #terminal, #app.anim.term-hidden #resizer { transition: visibility 0s .2s; }
+#app.anim.term-hidden #terminal { transition: visibility 0s .2s; }
 
 /* ------------------------------------------------ onglets */
 
@@ -336,23 +336,24 @@ th { color: var(--dim); }
 
 /* ------------------------------------------------ terminal */
 
-#resizer { cursor: row-resize; background: var(--bg-deep); border-top: 1px solid var(--line); }
-#resizer:hover, #resizer.dragging { background: var(--accent); }
 
 #terminal { display: flex; min-height: 0; }
-.term-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; padding: 8px 24px 10px; border-top: 2px solid var(--accent); background: var(--bg); color: var(--text); }
+.term-col { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 16px; padding: 0 24px; border-top: 2px solid var(--accent); background: var(--bg); color: var(--text); }
 #app.split .term-col[data-pane="0"] { flex: var(--ratio) 1 0; }
 #app.split .term-col[data-pane="1"] { flex: calc(1 - var(--ratio)) 1 0; }
 #app.split .term-col:not(.active) { border-top-color: var(--line); }
 .term-col[data-pane="1"], .term-sep { display: none; }
 #app.split .term-col[data-pane="1"] { display: flex; }
 #app.split .term-sep { display: block; width: 6px; background: var(--bg-deep); border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
-.scrollback { flex: 1; overflow-y: auto; white-space: pre-wrap; word-break: break-word; font-size: 13px; }
+/* Une seule ligne : la commande, et à sa droite la dernière ligne affichée par le terminal. */
+.scrollback { order: 1; flex: 0 1 auto; max-width: 50%; overflow: hidden; white-space: nowrap; font-size: 13px; }
+.scrollback .term > :not(:last-child) { display: none; }
+.scrollback .term > :last-child { overflow: hidden; text-overflow: ellipsis; }
 .scrollback .cmd { color: var(--dim); }
 .scrollback .tab-sel { background: var(--accent); color: var(--bg); }
 .scrollback .cmd::first-letter { color: var(--accent); }
 
-.prompt { display: flex; align-items: flex-start; gap: 10px; font-size: 15px; padding-top: 6px; }
+.prompt { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 10px; font-size: 15px; }
 .ps1 { white-space: nowrap; }
 .ps1 .user { color: var(--green); }
 .ps1 .host { color: var(--cyan); }
@@ -376,7 +377,7 @@ th { color: var(--dim); }
 }
 /* Prédiction en gris derrière la commande (→ pour l'accepter). */
 .input-wrap { flex: 1; min-width: 0; position: relative; display: flex; }
-.prompt .input { position: relative; }
+.prompt .input { position: relative; max-height: 1.5em; }
 .ghost { position: absolute; inset: 0; pointer-events: none; overflow: hidden; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--dim); }
 .ghost .typed { color: transparent; }
 
