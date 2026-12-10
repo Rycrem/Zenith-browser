@@ -345,7 +345,8 @@ th { color: var(--dim); }
 .term-col[data-pane="1"], .term-sep { display: none; }
 #app.split .term-col[data-pane="1"] { display: flex; }
 #app.split .term-sep { display: block; width: 6px; background: var(--bg-deep); border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
-/* Une seule ligne : la commande, et à sa droite la dernière ligne affichée par le terminal. */
+/* Une seule ligne : la commande ; à sa droite, seulement une question qui attend une réponse. */
+#terminal:not(.asking) .scrollback { display: none; }
 .scrollback { order: 1; flex: 0 1 auto; max-width: 50%; overflow: hidden; white-space: nowrap; font-size: 13px; }
 .scrollback .term > :not(:last-child) { display: none; }
 .scrollback .term > :last-child { overflow: hidden; text-overflow: ellipsis; }

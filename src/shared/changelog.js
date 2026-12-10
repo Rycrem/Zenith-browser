@@ -8,14 +8,14 @@ const CHANGELOG = [
     notes: [
       'Sécurité : moteur Chromium mis à jour (Electron 44.11.6), avec le correctif d\'une faille déjà exploitée sur le web (CVE-2026-125350).',
       'Outils de construction de l\'installateur mis à jour.',
-      'Le terminal tient sur une seule ligne : la commande, et à sa droite la dernière ligne de réponse.',
+      'Le terminal tient sur une seule ligne : la commande seule, et à sa droite une question quand elle attend une réponse.',
       'Caché, le terminal ne se rouvre plus tout seul : seulement par Ctrl+², Ctrl+K, un nouvel onglet ou une question qui attend une réponse.',
       'Popup des favoris : la ligne d\'aide du bas est retirée.',
     ],
     en: [
       'Security: Chromium engine updated (Electron 44.11.6), with the fix for a flaw already exploited on the web (CVE-2026-125350).',
       'Installer build tools updated.',
-      'The terminal fits on a single line: the command, with the last line of output on its right.',
+      'The terminal fits on a single line: just the command, with a question on its right when one is waiting for an answer.',
       'Once hidden, the terminal no longer reopens by itself: only with Ctrl+`, Ctrl+K, a new tab or a question waiting for an answer.',
       'Bookmarks popup: the help line at the bottom is removed.',
     ],

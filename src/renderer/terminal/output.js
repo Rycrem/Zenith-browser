@@ -116,6 +116,8 @@ async function run(line, { echo = true, newTab = false } = {}) {
 }
 
 function renderPs1() {
+  // Les réponses du terminal ne s'affichent pas, sauf une question qui attend une réponse.
+  $('#terminal').classList.toggle('asking', !!awaiting);
   cols.forEach((c, i) => {
     const p = state && state.panes[i];
     if (awaiting && (!state || i === state.activePane)) {
