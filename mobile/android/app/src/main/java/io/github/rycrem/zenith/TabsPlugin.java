@@ -10,6 +10,7 @@ import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.RectF;
 import android.net.ConnectivityManager;
@@ -39,6 +40,8 @@ import androidx.core.content.ContextCompat;
 import androidx.core.content.pm.ShortcutInfoCompat;
 import androidx.core.content.pm.ShortcutManagerCompat;
 import androidx.core.graphics.drawable.IconCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.webkit.ProfileStore;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
@@ -73,6 +76,7 @@ public class TabsPlugin extends Plugin {
     private final List<RectF> hitRects = new ArrayList<>();
     private boolean hitAll = true;
     private boolean routing = false;
+    private int keyboard = 0;
 
     @SuppressLint("ClickableViewAccessibility")
     @Override
@@ -86,6 +90,23 @@ public class TabsPlugin extends Plugin {
         // Les pages suivent la place réelle de l'interface (marges des barres du système, clavier).
         ui.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> syncPages());
         syncPages();
+
+        // Clavier : en plein écran, Android ne réduit pas l'interface ; on lui dit de combien
+        // le clavier la recouvre (pixels de l'écran) pour qu'elle remonte la barre de recherche.
+        // Écouté sur la fenêtre entière (decorView), qui reçoit toujours les marges ; elle les traite ensuite normalement.
+        ViewCompat.setOnApplyWindowInsetsListener(getActivity().getWindow().getDecorView(), (v, insets) -> {
+            int ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
+            int[] at = new int[2];
+            ui.getLocationInWindow(at);
+            int covered = Math.max(0, at[1] + ui.getHeight() - (ui.getRootView().getHeight() - ime));
+            if (covered != keyboard) {
+                keyboard = covered;
+                JSObject o = new JSObject();
+                o.put("height", covered);
+                notifyListeners("keyboard", o);
+            }
+            return ViewCompat.onApplyWindowInsets(v, insets);
+        });
 
         ui.setOnTouchListener((v, e) -> {
             float x = e.getX() - ui.getPaddingLeft();
@@ -396,6 +417,29 @@ public class TabsPlugin extends Plugin {
                 }
             }
             call.resolve();
+        });
+    }
+
+    // Aperçu d'un onglet affiché (vue de tous les onglets) : image JPEG réduite, en data URL.
+    @PluginMethod
+    public void thumbnail(PluginCall call) {
+        getBridge().executeOnMainThread(() -> {
+            WebView w = tab(call);
+            if (w == null) return;
+            JSObject o = new JSObject();
+            if (w.getVisibility() == View.VISIBLE && w.getWidth() > 0 && w.getHeight() > 0) {
+                float k = 360f / w.getWidth();
+                Bitmap b = Bitmap.createBitmap(360, Math.max(1, Math.round(w.getHeight() * k)), Bitmap.Config.RGB_565);
+                Canvas c = new Canvas(b);
+                c.scale(k, k);
+                c.translate(-w.getScrollX(), -w.getScrollY());
+                w.draw(c);
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                b.compress(Bitmap.CompressFormat.JPEG, 70, out);
+                b.recycle();
+                o.put("data", "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP));
+            }
+            call.resolve(o);
         });
     }
 
