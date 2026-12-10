@@ -4,6 +4,17 @@
 // Ajouter une entrée en tête à chaque nouvelle version : notes en français, en anglais dans `en`.
 const CHANGELOG = [
   {
+    version: '0.2.15',
+    notes: [
+      'La réponse d\'une commande s\'affiche sur une page de résultats, avec les commandes précédentes de l\'onglet ; Échap ou un clic dans la page revient au site.',
+      'Le terminal a un fond gris.',
+    ],
+    en: [
+      'A command\'s output is shown on a results page, with the tab\'s previous commands; Esc or a click in the page goes back to the site.',
+      'The terminal has a gray background.',
+    ],
+  },
+  {
     version: '0.2.14',
     notes: [
       'Un cadenas dans la barre d\'adresse, entre ↻ et l\'adresse, montre le certificat du site : à qui il est délivré, par qui, ses dates, son empreinte et sa chaîne.',
