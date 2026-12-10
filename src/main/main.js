@@ -173,6 +173,7 @@ app.whenReady().then(async () => {
   ipc.setupIpc();
   dl.setupDownloads();
   permissions.setupPermissions();
+  require('./security/certificates').watchCertificates(state.ses);
   webauthn.setupWebAuthn();
   googleLogin.setupGoogleLogin();
   menu.buildMenu();

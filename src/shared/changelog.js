@@ -4,6 +4,17 @@
 // Ajouter une entrée en tête à chaque nouvelle version : notes en français, en anglais dans `en`.
 const CHANGELOG = [
   {
+    version: '0.2.14',
+    notes: [
+      'Un cadenas dans la barre d\'adresse, entre ↻ et l\'adresse, montre le certificat du site : à qui il est délivré, par qui, ses dates, son empreinte et sa chaîne.',
+      'Le cadenas est rouge et ouvert pour un site en HTTP ou un certificat refusé ; le certificat s\'ouvre aussi dans le visualiseur de Windows ou se copie.',
+    ],
+    en: [
+      'A padlock in the address bar, between ↻ and the address, shows the site\'s certificate: who it is issued to, by whom, its dates, its fingerprint and its chain.',
+      'The padlock is red and open for an HTTP site or a rejected certificate; the certificate can also be opened in the Windows viewer or copied.',
+    ],
+  },
+  {
     version: '0.2.13',
     notes: [
       'Le logo des sites s\'affiche plus souvent, comme dans Chrome : icône envoyée sans le bon type, première icône introuvable ou site sans icône déclarée (/favicon.ico).',

@@ -101,6 +101,8 @@ function togglePanel(kind, x, opts, hover = false) {
     const b = win.getContentBounds();
     // Le mode mobile s'ouvre en haut à gauche de la fenêtre, sous les onglets.
     if (kind === 'mobile') return { x: b.x + 8, y: b.y + 48, width, height };
+    // Le certificat s'ouvre sous son bouton, dans la barre d'adresse.
+    if (kind === 'cert') return { x: Math.max(b.x, Math.min(b.x + Math.round(x || 0), b.x + b.width - width)), y: b.y + Math.round((opts && opts.y) || 48), width, height };
     let left;
     if (kind === 'fav') left = b.x + (x !== undefined ? Math.round(x) : 0);
     else left = x !== undefined ? b.x + Math.round(x) - width : b.x + b.width - width - 16;
@@ -187,6 +189,9 @@ async function panelAction(kind, action, arg, from = state.panel) {
     sendPanel('ext');
   } else if (kind === 'apps') {
     await messengers.trayAction(action, arg);
+  } else if (kind === 'cert') {
+    if (state.panel && !state.panel.win.isDestroyed()) state.panel.win.close();
+    await require('../security/certificates').certAction(tabList.activeTab(), action);
   } else if (kind === 'mobile') {
     const list = mobile.allDevices();
     if (action === 'set' && arg && list[arg.i]) mobile.setMobile(list[arg.i]);

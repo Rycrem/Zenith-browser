@@ -192,7 +192,8 @@ function lastDownload() {
 function barOf(tab) {
   const url = tab.screen && tab.screen.kind !== 'tty' && tab.screen.kind !== 'cert' ? '' : tab.url;
   const here = (!tab.screen || tab.screen.kind === 'tty') && fav.findByUrl(state.favorites.data.tree, tab.url);
-  return { url, fav: here ? here.path : null, site: !tab.screen, install: pwa.canInstall(tab) };
+  const cert = !tab.screen || tab.screen.kind === 'tty' ? require('../security/certificates').certState(tab) : null;
+  return { url, fav: here ? here.path : null, site: !tab.screen, install: pwa.canInstall(tab), cert };
 }
 
 // Ce qui suit « @ » dans l'invite : le site, l'écran, ou l'IA de la discussion.

@@ -298,3 +298,17 @@ body.drawer { height: 100vh; border: 1px solid var(--line); background: var(--bg
 #pop.preview .shot { display: block; flex: none; width: 100%; object-fit: cover; object-position: top left; border-bottom: 1px solid var(--line); }
 #pop.preview .title { padding: 7px 10px 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text); }
 #pop.preview .url { padding: 0 10px 7px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--dim); font-size: 12px; }
+
+/* Certificat du site (cadenas de la barre d'adresse) */
+.cert .summary { padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.cert .summary.ok { color: var(--green); }
+.cert .summary.error, .cert .summary.http { color: var(--red); }
+.cert .summary.none { color: var(--dim); }
+.cert #rows:empty { display: none; }
+.cert #rows { padding: 6px 12px; }
+.cert .crow { display: flex; gap: 10px; padding: 2px 0; }
+.cert .crow .k { flex: none; width: 150px; color: var(--dim); }
+.cert .crow .v { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cert .chain { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); color: var(--dim); }
+.cert footer { justify-content: flex-start; gap: 8px; border-top: 1px solid var(--line); }
+.cert footer[hidden] { display: none; }

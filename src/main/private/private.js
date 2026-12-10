@@ -25,6 +25,7 @@ async function setupPrivateSession() {
   for (const type of ['frame', 'service-worker']) state.privSes.registerPreloadScript({ id: `dev-brows-storage-sync-${type}`, type, filePath: path.join(__dirname, '..', 'extensions', 'ext-sync-preload.js') });
   dl.setupDownloads(state.privSes);
   permissions.setupPermissions(state.privSes);
+  require('../security/certificates').watchCertificates(state.privSes, true);
   webauthn.setupWebAuthn(state.privSes);
   await state.exts.attach(state.privSes);
 }

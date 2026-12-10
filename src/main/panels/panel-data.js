@@ -158,6 +158,8 @@ const PANELS = {
   mobile: { file: 'mobile.html', width: 340, data: mobileData },
   // Flèche ⌃ de la barre du bas : WhatsApp, Messages, Discord.
   apps: { file: 'apps.html', width: 270, data: () => require('../messengers/messengers').trayData() },
+  // Cadenas de la barre d'adresse : le certificat du site.
+  cert: { file: 'cert.html', width: 460, data: () => require('../security/certificates').certData(tabList.activeTab()) },
 };
 
 Object.assign(module.exports, { PANELS, formatSize });
