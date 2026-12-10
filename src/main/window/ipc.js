@@ -404,6 +404,7 @@ function setupIpc() {
     if (kind === 'fav' && opts && typeof opts.folder === 'string') scope = { folder: opts.folder };
     else if (kind === 'fav' && opts && Array.isArray(opts.more)) scope = { more: opts.more.filter((n) => typeof n === 'string') };
     else if (kind === 'fav' && opts && opts.search) scope = { search: true };
+    else if (kind === 'cert' && opts && Number.isFinite(opts.y)) scope = { y: opts.y };
     panels.togglePanel(kind, Number.isFinite(x) ? x : undefined, scope, hover === true);
   });
   // Barre des favoris : ses favoris, ouvrir l'un d'eux, le glisser à une autre place.

@@ -51,6 +51,12 @@ const urlBars = [...document.querySelectorAll('form.url')].map((form, i) => {
     choosePane();
     api.reloadMenu();
   });
+  // Cadenas : le certificat du site, dans une popup sous le bouton.
+  $('.url-cert', form).addEventListener('click', (e) => {
+    choosePane();
+    const r = e.currentTarget.getBoundingClientRect();
+    api.panel('cert', r.left, { y: r.bottom + 6 });
+  });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const url = input.value.trim();
@@ -138,6 +144,14 @@ function renderUrlBars() {
   for (const { form, input, i } of urlBars) {
     const info = barInfo(i);
     if (document.activeElement !== input) input.value = siteOf(info.url);
+    const cert = $('.url-cert', form);
+    cert.hidden = !info.cert;
+    if (info.cert && cert.dataset.state !== info.cert) {
+      cert.dataset.state = info.cert;
+      cert.replaceChildren(lockIcon(info.cert === 'http' || info.cert === 'error'));
+    }
+    cert.title = info.cert === 'http' ? t('Connexion non sécurisée') : info.cert === 'error' ? t('Certificat non valide') : t('Certificat du site');
+    cert.setAttribute('aria-label', cert.title);
     const inst = $('.url-pwa', form);
     inst.hidden = !info.install;
     inst.title = t('Installer l\'appli');

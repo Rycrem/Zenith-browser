@@ -214,6 +214,10 @@ button:focus-visible, .item:focus-visible { outline: 2px solid var(--accent); ou
 #url-row .url { flex: 1; width: auto; max-width: none; margin-left: 0; }
 form.url .url-reload { flex: none; width: 28px; height: 26px; display: grid; place-items: center; color: var(--dim); border-right: 1px solid var(--line); border-radius: 3px 0 0 3px; }
 form.url .url-reload:hover { background: var(--bg-raised); color: var(--text); }
+form.url .url-cert { flex: none; width: 26px; height: 26px; display: grid; place-items: center; color: var(--dim); }
+form.url .url-cert:hover { background: var(--bg-raised); color: var(--text); }
+form.url .url-cert[data-state="http"], form.url .url-cert[data-state="error"] { color: #E5484D; }
+form.url .url-cert[hidden] { display: none; }
 form.url .url-input { flex: 1; min-width: 0; height: 26px; padding: 0 8px; border: 0; background: transparent; color: var(--green); font: inherit; text-overflow: ellipsis; outline: none; }
 form.url .url-input:focus { color: var(--text); }
 form.url .url-input::placeholder { color: var(--dim); }
