@@ -1,5 +1,6 @@
 # Construit l'APK Android de Zenith (dossier mobile/). Appelé par les tests (APK en artefact)
-# et par les workflows de publication (APK ajouté à la Release vX.Y.Z). Se lance aussi à la main.
+# et par « APK Android (publication) », qui crée la Release android-vX.Y.Z (version de
+# mobile/package.json, indépendante de celle du PC). Se lance aussi à la main (APK en artefact).
 # Signature : secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS et
 # ANDROID_KEY_PASSWORD ; sans eux, l'APK est signé avec une clé de débogage (installable, mais
 # chaque construction a une clé différente : il faut désinstaller avant de mettre à jour).
@@ -9,15 +10,10 @@ on:
   workflow_call:
     inputs:
       release:
-        description: Ajouter l'APK à la Release de la version de package.json
+        description: Publier l'APK dans la Release android-v<version de mobile/package.json>
         type: boolean
         default: false
   workflow_dispatch:
-    inputs:
-      release:
-        description: Ajouter l'APK à la Release de la version de package.json
-        type: boolean
-        default: false
 
 # Droits : ceux du workflow appelant (contents: write pour les publications).
 jobs:
@@ -38,7 +34,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - id: version
         name: Lire la version
-        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(node -p "require('./mobile/package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Préparer l'interface (www) et le projet Android
         working-directory: mobile
         run: |
@@ -69,9 +65,16 @@ jobs:
         with:
           name: Zenith-${{ steps.version.outputs.version }}-apk
           path: Zenith-${{ steps.version.outputs.version }}.apk
-      - name: Ajouter l'APK à la Release
+      # Jamais marquée « latest » : celle-ci reste au PC, pour ses mises à jour automatiques.
+      - name: Publier la Release de l'APK
         if: inputs.release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: v${{ steps.version.outputs.version }}
-        run: gh release upload "$TAG" "Zenith-${{ steps.version.outputs.version }}.apk" --clobber --repo "$GITHUB_REPOSITORY"
+          TAG: android-v${{ steps.version.outputs.version }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::la Release $TAG existe déjà : augmente la version dans mobile/package.json"
+            exit 1
+          fi
+          node scripts/release-notes.js android > release-notes.md
+          gh release create "$TAG" "Zenith-${{ steps.version.outputs.version }}.apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false --title "Zenith Android ${{ steps.version.outputs.version }}" --notes-file release-notes.md

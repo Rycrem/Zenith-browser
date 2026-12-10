@@ -40,6 +40,7 @@ const web = {
     }
   },
   async setHitRects() {},
+  async thumbnail() { return {}; },
   async certificate({ id }) {
     const f = this.frames.get(id);
     const url = (f && f.dataset.url) || '';

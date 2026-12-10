@@ -2,7 +2,31 @@
 
 // Notes de mise à jour affichées en bas de l'écran d'accueil (la version installée).
 // Ajouter une entrée en tête à chaque nouvelle version : notes en français, en anglais dans `en`.
+// Le PC (package.json) et l'APK (mobile/package.json) ont chacun leur version : app 'pc' ou
+// 'android' dit à laquelle l'entrée appartient (sans app : les deux, comme avant 0.3.4).
 const CHANGELOG = [
+  {
+    version: '0.3.4',
+    app: 'android',
+    notes: [
+      'L\'APK a désormais sa propre version et ses propres publications (« Zenith Android ») : une nouveauté du mobile ne refait plus l\'installateur PC, et inversement.',
+      'Le clavier ne cache plus la barre de recherche : l\'interface remonte au-dessus.',
+      'Les sites s\'arrêtent au-dessus de la barre de recherche au lieu de passer dessous.',
+      'Le bouton des onglets passe à droite de la barre de recherche.',
+      'Au lancement, Zenith ouvre un nouvel onglet ; les onglets de la dernière fois ne se chargent que quand on les ouvre.',
+      'Vue des onglets : un aperçu de chaque page, et « tout fermer » ferme tous les onglets d\'un coup.',
+      'Fold déplié : ‹ pour replier la colonne d\'onglets est en bas ; on la replie aussi en la glissant vers la gauche. La languette se déplace le long du bord en la faisant glisser, et la rouvre d\'un toucher ou d\'un glissement vers la droite.',
+    ],
+    en: [
+      'The APK now has its own version and its own releases (“Zenith Android”): a mobile change no longer rebuilds the PC installer, and vice versa.',
+      'The keyboard no longer hides the search bar: the interface moves up above it.',
+      'Sites stop above the search bar instead of going under it.',
+      'The tabs button moves to the right of the search bar.',
+      'At launch, Zenith opens a new tab; last time\'s tabs only load when you open them.',
+      'Tabs view: a preview of each page, and “close all” closes every tab at once.',
+      'Unfolded Fold: ‹ to fold the tab column is now at the bottom; you can also swipe the column to the left. The tab on the edge can be dragged along it, and brings the column back with a tap or a swipe to the right.',
+    ],
+  },
   {
     version: '0.3.3',
     notes: [
@@ -1049,15 +1073,19 @@ const CHANGELOG = [
   },
 ];
 
+// Entrées d'une appli : app 'pc' ou 'android' ; une entrée sans app vaut pour les deux.
+const of = (app) => CHANGELOG.filter((x) => !x.app || x.app === app);
+
 // Notes de la version donnée (ou de la plus récente connue), dans la langue demandée.
-function notesFor(version, lang = 'fr') {
-  const e = CHANGELOG.find((x) => x.version === version) || CHANGELOG[0];
+function notesFor(version, lang = 'fr', app = 'pc') {
+  const list = of(app);
+  const e = list.find((x) => x.version === version) || list[0];
   return { version: e.version, notes: lang === 'en' && e.en ? e.en : e.notes };
 }
 
 // Notes d'une version précise, ou null si cette version n'est pas dans le journal.
-function exactNotes(version, lang = 'fr') {
-  const e = CHANGELOG.find((x) => x.version === version);
+function exactNotes(version, lang = 'fr', app = 'pc') {
+  const e = of(app).find((x) => x.version === version);
   return e ? (lang === 'en' && e.en ? e.en : e.notes) : null;
 }
 

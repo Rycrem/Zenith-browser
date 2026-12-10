@@ -798,6 +798,7 @@
     'Plus tard': 'Later',
     'replier les onglets': 'fold the tabs away',
     'déplier les onglets': 'show the tabs',
+    'tout fermer': 'close all',
     'Mises à jour': 'Updates',
     'vérification…': 'checking…',
     'Zenith {version} disponible': 'Zenith {version} available',

@@ -7,7 +7,7 @@ const U = require('../../commons/updates');
 const { notesFor } = require('../../commons/changelog');
 const { THEMES, PRIVATE_ACCENT, accentOf } = require('../../commons/themes');
 const { t, setLang } = require('../../commons/i18n');
-const { version } = require('../../package.json');
+const { version } = require('../package.json');
 const store = require('./store');
 const { Tabs, isNative, fetchJson } = require('./native');
 const commands = require('./commands');
@@ -58,7 +58,8 @@ const tabById = (id) => state.tabs.find((x) => x.id === id);
 const activeTab = () => tabById(state.active);
 // L'onglet où tombe une commande : la moitié active du split, sinon l'onglet courant.
 const focusedTab = () => (state.split.on && state.split.focus === 1 ? tabById(state.split.other) : activeTab());
-const isOpen = () => window.innerWidth >= 600; // Fold ouvert (écran intérieur)
+const isOpen = () => window.innerWidth >= 600;
+const BAR = 78; // hauteur de la barre de recherche (pastille et ses marges) // Fold ouvert (écran intérieur)
 const host = (url) => (url || '').replace(/^https?:\/\/(www\.)?/, '').split(/[/?#]/)[0];
 const s = () => store.data.settings;
 
@@ -92,8 +93,16 @@ function ensureView(tab) {
   return Tabs.create({ id: tab.id, url: tab.url, private: tab.private, desktop: tab.desktop });
 }
 
+// Aperçu d'un onglet affiché, pour la vue de tous les onglets (avant qu'il soit caché).
+async function snap(tab) {
+  if (!tab || !tab.created || !tab.url || !isNative) return;
+  const r = await Tabs.thumbnail({ id: tab.id }).catch(() => ({}));
+  if (r.data) tab.thumb = r.data;
+}
+
 function activate(id) {
   if (!tabById(id)) return;
+  snap(focusedTab());
   if (state.split.on && state.split.focus === 1) state.split.other = id;
   else state.active = id;
   state.find = null;
@@ -116,6 +125,18 @@ async function closeTab(id) {
   else if (state.active === id) state.active = state.tabs[Math.min(i, state.tabs.length - 1)].id;
   saveSession();
   render();
+}
+
+// Ferme tous les onglets d'un coup ; il reste un onglet d'accueil.
+async function closeAll() {
+  const all = state.tabs.splice(0);
+  for (const tab of all) {
+    if (tab.url && !tab.private) store.data.closed.unshift({ url: tab.url, title: tab.title });
+    if (tab.created) await Tabs.close({ id: tab.id });
+  }
+  store.data.closed.length = Math.min(store.data.closed.length, 20);
+  setSplit(false);
+  await newTab(null);
 }
 
 // Ouvre une adresse dans l'onglet courant (ou la moitié active du split).
@@ -198,6 +219,11 @@ Tabs.addListener('find', (e) => {
     if (cnt) cnt.textContent = e.count ? `${e.active}/${e.count}` : '0';
   }
 });
+// Clavier : l'interface remonte de sa hauteur (Android ne la réduit pas en plein écran).
+Tabs.addListener('keyboard', (e) => {
+  document.documentElement.style.setProperty('--kb', `${Math.round((e.height || 0) / window.devicePixelRatio)}px`);
+  render();
+});
 Tabs.addListener('update', (e) => { if (e.error) toast(t('mise à jour impossible : {err}', { err: e.error })); });
 Tabs.addListener('download', (e) => toast(e.error ? t('téléchargement impossible : {err}', { err: e.error }) : t('téléchargement : {file}', { file: e.file })));
 Tabs.addListener('openUrl', (e) => newTab(e.url));
@@ -218,7 +244,8 @@ Tabs.addListener('back', () => {
 
 // ---------- Terminal et panneaux ----------
 
-function openOverlay(name) {
+async function openOverlay(name) {
+  if (name === 'tabs') await snap(focusedTab());
   state.overlay = name;
   render();
 }
@@ -333,9 +360,9 @@ function pill(tab, opts = {}) {
     h('button', { class: 'nav', disabled: !tab.canBack, 'aria-label': t('page précédente'), onclick: () => Tabs.go({ id: tab.id, action: 'back' }) }, '‹'),
     h('button', { class: 'nav', disabled: !tab.canForward, 'aria-label': t('page suivante'), onclick: () => Tabs.go({ id: tab.id, action: 'forward' }) }, '›'),
   ] : null,
-  opts.mini ? null : h('button', { class: 'count', 'aria-label': t('onglets'), onclick: () => openOverlay('tabs') }, count),
   h('button', { class: 'zbtn', 'aria-label': t('terminal'), onclick: () => { if (opts.onFocus) opts.onFocus(); openTerminal(); } }, '>'),
   h('button', { class: 'more', 'aria-label': t('menu'), onclick: () => { if (opts.onFocus) opts.onFocus(); openOverlay('menu'); } }, '⋮'),
+  opts.mini ? null : h('button', { class: 'count', 'aria-label': t('onglets'), onclick: () => openOverlay('tabs') }, count),
   h('i', { class: 'progress', 'data-progress': tab ? tab.id : '', style: `width:${tab && tab.loading ? tab.progress || 5 : 0}%` }));
   return el;
 }
@@ -350,7 +377,7 @@ function homeScreen() {
     h('h3', {}, t('Favoris récents')),
     recent.length ? recent.map((r, i) => h('button', { class: 'favline', onclick: () => open(r.url) }, h('span', { class: 'dim' }, `[${i + 1}]`), ` ${r.path}`)) : h('p', { class: 'dim' }, t('Aucun favori. Sur un site, ⋮ puis Favoris, ou « add dossier/nom ».')),
     h('h3', {}, t('Nouveautés de la version {version}', { version })),
-    h('ul', { class: 'notes' }, notesFor(version, s().lang === 'en' ? 'en' : 'fr').notes.map((n) => h('li', {}, n))));
+    h('ul', { class: 'notes' }, notesFor(version, s().lang === 'en' ? 'en' : 'fr', 'android').notes.map((n) => h('li', {}, n))));
 }
 
 function outputSheet(tab) {
@@ -378,16 +405,61 @@ function setRail(on) {
   render();
 }
 
+// La colonne suit le doigt : glissée vers la gauche, elle se replie.
 function rail() {
-  return h('aside', { class: 'rail hit' },
-    h('div', { class: 'brand' }, 'Zenith', h('button', { class: 'fold-rail', 'aria-label': t('replier les onglets'), onclick: () => setRail(false) }, '‹')),
+  let x0 = null;
+  let dx = 0;
+  const el = h('aside', {
+    class: 'rail hit',
+    ontouchstart: (e) => { x0 = e.touches[0].clientX; dx = 0; el.style.transition = 'none'; },
+    ontouchmove: (e) => { dx = Math.min(0, e.touches[0].clientX - x0); if (dx < -8) el.style.transform = `translateX(${dx}px)`; },
+    ontouchend: () => {
+      el.style.transition = '';
+      el.style.transform = '';
+      if (dx < -60) setRail(false);
+    },
+  },
+    h('div', { class: 'brand' }, 'Zenith'),
     state.tabs.map((x, i) => h('button', { class: `rt${x.id === state.active || (state.split.on && x.id === state.split.other) ? ' on' : ''}${x.private ? ' private' : ''}`, onclick: () => activate(x.id) },
       h('span', { class: 'dim' }, `[${i + 1}]`), faviconEl(x, 16), h('span', { class: 'ttl' }, x.url ? x.title || host(x.url) : t('accueil')),
       h('span', { class: 'x', onclick: (e) => { e.stopPropagation(); closeTab(x.id); } }, '×'))),
     h('button', { class: 'rt acc', onclick: () => newTab(null) }, t('+ nouvel onglet')),
     h('div', { class: 'grow' }),
     h('button', { class: 'rt', onclick: () => run('fav') }, t('★ favoris')),
-    h('button', { class: 'rt', onclick: () => Tabs.openDownloads() }, t('↓ téléchargements')));
+    h('button', { class: 'rt', onclick: () => Tabs.openDownloads() }, t('↓ téléchargements')),
+    h('button', { class: 'fold-rail', 'aria-label': t('replier les onglets'), onclick: () => setRail(false) }, '‹'));
+  return el;
+}
+
+// Languette de la colonne repliée : on la déplace le long du bord en la faisant glisser
+// verticalement ; tirée vers la droite ou touchée, elle rouvre la colonne.
+function railTab() {
+  const max = window.innerHeight - BAR - 70;
+  const top = Math.max(10, Math.min(max, s().railTabY == null ? max : s().railTabY));
+  let start = null;
+  let moved = false;
+  const el = h('button', {
+    class: 'rail-tab hit',
+    style: `top:${top}px`,
+    'aria-label': t('déplier les onglets'),
+    ontouchstart: (e) => { start = { x: e.touches[0].clientX, y: e.touches[0].clientY, top }; moved = false; },
+    ontouchmove: (e) => {
+      const dy = e.touches[0].clientY - start.y;
+      const dx = e.touches[0].clientX - start.x;
+      if (dx > 40 && Math.abs(dx) > Math.abs(dy)) { start.open = true; return; }
+      if (Math.abs(dy) > 8) moved = true;
+      if (moved) el.style.top = `${Math.max(10, Math.min(max, start.top + dy))}px`;
+    },
+    ontouchend: () => {
+      if (start.open) return setRail(true);
+      if (!moved) return;
+      s().railTabY = parseFloat(el.style.top);
+      store.save();
+      render();
+    },
+    onclick: () => { if (!moved) setRail(true); },
+  }, '›', h('span', {}, state.tabs.length));
+  return el;
 }
 
 function menuRow(ic, label, onclick, extra, cls) {
@@ -470,7 +542,7 @@ function settingsPages() {
     about: [t('À propos'), 'i', () => [
       row('Zenith', t('version {v}', { v: version })),
       row(t('Mises à jour'), state.updateMsg, h('button', { class: 'opt', onclick: () => checkUpdate(true) }, t('vérifier'))),
-      h('ul', { class: 'notes pad' }, notesFor(version, s().lang === 'en' ? 'en' : 'fr').notes.map((n) => h('li', {}, n))),
+      h('ul', { class: 'notes pad' }, notesFor(version, s().lang === 'en' ? 'en' : 'fr', 'android').notes.map((n) => h('li', {}, n))),
     ]],
   };
 }
@@ -532,7 +604,7 @@ function updateSheet() {
 // On propose de l'installer.
 async function findUpdate() {
   try {
-    state.update = U.apkUpdate(await fetchJson(U.LATEST_RELEASE_API), version);
+    state.update = U.apkUpdate(await fetchJson(U.RELEASES_API), version);
     state.updateMsg = state.update ? t('Zenith {version} disponible', { version: state.update.version }) : t('Zenith est à jour');
   } catch {
     state.updateMsg = t('vérification impossible (hors ligne ?)');
@@ -565,8 +637,11 @@ function tabsView() {
     h('div', { class: 'tv-head' }, h('b', { class: 'acc' }, 'Zenith'), h('span', { class: 'dim' }, t(' · {n} onglets', { n: state.tabs.length })), h('button', { class: 'chip ml', onclick: closeOverlay }, t('fermer'))),
     h('div', { class: 'cards' }, state.tabs.map((x, i) => h('div', { class: `card${x.id === state.active ? ' on' : ''}${x.private ? ' private' : ''}`, onclick: () => { activate(x.id); closeOverlay(); } },
       h('div', { class: 'hd' }, h('span', { class: 'dim' }, `[${i + 1}]`), faviconEl(x, 14), h('span', { class: 'ttl' }, x.url ? x.title || host(x.url) : t('accueil')), h('span', { class: 'x', onclick: (e) => { e.stopPropagation(); closeTab(x.id); } }, '×')),
-      h('div', { class: 'bd' }, x.private ? h('span', { class: 'dim small' }, t('privé')) : null, h('span', { class: 'dim small' }, x.url ? host(x.url) : ''))))),
+      x.thumb && x.url
+        ? h('div', { class: 'bd shot' }, h('img', { src: x.thumb, alt: '' }))
+        : h('div', { class: 'bd' }, faviconEl(x, 34), x.private ? h('span', { class: 'dim small' }, t('privé')) : null, h('span', { class: 'dim small' }, x.url ? host(x.url) : t('accueil')))))),
     h('div', { class: 'tv-foot' },
+      h('button', { class: 'chip red', onclick: () => { closeOverlay(); closeAll(); } }, t('tout fermer')),
       h('button', { class: 'chip', onclick: () => { closeOverlay(); setSplit(!state.split.on); } }, state.split.on ? 'split off' : 'split'),
       h('button', { class: 'zbtn', onclick: () => { closeOverlay(); newTab(null); } }, '+'),
       h('button', { class: 'chip', onclick: () => { closeOverlay(); newTab(null, { private: true }); } }, t('privé'))));
@@ -629,10 +704,12 @@ function render() {
   if (state.overlay !== 'settings') state.shownSettings = undefined;
   patch(root, () => {
     const area = { x: left, y: 0, w: window.innerWidth - left, h: window.innerHeight };
+    // Les pages s'arrêtent au-dessus de la barre de recherche, qui a son propre fond.
+    const pageH = area.h - BAR;
     const shown = state.split.on && wide ? [tab, tabById(state.split.other)] : [tab];
     shown.forEach((x, i) => {
       const w = area.w / shown.length;
-      const box = { x: area.x + i * w, y: 0, w, h: area.h };
+      const box = { x: area.x + i * w, y: 0, w, h: x && x.url && !x.sslError ? pageH : area.h };
       const style = `left:${box.x}px;top:0;width:${box.w}px;height:${box.h}px`;
       if (x && x.url && !x.sslError) {
         ensureView(x);
@@ -646,6 +723,7 @@ function render() {
       }
     });
     // Réponse d'une commande : un volet qui monte au-dessus de la pastille ; ✕ ou un toucher à côté le ferme.
+    if (panes.length) root.append(k(h('div', { class: 'bar-bg', style: `left:${area.x}px;width:${area.w}px;height:${BAR}px` }), 'barbg', 'fade'));
     const ft = focusedTab();
     if (ft && ft.output && !state.overlay) {
       root.append(k(h('div', { class: 'dim-layer', onclick: () => showOutput(ft, null) }), 'outdim', 'fade'));
@@ -654,7 +732,7 @@ function render() {
     if (shown.length === 1) root.append(k(h('div', { class: `pill-slot${wide ? ' wide' : ''}`, style: `left:${area.x}px;width:${area.w}px` }, pill(tab, { wide })), 'pill', 'rise'));
     if (showRail) root.append(k(rail(), 'rail', 'left'));
     // Colonne repliée : une languette sur le bord gauche la rouvre.
-    else if (wide) root.append(k(h('button', { class: 'rail-tab hit', 'aria-label': t('déplier les onglets'), onclick: () => setRail(true) }, '›', h('span', {}, state.tabs.length)), 'railtab', 'left'));
+    else if (wide) root.append(k(railTab(), 'railtab', 'left'));
 
     if (state.overlay) root.append(k(h('div', { class: 'dim-layer', onclick: closeOverlay }), 'dim', 'fade'));
     const ov = { terminal: [terminalSheet, 'up'], menu: [menuDrawer, 'pop'], settings: [settingsDrawer, 'right'], cert: [certSheet, 'up'], tabs: [tabsView, 'zoom'], update: [updateSheet, 'up'] }[state.overlay];
@@ -671,7 +749,7 @@ function render() {
   if (state.overlay === 'terminal') setTimeout(() => { const i = $('#cmd'); if (i && document.activeElement !== i) i.focus(); }, 0);
 }
 
-Object.assign(app, { activeTab, open, newTab, closeTab, activate, goHome, setSplit, openFind, openSettings, applyTheme, render, findUpdate, installUpdate });
+Object.assign(app, { activeTab, open, newTab, closeTab, closeAll, activate, goHome, setSplit, openFind, openSettings, applyTheme, render, findUpdate, installUpdate });
 
 // Fold : en dépliant, le split se propose s'il y a un autre onglet.
 let wasOpen = isOpen();
@@ -694,10 +772,8 @@ async function start() {
   for (const url of store.data.session) {
     state.tabs.push({ id: state.nextId++, url, title: host(url), icon: null, private: false, desktop: false, zoom: 100, loading: false, progress: 0, canBack: false, canForward: false, sslError: null, created: false });
   }
-  if (launch) await newTab(launch);
-  else if (!state.tabs.length) await newTab(null);
-  else state.active = state.tabs[state.tabs.length - 1].id;
-  render();
+  // Au démarrage : un nouvel onglet ; les autres ne se chargent qu'une fois ouverts.
+  await newTab(launch || null);
   if (isNative) checkUpdate();
 }
 

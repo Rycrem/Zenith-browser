@@ -10,15 +10,19 @@ function newer(a, b) {
   return false;
 }
 
-const LATEST_RELEASE_API = 'https://api.github.com/repos/Rycrem/Zenith-browser/releases/latest';
+// L'APK a ses propres Releases (android-vX.Y.Z), jamais marquées « latest » : on les liste.
+const RELEASES_API = 'https://api.github.com/repos/Rycrem/Zenith-browser/releases?per_page=30';
 
-// APK de la dernière Release (réponse JSON de LATEST_RELEASE_API) s'il est plus récent que current.
-function apkUpdate(release, current) {
-  if (!release || release.draft || !/^v?\d+\.\d+\.\d+$/.test(release.tag_name || '')) return null;
-  const version = release.tag_name.replace(/^v/, '');
-  const apk = (release.assets || []).find((a) => /\.apk$/i.test(a.name));
-  if (!apk || !newer(version, current)) return null;
-  return { version, url: apk.browser_download_url };
+// APK le plus récent des Releases (réponse JSON de RELEASES_API) s'il est plus récent que current.
+function apkUpdate(releases, current) {
+  let best = null;
+  for (const r of [].concat(releases || [])) {
+    const m = /^(?:android-)?v?(\d+\.\d+\.\d+)$/.exec(r.tag_name || '');
+    const apk = (r.assets || []).find((a) => /\.apk$/i.test(a.name));
+    if (r.draft || !m || !apk || !newer(m[1], best ? best.version : current)) continue;
+    best = { version: m[1], url: apk.browser_download_url };
+  }
+  return best;
 }
 
-module.exports = { newer, LATEST_RELEASE_API, apkUpdate };
+module.exports = { newer, RELEASES_API, apkUpdate };
