@@ -121,6 +121,7 @@ async function run(line, { echo = true, newTab = false } = {}) {
   if (res.hideTerminal) setTerminalHidden(true);
   // Sauf si la commande a donné le clavier à la page (« clicks » sur un champ) ou à la réponse de l'IA.
   else if (document.hasFocus() && (!isField(document.activeElement) || document.activeElement.classList.contains('input'))) activeCol().input.focus();
+  if (!res.hideTerminal) armAutoHide();
 }
 
 function renderPs1() {

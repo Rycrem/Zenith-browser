@@ -24,6 +24,7 @@ const FIXED = [
 ];
 
 const keysOf = () => K.effective(state.settings.data.shortcuts);
+let actions = {}; // actions des raccourcis, aussi pour le menu ⋮ de la barre de commande
 const show = (accel) => K.display(accel, t('Maj'));
 
 // « Ctrl+1…9 » quand les neuf raccourcis d'une série se suivent, sinon chacun.
@@ -110,6 +111,7 @@ function buildMenu() {
     });
     ACTIONS[`ext-${n}`] = act(() => extPopup.openExtPopup(n));
   }
+  actions = ACTIONS;
   // Un élément par touche : le premier raccourci est visible dans le menu, les autres cachés.
   const keys = keysOf();
   const items = [];
@@ -135,4 +137,6 @@ function buildMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
-Object.assign(module.exports, { shortcutList, keyLabel, buildMenu });
+const action = (id) => actions[id];
+
+Object.assign(module.exports, { shortcutList, keyLabel, buildMenu, action });

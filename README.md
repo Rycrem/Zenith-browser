@@ -99,6 +99,7 @@ npx cap run android   # on a connected phone or an emulator
 | `perm`, `perm reset [site]` | permissions given to sites |
 | `update`, `update install`, `update -v [version]`, `update electron`, `update auto [on\|off]` | updates (see below) |
 | `whatsapp`, `messages`, `gmail`, `chat`, `discord` `[pin\|unpin\|reload\|zoom\|close]` | open or close the app above the bottom bar; `pin`/`unpin` pins it to the bar or removes it, `zoom +`, `zoom -`, `zoom 125` or `zoom reset` changes its zoom, `close` frees its memory (see [WhatsApp, Messages, Discord](#whatsapp-messages-gmail-chat-discord)) |
+| `term auto on\|off`, `term delay 3\|5\|10`, `term hover on\|off` | command bar hidden after a search: it fades out once the page has loaded (or after the delay) and comes back when the mouse nears the bottom, or with the chevron above the bottom bar (Settings › Terminal) |
 | `devtools [detach\|close]`, `term`, `fullscreen [on\|off]`, `quit` (or `exit`, `q`), `help`, `clear` | misc (DevTools: next to the page, in a window, or closed; also buttons in the status bar; `quit` closes the browser) |
 
 Anything that is not a command, an alias or an address runs a search; an address (`example.com`, `localhost:3000`) opens directly. A command followed by words it does not expect ("home depot", "close friends") is a search too.
@@ -167,7 +168,7 @@ A check runs at every launch (`update auto off` turns it off); `update` runs it 
 - `update` compares the installed version with the latest GitHub Release and says when a new installer is out, with a recap of what each version since yours brings.
 - `update -v` lists the published versions; type a number to read that version's notes in the terminal, then install it if you want (an older one too). `update -v 0.1.12` goes straight to that version.
 - `update install` downloads the new installer, applies it and restarts the app. On macOS (unsigned app, where automatic updates are impossible), it opens the Release page to download the `.dmg`.
-- When startup finds an update, a green `update` button shows up left of the terminal: a click runs `update install`. On Android, Zenith also checks the latest Release at startup, or when you tap “check” in Settings › About, and offers to install the new APK.
+- When startup finds an update, a green arrow shows up at the left of the command bar: a click runs `update install`. On Android, Zenith also checks the latest Release at startup, or when you tap “check” in Settings › About, and offers to install the new APK.
 - Electron and Chromium ship with the installer: each new Release updates them.
 
 **Run from source** (`npm start`):

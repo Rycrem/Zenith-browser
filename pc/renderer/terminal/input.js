@@ -94,11 +94,13 @@ cols.forEach((c, i) => {
 // Taper n'importe où dans l'interface renvoie au terminal, sauf s'il est caché : il ne se rouvre pas tout seul.
 document.addEventListener('keydown', (e) => {
   if (isField(e.target) || e.ctrlKey || e.altKey || e.metaKey || e.key.length !== 1) return;
-  if (app.classList.contains('term-hidden')) return;
+  if (app.classList.contains('term-hidden') && !autoHidden) return;
+  if (autoHidden) showBar(false);
   activeCol().input.focus();
 });
 
 function setTerminalHidden(hidden) {
+  resetAutoHide();
   animateLayout();
   app.classList.toggle('term-hidden', hidden);
   persist('termHidden', hidden);
@@ -122,8 +124,9 @@ api.on('term:clear', () => {
 });
 api.on('term:toggle', () => setTerminalHidden(!app.classList.contains('term-hidden')));
 api.on('term:focus', (prefill, open) => {
-  if (!open && app.classList.contains('term-hidden')) return api.focusPage();
-  if (app.classList.contains('term-hidden')) setTerminalHidden(false);
+  if (!open && app.classList.contains('term-hidden') && !autoHidden) return api.focusPage();
+  if (autoHidden) showBar(false);
+  else if (app.classList.contains('term-hidden')) setTerminalHidden(false);
   const ta = activeCol().input;
   if (prefill) setInput(ta, prefill);
   ta.focus();

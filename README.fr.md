@@ -92,6 +92,7 @@ npx cap run android   # sur un téléphone branché ou un émulateur
 | `perm`, `perm reset [site]` | autorisations données aux sites |
 | `update`, `update install`, `update -v [version]`, `update electron`, `update auto [on\|off]` | mises à jour (voir plus bas) |
 | `whatsapp`, `messages`, `gmail`, `chat`, `discord` `[pin\|unpin\|reload\|zoom\|close]` | ouvrir ou fermer l'appli au-dessus de la barre du bas ; `pin`/`unpin` l'épingle ou la retire de la barre, `zoom +`, `zoom -`, `zoom 125` ou `zoom reset` change sa taille de texte, `close` libère sa mémoire (voir [WhatsApp, Messages, Discord](#whatsapp-messages-gmail-chat-discord)) |
+| `term auto on\|off`, `term delay 3\|5\|10`, `term hover on\|off` | barre de commande cachée après une recherche : elle s'efface en fondu quand la page a fini de charger (ou au bout du délai) et revient quand la souris s'approche du bas, ou par le chevron au-dessus de la barre du bas (Réglages › Terminal) |
 | `devtools [detach\|close]`, `term`, `fullscreen [on\|off]`, `quit` (ou `exit`, `q`), `help`, `clear` | divers (DevTools : à côté de la page, dans une fenêtre, ou fermées ; boutons aussi dans la barre d'état ; `quit` ferme le navigateur) |
 
 Tout ce qui n'est ni une commande, ni un alias, ni une adresse lance une recherche ; une adresse (`exemple.fr`, `localhost:3000`) s'ouvre directement. Une commande suivie de mots qu'elle n'attend pas (« home depot », « close friends ») est aussi une recherche.
@@ -161,7 +162,7 @@ Une vérification se fait à chaque lancement (`update auto off` la coupe) ; `up
 - `update` compare la version installée avec la dernière Release GitHub et signale quand un nouvel installateur est publié, avec un récapitulatif de ce qu'apporte chaque version depuis la tienne.
 - `update -v` liste les versions publiées ; tape un numéro pour lire les notes de cette version dans le terminal, puis l'installer si tu veux (même une plus ancienne). `update -v 0.1.12` va directement à cette version.
 - `update install` télécharge le nouvel installateur, l'applique et relance l'appli. Sur macOS (appli non signée, la mise à jour automatique y est impossible), il ouvre la page de la Release pour télécharger le `.dmg`.
-- Quand le démarrage trouve une mise à jour, un bouton vert `update` s'affiche à gauche du terminal : un clic fait `update install`. Sur Android, Zenith vérifie aussi la dernière Release au démarrage, ou quand on touche « vérifier » dans Paramètres › À propos, et propose d'installer le nouvel APK.
+- Quand le démarrage trouve une mise à jour, une flèche verte s'affiche à gauche de la barre de commande : un clic fait `update install`. Sur Android, Zenith vérifie aussi la dernière Release au démarrage, ou quand on touche « vérifier » dans Paramètres › À propos, et propose d'installer le nouvel APK.
 - Electron et Chromium sont livrés avec l'installateur : chaque nouvelle Release les met à jour.
 
 **Lancée depuis le code** (`npm start`) :

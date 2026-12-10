@@ -13,6 +13,22 @@ const CHANGELOG = [
   },
   {
     version: '0.3.4',
+    app: 'pc',
+    notes: [
+      'Le terminal devient une barre de commande arrondie, centrée au-dessus de la barre du bas, comme sur le mobile : le site, la commande, > pour la lancer et ⋮ pour le menu.',
+      'Après une recherche, la barre s\'efface en fondu quand la page a fini de charger (au plus tard au bout de 5 s) et la page prend toute la place ; elle revient quand la souris s\'approche du bas.',
+      'Réglages › Terminal : cacher ou non la barre après une recherche, le délai avant le fondu, et la faire revenir à la souris ou avec un chevron au-dessus de la barre du bas (commande « term »).',
+      'La mise à jour disponible s\'affiche en flèche verte à gauche de la barre de commande.',
+    ],
+    en: [
+      'The terminal becomes a rounded command bar, centred above the bottom bar, like on mobile: the site, the command, > to run it and ⋮ for the menu.',
+      'After a search, the bar fades out once the page has loaded (after 5 s at most) and the page takes the whole space; it comes back when the mouse nears the bottom.',
+      'Settings › Terminal: whether the bar hides after a search, the delay before it fades, and whether it comes back with the mouse or with a chevron above the bottom bar (“term” command).',
+      'An available update shows as a green arrow at the left of the command bar.',
+    ],
+  },
+  {
+    version: '0.3.4',
     app: 'android',
     notes: [
       'L\'APK a désormais sa propre version et ses propres publications (« Zenith Android ») : une nouveauté du mobile ne refait plus l\'installateur PC, et inversement.',

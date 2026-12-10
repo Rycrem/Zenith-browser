@@ -139,6 +139,8 @@ function sendStateNow() {
     platform: process.platform,
     engine: state.settings.data.engine,
     update: state.update ?? null,
+    // Barre de commande cachée après une recherche : { auto, delay, hover } (réglages › Terminal).
+    termBar: require('../terminal/term-bar').settings(),
     // Onglet dont le volet des réponses est ouvert : l'interface lui envoie ses lignes.
     outputTab: state.outputPanel && !state.outputPanel.closing ? state.outputPanel.tab : null,
     // Aperçu au survol d'un onglet : secondes d'attente, null s'il est désactivé.

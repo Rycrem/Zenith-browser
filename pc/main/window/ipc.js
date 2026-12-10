@@ -92,6 +92,8 @@ function setupIpc() {
   });
   onUi('ui:recent-menu', () => tabList.recentMenu());
   onUi('ui:reload-menu', () => navigation.reloadMenu());
+  onUi('ui:term-watch', (e, on) => require('../terminal/term-bar').watch(!!on));
+  onUi('ui:more-menu', (e, x, y) => require('../terminal/term-bar').moreMenu(Number(x) || 0, Number(y) || 0));
   onUi('ui:find-result', (e, r) => {
     if (state.findWin && state.findWin.screen && !state.findWin.win.isDestroyed() && r) state.findWin.win.webContents.send('panel:data', { ordinal: Number(r.ordinal) || 0, matches: Number(r.matches) || 0 });
   });

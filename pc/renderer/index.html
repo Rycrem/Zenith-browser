@@ -67,21 +67,33 @@
       </div>
     </div>
     <section id="terminal">
+      <!-- Barre de commande : une pastille au milieu de la ligne du terminal. Cachée en fondu après une
+           recherche (réglages › Terminal), elle revient à l'approche de la souris ou par le chevron. -->
       <div class="term-col" data-pane="0">
-        <button class="update-btn" type="button" hidden></button>
-        <div class="scrollback" aria-live="polite"></div>
-        <form class="prompt" autocomplete="off">
-          <label class="ps1"></label>
-          <div class="input-wrap"><div class="ghost" aria-hidden="true"></div><textarea class="input" rows="1" spellcheck="false" autofocus></textarea></div>
-        </form>
+        <div class="cmdbar">
+          <button class="update-btn" type="button" hidden></button>
+          <form class="prompt" autocomplete="off">
+            <label class="ps1"></label>
+            <div class="input-wrap"><div class="ghost" aria-hidden="true"></div><textarea class="input" rows="1" spellcheck="false" autofocus></textarea></div>
+          </form>
+          <div class="scrollback" aria-live="polite"></div>
+          <button class="go-btn" type="button">&gt;</button>
+          <button class="more-btn" type="button">⋮</button>
+        </div>
+        <button class="term-chevron" type="button"></button>
       </div>
       <div class="term-sep"></div>
       <div class="term-col" data-pane="1">
-        <div class="scrollback" aria-live="polite"></div>
-        <form class="prompt" autocomplete="off">
-          <label class="ps1"></label>
-          <div class="input-wrap"><div class="ghost" aria-hidden="true"></div><textarea class="input" rows="1" spellcheck="false"></textarea></div>
-        </form>
+        <div class="cmdbar">
+          <form class="prompt" autocomplete="off">
+            <label class="ps1"></label>
+            <div class="input-wrap"><div class="ghost" aria-hidden="true"></div><textarea class="input" rows="1" spellcheck="false"></textarea></div>
+          </form>
+          <div class="scrollback" aria-live="polite"></div>
+          <button class="go-btn" type="button">&gt;</button>
+          <button class="more-btn" type="button">⋮</button>
+        </div>
+        <button class="term-chevron" type="button"></button>
       </div>
     </section>
     <footer id="status"></footer>
@@ -102,6 +114,7 @@
   <script src="layout/resizers.js"></script>
   <script src="address-bar/address-bar.js"></script>
   <script src="terminal/input.js"></script>
+  <script src="terminal/term-bar.js"></script>
   <script src="core/on-state.js"></script>
   <script src="core/start.js"></script>
 </body>
