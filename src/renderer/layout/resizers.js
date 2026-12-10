@@ -32,18 +32,11 @@ function dragger(handle, onMove, onEnd) {
   });
 }
 
-let termH = load('termH', 220);
 let ratio = load('paneRatio', 0.5);
-document.documentElement.style.setProperty('--term-h', `${termH}px`);
 document.documentElement.style.setProperty('--ratio', ratio);
 if (load('termHidden', false)) app.classList.add('term-hidden');
 
-dragger($('#resizer'), (e) => {
-  termH = Math.round(Math.min(Math.max(window.innerHeight - e.clientY - 28, 70), window.innerHeight - 140));
-  document.documentElement.style.setProperty('--term-h', `${termH}px`);
-}, () => persist('termH', termH));
-
-// Terminal caché, montré ou remis à sa taille : la ligne du terminal change de hauteur en douceur.
+// Terminal caché ou montré : la ligne du terminal change de hauteur en douceur.
 // Pas pendant un glissement, où elle doit suivre la souris.
 let animTimer = null;
 function animateLayout() {
@@ -51,14 +44,6 @@ function animateLayout() {
   clearTimeout(animTimer);
   animTimer = setTimeout(() => app.classList.remove('anim'), 250);
 }
-
-$('#resizer').addEventListener('dblclick', () => {
-  animateLayout();
-  termH = 220;
-  document.documentElement.style.setProperty('--term-h', '220px');
-  persist('termH', termH);
-  requestAnimationFrame(sendRects);
-});
 
 dragger($('.pane-resizer'), (e) => {
   const r = content.getBoundingClientRect();

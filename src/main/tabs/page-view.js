@@ -96,7 +96,7 @@ function offerUnblock(tab, url) {
   });
   if (lines.length) {
     output.print(lines);
-    output.focusTerminal();
+    output.focusTerminal(undefined, true);
   }
 }
 

@@ -276,7 +276,6 @@ window.panel.onData((d) => {
   // Loupe : seulement le champ de recherche, sans titre. Sous-dossier : la liste seule.
   document.body.classList.toggle('search', !!d.search);
   document.body.classList.toggle('sub', !!d.sub);
-  $('#hint').textContent = d.hint;
   filter.placeholder = d.filter;
   render();
   if (!editing) filter.focus();

@@ -109,7 +109,6 @@
     "Aucun favori : « add nom » ajoute la page, « fav import » ceux d'un autre navigateur.": "No bookmarks: “add name” adds the page, “fav import” brings them from another browser.",
     "Aucun favori ne correspond.": "No matching bookmark.",
     "filtrer…": "filter…",
-    "Ctrl+Maj+B · Ctrl+clic : nouvel onglet · glisser pour ranger · clic droit : nouvel onglet, copier, modifier": "Ctrl+Shift+B · Ctrl+click: new tab · drag to reorder · right-click: new tab, copy, edit",
     'Copier le lien': 'Copy link',
     Historique: 'History',
     'Ctrl+² (la touche sous Échap)': 'Ctrl+` (the key below Esc)',
@@ -586,7 +585,6 @@
     'Taille normale (Ctrl+0)': 'Normal size (Ctrl+0)',
     '  zoom + | - | reset | 25 à 300': '  zoom + | - | reset | 25 to 300',
     '  {name} : zoom {zoom} %': '  {name}: zoom {zoom}%',
-    'Glisser pour redimensionner le terminal (double-clic : taille par défaut)': 'Drag to resize the terminal (double-click: default size)',
 
     // favoris et fichiers
     "ce fichier n'est pas une extension Chrome (.crx)": 'this file is not a Chrome extension (.crx)',

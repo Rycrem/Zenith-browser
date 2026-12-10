@@ -84,7 +84,7 @@ function recentMenu() {
   const recent = closedTabs.map((c, i) => ({ label: (c.title || shortUrl(c.url)).slice(0, 70), click: () => reopenClosed(i) }));
   const keys = K.effective(state.settings.data.shortcuts);
   Menu.buildFromTemplate([
-    { label: t('Nouvel onglet'), accelerator: keys['new-tab'][0], click: () => { createTab(); output.focusTerminal(); } },
+    { label: t('Nouvel onglet'), accelerator: keys['new-tab'][0], click: () => { createTab(); output.focusTerminal(undefined, true); } },
     { label: t('Rouvrir l\'onglet fermé'), accelerator: keys['reopen-tab'][0], enabled: closedTabs.length > 0, click: () => reopenClosed(0) },
     { label: t('Onglets récents'), submenu: recent.length ? recent : [{ label: t('Aucun onglet fermé'), enabled: false }] },
   ]).popup({ window: state.win });
@@ -122,14 +122,14 @@ function closeTab(tab) {
   // Dernier onglet d'un écran du split : l'autre écran reprend toute la place.
   if (state.panes.length > 1 && !sideTabs(side).length) {
     split.closePane(side);
-    output.focusTerminal(undefined, true);
+    output.focusTerminal();
     return;
   }
   state.panes.forEach((p, pi) => {
     if (p.tabId !== tab.id) return;
     const same = sideTabs(side);
     p.tabId = (same[Math.min(si, same.length - 1)] || createTab({ background: true, pane: pi })).id;
-    if (pi === state.activePane) output.focusTerminal(undefined, true);
+    if (pi === state.activePane) output.focusTerminal();
   });
   ui.layout();
   ui.sendState();

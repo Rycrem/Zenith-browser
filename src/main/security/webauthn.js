@@ -19,7 +19,7 @@ function setupWebAuthn(s = state.ses) {
     }, /^\d*$/);
     if (lines.length) {
       output.print(lines);
-      output.focusTerminal();
+      output.focusTerminal(undefined, true);
     }
   });
 }

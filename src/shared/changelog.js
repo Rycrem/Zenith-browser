@@ -4,6 +4,27 @@
 // Ajouter une entrée en tête à chaque nouvelle version : notes en français, en anglais dans `en`.
 const CHANGELOG = [
   {
+    version: '0.2.12',
+    notes: [
+      'Sécurité : moteur Chromium mis à jour (Electron 44.11.6), avec le correctif d\'une faille déjà exploitée sur le web (CVE-2026-125350).',
+      'Outils de construction de l\'installateur mis à jour.',
+      'Le terminal tient sur une seule ligne : la commande seule, et à sa droite une question quand elle attend une réponse.',
+      'Caché, le terminal ne se rouvre plus tout seul : seulement par Ctrl+², Ctrl+K, un nouvel onglet ou une question qui attend une réponse.',
+      'Popup des favoris : la ligne d\'aide du bas est retirée.',
+      'Nouvelle invite du terminal : une pastille avec le logo du site (une maison à l\'accueil) et son nom, à la place de « root@accueil ».',
+      'Barre du bas : le bouton des téléchargements a la même taille que les autres, et tous les boutons sont espacés de 14 px.',
+    ],
+    en: [
+      'Security: Chromium engine updated (Electron 44.11.6), with the fix for a flaw already exploited on the web (CVE-2026-125350).',
+      'Installer build tools updated.',
+      'The terminal fits on a single line: just the command, with a question on its right when one is waiting for an answer.',
+      'Once hidden, the terminal no longer reopens by itself: only with Ctrl+`, Ctrl+K, a new tab or a question waiting for an answer.',
+      'Bookmarks popup: the help line at the bottom is removed.',
+      'New terminal prompt: a pill with the site logo (a house on the home screen) and its name, instead of "root@home".',
+      'Bottom bar: the downloads button is the same size as the others, and all buttons are 14 px apart.',
+    ],
+  },
+  {
     version: '0.2.11',
     notes: [
       'Clic droit sur le bouton ↻ de la barre d\'adresse : recharger, ou recharger sans le cache.',

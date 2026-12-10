@@ -381,7 +381,7 @@ function setupIpc() {
   });
   onUi('ui:tab-new', (e, idx) => {
     tabList.createTab({ pane: state.panes[idx] ? idx : state.activePane });
-    output.focusTerminal();
+    output.focusTerminal(undefined, true);
   });
   onUi('ui:pane', (e, idx) => {
     if (state.panes[idx] && idx !== state.activePane) {

@@ -119,7 +119,6 @@ function favData(opts) {
     empty: t('Aucun favori : « add nom » ajoute la page, « fav import » ceux d\'un autre navigateur.'),
     none: t('Aucun favori ne correspond.'),
     filter: t('filtrer…'),
-    hint: t('Ctrl+Maj+B · Ctrl+clic : nouvel onglet · glisser pour ranger · clic droit : nouvel onglet, copier, modifier'),
     openTitle: t('ouvrir (Ctrl+clic : nouvel onglet)'),
     newTab: t('Ouvrir le lien dans un nouvel onglet'),
     copy: t('Copier le lien'),
