@@ -1,0 +1,23 @@
+/* Volet des réponses : le terminal qui s'agrandit vers le haut (mêmes couleurs que lui). */
+:root { --term-bg: #262B33; }
+:root[data-mode="jour"] { --term-bg: #DCE0E5; }
+html, body { height: 100%; overflow: hidden; }
+#veil { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.45); animation: veil-in 0.2s ease-out both; }
+#sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 62%; display: flex; flex-direction: column; background: var(--term-bg); color: var(--text); border-top: 2px solid var(--accent); border-radius: 16px 16px 0 0; box-shadow: 0 -14px 36px rgba(0, 0, 0, 0.45); font: 14px/1.65 var(--mono); animation: sheet-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+#lines { overflow-y: auto; padding: 14px 64px 14px 24px; white-space: pre-wrap; word-break: break-word; }
+#lines .cmd { color: var(--dim); margin-top: 10px; }
+#lines .cmd:first-child { margin-top: 0; }
+#lines .cmd::first-letter { color: var(--accent); }
+#lines .ok { color: var(--green); }
+#lines .err { color: var(--red); }
+#lines .warn { color: var(--accent); }
+#lines .dim { color: var(--dim); }
+#lines .acc { color: var(--accent); }
+#close { position: absolute; top: 10px; right: 14px; width: 30px; height: 30px; border: 0; border-radius: 15px; background: var(--chip); color: var(--dim); font: 14px var(--mono); cursor: pointer; }
+#close:hover { color: var(--text); }
+body.closing #veil { animation: veil-out 0.18s ease-in both; }
+body.closing #sheet { animation: sheet-out 0.18s ease-in both; }
+@keyframes veil-in { from { opacity: 0; } }
+@keyframes veil-out { to { opacity: 0; } }
+@keyframes sheet-in { from { transform: translateY(100%); } }
+@keyframes sheet-out { to { transform: translateY(100%); } }

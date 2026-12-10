@@ -46,6 +46,7 @@ function newWindowState() {
     stateQueued: false, // un envoi de l'état à l'interface est prévu
     drawerX: null, // bord droit de la flèche des applis
     drawer: null, // appli de discussion ouverte au-dessus de la barre du bas : { id, win, x }
+    outputPanel: null, // volet des réponses au-dessus du terminal : { win, tab, lines, closing }
   };
 }
 const OWN = new Set(Object.keys(newWindowState()));
@@ -87,7 +88,7 @@ function windowOf(wc) {
   for (const w of windows) {
     if (w.win && !w.win.isDestroyed() && w.win.webContents === wc) return w;
     if (tabsOf(w).some((tb) => (tb.view && tb.view.webContents === wc) || (tb.dev && tb.dev.webContents === wc))) return w;
-    for (const p of [w.panel, w.suggest, w.findWin, w.modal, w.drawer]) if (p && p.win && !p.win.isDestroyed() && p.win.webContents === wc) return w;
+    for (const p of [w.panel, w.suggest, w.findWin, w.modal, w.drawer, w.outputPanel]) if (p && p.win && !p.win.isDestroyed() && p.win.webContents === wc) return w;
     // Listes des sous-dossiers ouvertes à côté de la popup des favoris.
     if (w.panel && w.panel.subs && w.panel.subs.some((s) => !s.win.isDestroyed() && s.win.webContents === wc)) return w;
     if (w.popupWin && !w.popupWin.isDestroyed() && w.popupWin.webContents === wc) return w;

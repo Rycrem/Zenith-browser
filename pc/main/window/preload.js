@@ -14,6 +14,8 @@ contextBridge.exposeInMainWorld('brows', {
   messengerPin: (id, index) => ipcRenderer.send('ui:messenger-pin', id, index),
   drag: (on) => ipcRenderer.send('ui:drag', on),
   focusPage: () => ipcRenderer.send('ui:focus-page'),
+  outputLines: (id, lines) => ipcRenderer.send('ui:output-lines', id, lines),
+  closeOutput: () => ipcRenderer.send('ui:output-close'),
   tab: (id) => ipcRenderer.send('ui:tab', id),
   closeTab: (id) => ipcRenderer.send('ui:tab-close', id),
   moveTab: (id, gap) => ipcRenderer.send('ui:tab-move', id, gap),

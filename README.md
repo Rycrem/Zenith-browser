@@ -109,7 +109,7 @@ Yes/no questions answer yes when you press Enter (`(Y/n)`), except `clean all`, 
 
 After a command, the keyboard stays in the terminal, even while a page loads; Esc or a click in the page hands it over.
 
-Each tab has its own terminal; command history (↑ ↓) is shared by all of them. The terminal, on a gray background, fits on one line: just the command, with a question on its right when one is waiting for an answer. A command's output is shown on the results page, in place of the page or the home screen, with the tab's previous commands; Esc or a click in the page goes back, Ctrl+L clears it. Once hidden (Ctrl+`), it only comes back with Ctrl+`, Ctrl+K, Ctrl+D, a new tab or a question waiting for an answer (site permission, security key).
+Each tab has its own terminal; command history (↑ ↓) is shared by all of them. The terminal, on a gray background, fits on one line: just the command, with a question on its right when one is waiting for an answer. A command's output is shown in a panel with rounded corners that slides up above the terminal, with the tab's previous commands; the cross at the top right, Esc or a click outside closes it. Once hidden (Ctrl+`), it only comes back with Ctrl+`, Ctrl+K, Ctrl+D, a new tab or a question waiting for an answer (site permission, security key).
 
 ## Shortcuts
 

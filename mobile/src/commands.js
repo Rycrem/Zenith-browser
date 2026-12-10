@@ -24,16 +24,17 @@ function make(app) {
   }
 
   async function brows(query, lines) {
+    // Moteur autre que DuckDuckGo (Google…) : sa propre page de résultats, comme sur le PC.
+    if (s().engine && s().engine !== 'ddg' && C.ENGINES[s().engine]) return app.open(C.ENGINES[s().engine].url(query));
     const url = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}&kl=${ENGINE_KL()}`;
     try {
       const results = search.parseDuckDuckGoHtml(await fetchText(url)).slice(0, 10);
       if (!results.length) throw new Error('vide');
-      lines.push({ t: t('  résultats pour « {q} » : touche un numéro, ou tape-le', { q: query }), c: 'dim' });
-      list(lines, results, (r, n) => `[${n}] ${r.title}  ·  ${search.shortUrl(r.url)}`);
+      app.state.lastList = results.map((r) => r.url);
+      results.forEach((r, i) => lines.push({ n: i + 1, title: r.title, sub: search.shortUrl(r.url), desc: r.desc, open: r.url }));
     } catch {
       // Pas de liste numérotée (hors ligne, page changée) : la page du moteur choisi.
       app.open((C.ENGINES[s().engine] || C.ENGINES.ddg).url(query));
-      lines.push({ t: t('  → recherche ouverte dans la page'), c: 'dim' });
     }
   }
 

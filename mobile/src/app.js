@@ -43,7 +43,7 @@ const state = {
   overlay: null, // 'terminal' | 'menu' | 'settings' | 'cert' | 'tabs'
   settingsPage: null,
   find: null, // { text, active, count }
-  out: [],
+  outN: 0,
   lastList: [],
   cert: null,
   vpnApps: null,
@@ -56,6 +56,8 @@ const cmd = commands.make(app);
 
 const tabById = (id) => state.tabs.find((x) => x.id === id);
 const activeTab = () => tabById(state.active);
+// L'onglet où tombe une commande : la moitié active du split, sinon l'onglet courant.
+const focusedTab = () => (state.split.on && state.split.focus === 1 ? tabById(state.split.other) : activeTab());
 const isOpen = () => window.innerWidth >= 600; // Fold ouvert (écran intérieur)
 const host = (url) => (url || '').replace(/^https?:\/\/(www\.)?/, '').split(/[/?#]/)[0];
 const s = () => store.data.settings;
@@ -119,8 +121,9 @@ async function closeTab(id) {
 // Ouvre une adresse dans l'onglet courant (ou la moitié active du split).
 async function open(url, opts = {}) {
   if (opts.private) return newTab(url, { private: true });
-  let tab = state.split.on && state.split.focus === 1 ? tabById(state.split.other) : activeTab();
+  let tab = focusedTab();
   if (!tab) tab = await newTab(null);
+  tab.output = null;
   tab.url = url;
   tab.sslError = null;
   tab.loading = true;
@@ -134,6 +137,7 @@ function goHome() {
   const tab = activeTab();
   if (!tab) return;
   tab.url = null;
+  tab.output = null;
   tab.title = '';
   tab.icon = null;
   render();
@@ -190,7 +194,8 @@ Tabs.addListener('sslError', (e) => {
 Tabs.addListener('find', (e) => {
   if (state.find) {
     Object.assign(state.find, { active: e.active, count: e.count });
-    renderFind();
+    const cnt = document.querySelector('.findbar .cnt');
+    if (cnt) cnt.textContent = e.count ? `${e.active}/${e.count}` : '0';
   }
 });
 Tabs.addListener('update', (e) => { if (e.error) toast(t('mise à jour impossible : {err}', { err: e.error })); });
@@ -202,6 +207,7 @@ Tabs.addListener('back', () => {
     render();
   } else if (state.overlay) closeOverlay();
   else if (state.find) closeFind();
+  else if (focusedTab() && focusedTab().output) showOutput(focusedTab(), null);
   else {
     const tab = activeTab();
     if (tab && tab.url && tab.canBack) Tabs.go({ id: tab.id, action: 'back' });
@@ -224,20 +230,23 @@ function closeOverlay() {
   render();
 }
 
+// La réponse d'une commande s'affiche dans un volet au-dessus de la pastille, gardé par onglet ;
+// ✕, retour ou un toucher à côté le ferme.
 async function run(line) {
-  state.out = [{ t: `❯ ${line}`, c: 'cmd' }];
-  if (state.overlay === 'terminal') render();
+  const tab = focusedTab();
   const lines = await cmd.exec(line);
-  // La commande a pu ouvrir une page et fermer le terminal : on ne le rouvre que s'il y a une réponse.
-  if (lines.length) {
-    state.out.push(...lines);
-    if (state.overlay !== 'terminal' && !['menu', 'settings'].includes(state.overlay)) openOverlay('terminal');
-    else render();
-  } else if (state.overlay === 'terminal') closeOverlay();
+  if (lines.length && tab) showOutput(tab, { cmd: line, lines });
+  else if (state.overlay === 'terminal') closeOverlay();
+}
+
+function showOutput(tab, output) {
+  tab.output = output && { ...output, n: ++state.outN };
+  state.overlay = null;
+  state.settingsPage = null;
+  render();
 }
 
 function openTerminal(prefill = '') {
-  state.out = [];
   openOverlay('terminal');
   const input = $('#cmd');
   if (input) {
@@ -344,6 +353,17 @@ function homeScreen() {
     h('ul', { class: 'notes' }, notesFor(version, s().lang === 'en' ? 'en' : 'fr').notes.map((n) => h('li', {}, n))));
 }
 
+function outputSheet(tab) {
+  const o = tab.output;
+  return h('section', { class: 'outsheet' },
+    h('div', { class: 'out-head' }, h('span', { class: 'acc' }, '❯'), h('span', { class: 'cmdtxt' }, o.cmd), h('button', { class: 'close ml', 'aria-label': t('fermer'), onclick: () => showOutput(tab, null) }, '✕')),
+    h('div', { class: 'out-body' }, o.lines.map((l) => (l.title
+      ? h('button', { class: 'result', onclick: () => open(l.open) },
+        h('span', { class: 'dim n' }, `[${l.n}]`),
+        h('span', { class: 'rb' }, h('span', { class: 'rtitle' }, l.title), h('span', { class: 'rurl' }, l.sub), l.desc ? h('span', { class: 'rdesc dim' }, l.desc) : null))
+      : h(l.open ? 'button' : 'div', { class: `line ${l.c || ''}`, onclick: l.open ? () => open(l.open) : null }, l.t)))));
+}
+
 function errorScreen(tab) {
   return h('div', { class: 'home error' },
     h('div', { class: 'big-lock', html: ICON.open }),
@@ -376,7 +396,7 @@ function menuDrawer() {
   const tab = activeTab();
   const page = tab && tab.url;
   const vp = V.findProvider(s().vpn);
-  return h('aside', { class: 'drawer' },
+  return h('aside', { class: 'drawer menu' },
     h('div', { class: 'dh' }, faviconEl(tab, 18), h('span', { class: 'host' }, page ? host(tab.url) : t('accueil')), h('button', { class: 'more on', onclick: closeOverlay }, '⋮')),
     h('div', { class: 'scroll' },
       menuRow('+', t('Nouvel onglet'), () => { closeOverlay(); newTab(null); }),
@@ -388,7 +408,11 @@ function menuDrawer() {
       menuRow('✕', t('Supprimer l\'historique'), () => run('clean'), null, 'red'),
       menuRow('↓', t('Téléchargements'), () => Tabs.openDownloads()),
       menuRow('★', t('Favoris'), () => run('fav')),
-      menuRow('⧉', t('Onglets récents'), () => { state.out = [{ t: t('Onglets récents'), c: 'cmd' }]; state.lastList = store.data.closed.map((c) => c.url); store.data.closed.forEach((c, i) => state.out.push({ t: `[${i + 1}] ${c.title || c.url}`, open: c.url })); if (!store.data.closed.length) state.out.push({ t: t('  aucun onglet fermé'), c: 'dim' }); openOverlay('terminal'); }),
+      menuRow('⧉', t('Onglets récents'), () => {
+        state.lastList = store.data.closed.map((c) => c.url);
+        const lines = store.data.closed.map((c, i) => ({ n: i + 1, title: c.title || host(c.url), sub: c.url, open: c.url }));
+        showOutput(focusedTab(), { cmd: t('Onglets récents'), lines: lines.length ? lines : [{ t: t('  aucun onglet fermé'), c: 'dim' }] });
+      }),
       h('div', { class: 'msep' }),
       menuRow('⊕', t('Zoom'), null, h('span', { class: 'zm' },
         h('span', { onclick: () => zoom(-10) }, '−'), h('span', { class: 'val' }, `${tab ? tab.zoom : 100} %`), h('span', { onclick: () => zoom(10) }, '+')), page ? '' : 'off'),
@@ -460,6 +484,9 @@ function settingsDrawer() {
   };
   const list = h('div', { class: 'slist' }, Object.entries(pages).map(([id, [label, ic]]) => h('button', { class: `si${page === id ? ' on' : ''}`, onclick: () => { state.settingsPage = id; if (id === 'vpn') refreshVpn(); render(); } }, h('span', { class: 'ic' }, ic), h('span', { class: 'lab' }, label), wide ? null : h('span', { class: 'chev' }, '›'))));
   const detail = page ? foldFix(h('div', { class: 'sdetail' }, h('div', { class: 'stitle' }, pages[page][0]), pages[page][2]())) : null;
+  // Changement de page des réglages : la nouvelle glisse en place.
+  if (state.shownSettings !== undefined && state.shownSettings !== page) (detail || list).classList.add('swap');
+  state.shownSettings = page;
   return h('aside', { class: `drawer settings${wide ? ' wide' : ''}` },
     h('div', { class: 'dh' }, h('button', { class: 'back', onclick: () => { if (!wide && state.settingsPage) state.settingsPage = null; else state.overlay = 'menu'; render(); } }, '‹'), h('span', { class: 'acc' }, '⚙'), h('b', {}, t('paramètres')), h('span', { class: 'dim small ml' }, version)),
     wide ? h('div', { class: 'cols' }, list, detail) : h('div', { class: 'scroll' }, detail || list));
@@ -521,7 +548,6 @@ function terminalSheet() {
   const tab = activeTab();
   return h('section', { class: 'sheet terminal' },
     h('div', { class: 'grab', onclick: closeOverlay }),
-    state.out.length ? h('div', { class: 'out' }, state.out.map((l) => h(l.open ? 'button' : 'div', { class: `line ${l.c || ''}`, onclick: l.open ? () => open(l.open) : null }, l.t))) : null,
     h('form', { class: 'prompt', onsubmit: (e) => { e.preventDefault(); const v = $('#cmd').value; $('#cmd').value = ''; run(v); } },
       h('span', { class: 'pill-tag' }, faviconEl(tab, 16), tab && tab.url ? host(tab.url).split('.').slice(-2, -1)[0] || host(tab.url) : t('accueil')),
       h('span', { class: 'acc' }, '›'),
@@ -529,17 +555,36 @@ function terminalSheet() {
     h('div', { class: 'chips' }, chips.map((c) => h('button', { type: 'button', class: 'chip', onclick: () => { const i = $('#cmd'); i.value = `${c} `; i.focus(); } }, h('b', {}, c)))));
 }
 
+// Rien n'apparaît ni ne disparaît d'un coup : chaque bloc a une clé (data-key) et une animation
+// (data-anim). Un bloc nouveau entre (.enter) ; un bloc qui n'est plus là reste le temps de sortir (.leave).
+function patch(root, build) {
+  const before = new Map([...root.children].filter((el) => el.dataset.key && !el.classList.contains('leave')).map((el) => [el.dataset.key, el]));
+  const leaving = [...root.children].filter((el) => el.classList.contains('leave'));
+  root.replaceChildren();
+  build(root);
+  const now = new Set([...root.children].map((el) => el.dataset.key));
+  for (const el of root.children) if (el.dataset.key && !before.has(el.dataset.key)) el.classList.add('enter');
+  for (const [key, el] of before) {
+    if (now.has(key)) continue;
+    el.classList.remove('enter');
+    el.classList.add('leave');
+    leaving.push(el);
+    setTimeout(() => el.remove(), 260);
+  }
+  for (const el of leaving) if (!now.has(el.dataset.key)) root.append(el);
+}
+
 function renderFind() {
-  const el = $('#findbar');
-  el.replaceChildren();
-  if (!state.find) return;
-  const tab = activeTab();
-  el.append(h('div', { class: 'findbar hit' },
-    h('input', { id: 'find-input', value: state.find.text, placeholder: t('chercher dans la page'), oninput: (e) => { state.find.text = e.target.value; Tabs.find({ id: tab.id, text: e.target.value }); } }),
-    h('span', { class: 'dim small' }, state.find.count ? `${state.find.active}/${state.find.count}` : '0'),
-    h('button', { onclick: () => Tabs.find({ id: tab.id, dir: 'prev' }) }, '↑'),
-    h('button', { onclick: () => Tabs.find({ id: tab.id, dir: 'next' }) }, '↓'),
-    h('button', { onclick: closeFind }, '✕')));
+  patch($('#findbar'), (el) => {
+    if (!state.find) return;
+    const tab = activeTab();
+    el.append(h('div', { class: 'findbar hit', 'data-key': 'find', 'data-anim': 'down' },
+      h('input', { id: 'find-input', value: state.find.text, placeholder: t('chercher dans la page'), oninput: (e) => { state.find.text = e.target.value; Tabs.find({ id: tab.id, text: e.target.value }); } }),
+      h('span', { class: 'dim small cnt' }, state.find.count ? `${state.find.active}/${state.find.count}` : '0'),
+      h('button', { onclick: () => Tabs.find({ id: tab.id, dir: 'prev' }) }, '↑'),
+      h('button', { onclick: () => Tabs.find({ id: tab.id, dir: 'next' }) }, '↓'),
+      h('button', { onclick: closeFind }, '✕')));
+  });
 }
 
 function render() {
@@ -549,45 +594,50 @@ function render() {
   const wide = isOpen();
   const showRail = wide && s().rail;
   const left = showRail ? 176 : 0;
-  root.replaceChildren();
   root.className = state.overlay ? 'with-overlay' : '';
-
+  const k = (el, key, anim) => { el.dataset.key = key; el.dataset.anim = anim; return el; };
   const panes = [];
-  const area = { x: left, y: 0, w: window.innerWidth - left, h: window.innerHeight };
-  const shown = state.split.on && wide ? [tab, tabById(state.split.other)] : [tab];
-  shown.forEach((x, i) => {
-    const w = area.w / shown.length;
-    const box = { x: area.x + i * w, y: 0, w, h: area.h };
-    if (x && x.url && !x.sslError) {
-      ensureView(x);
-      panes.push({ id: x.id, ...box });
-    } else {
-      root.append(h('div', { class: 'screen', style: `left:${box.x}px;top:0;width:${box.w}px;height:${box.h}px` }, x && x.sslError ? errorScreen(x) : homeScreen()));
+  if (state.overlay !== 'settings') state.shownSettings = undefined;
+  patch(root, () => {
+    const area = { x: left, y: 0, w: window.innerWidth - left, h: window.innerHeight };
+    const shown = state.split.on && wide ? [tab, tabById(state.split.other)] : [tab];
+    shown.forEach((x, i) => {
+      const w = area.w / shown.length;
+      const box = { x: area.x + i * w, y: 0, w, h: area.h };
+      const style = `left:${box.x}px;top:0;width:${box.w}px;height:${box.h}px`;
+      if (x && x.url && !x.sslError) {
+        ensureView(x);
+        panes.push({ id: x.id, ...box });
+      } else {
+        root.append(k(h('div', { class: 'screen', style }, x && x.sslError ? errorScreen(x) : homeScreen()), `screen-${x ? x.id : 0}-${x && x.sslError ? 'err' : 'home'}`, 'fade'));
+      }
+      if (shown.length > 1) {
+        const focus = () => { state.split.focus = i; };
+        root.append(k(h('div', { class: 'pill-slot mini', style: `left:${box.x}px;width:${box.w}px` }, pill(x, { mini: true, n: i + 1, active: state.split.focus === i, onFocus: focus })), `pill-${i}`, 'rise'));
+      }
+    });
+    // Réponse d'une commande : un volet qui monte au-dessus de la pastille ; ✕ ou un toucher à côté le ferme.
+    const ft = focusedTab();
+    if (ft && ft.output && !state.overlay) {
+      root.append(k(h('div', { class: 'dim-layer', onclick: () => showOutput(ft, null) }), 'outdim', 'fade'));
+      root.append(k(outputSheet(ft), `out-${ft.output.n}`, 'up'));
     }
-    if (shown.length > 1) {
-      const focus = () => { state.split.focus = i; };
-      root.append(h('div', { class: 'pill-slot mini', style: `left:${box.x}px;width:${box.w}px` }, pill(x, { mini: true, n: i + 1, active: state.split.focus === i, onFocus: focus })));
-    }
-  });
-  if (shown.length === 1) root.append(h('div', { class: `pill-slot${wide ? ' wide' : ''}`, style: `left:${area.x}px;width:${area.w}px` }, pill(tab, { wide })));
-  if (showRail) root.append(rail());
+    if (shown.length === 1) root.append(k(h('div', { class: `pill-slot${wide ? ' wide' : ''}`, style: `left:${area.x}px;width:${area.w}px` }, pill(tab, { wide })), 'pill', 'rise'));
+    if (showRail) root.append(k(rail(), 'rail', 'left'));
 
-  if (state.overlay) root.append(h('div', { class: 'dim-layer', onclick: closeOverlay }));
-  if (state.overlay === 'terminal') root.append(terminalSheet());
-  if (state.overlay === 'menu') root.append(menuDrawer());
-  if (state.overlay === 'settings') root.append(settingsDrawer());
-  if (state.overlay === 'cert') root.append(certSheet());
-  if (state.overlay === 'tabs') root.append(tabsView());
-  if (state.overlay === 'update') root.append(updateSheet());
+    if (state.overlay) root.append(k(h('div', { class: 'dim-layer', onclick: closeOverlay }), 'dim', 'fade'));
+    const ov = { terminal: [terminalSheet, 'up'], menu: [menuDrawer, 'pop'], settings: [settingsDrawer, 'right'], cert: [certSheet, 'up'], tabs: [tabsView, 'zoom'], update: [updateSheet, 'up'] }[state.overlay];
+    if (ov) root.append(k(ov[0](), state.overlay, ov[1]));
+  });
   renderFind();
 
   // Pages sous l'interface ; l'écran entier va à l'interface quand un panneau est ouvert.
-  Tabs.layout({ panes: state.overlay === 'tabs' ? [] : panes });
+  Tabs.layout({ panes: state.overlay === 'tabs' ? [] : panes, ratio: window.devicePixelRatio });
   requestAnimationFrame(() => {
-    const rects = [...document.querySelectorAll('.hit')].map((el) => el.getBoundingClientRect()).map((r) => ({ x: r.left, y: r.top, w: r.width, h: r.height }));
-    Tabs.setHitRects({ rects, all: !!state.overlay || !panes.length });
+    const rects = [...document.querySelectorAll('.hit')].filter((el) => !el.closest('.leave')).map((el) => el.getBoundingClientRect()).map((r) => ({ x: r.left, y: r.top, w: r.width, h: r.height }));
+    Tabs.setHitRects({ rects, ratio: window.devicePixelRatio, all: !!state.overlay || !panes.length || !!(focusedTab() && focusedTab().output) });
   });
-  if (state.overlay === 'terminal') setTimeout(() => { const i = $('#cmd'); if (i && document.activeElement !== i && !state.out.length) i.focus(); }, 0);
+  if (state.overlay === 'terminal') setTimeout(() => { const i = $('#cmd'); if (i && document.activeElement !== i) i.focus(); }, 0);
 }
 
 Object.assign(app, { activeTab, open, newTab, closeTab, activate, goHome, setSplit, openFind, openSettings, applyTheme, render });
@@ -600,6 +650,8 @@ window.addEventListener('resize', () => {
   if (!now && state.split.on) state.split = { on: false, other: null, focus: 0 };
   wasOpen = now;
   render();
+  // En dépliant, la taille et la densité de l'écran arrivent parfois en deux temps.
+  setTimeout(render, 350);
 });
 window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', render);
 

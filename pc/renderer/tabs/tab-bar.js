@@ -394,7 +394,7 @@ function renderPanes() {
     if (screen.dataset.key !== key) {
       screen.dataset.key = key;
       fill(screen, p.screen ? renderScreen(p.screen) : []);
-      screen.scrollTop = p.screen && (p.screen.kind === 'ai' || p.screen.kind === 'output') ? screen.scrollHeight : 0;
+      screen.scrollTop = p.screen && p.screen.kind === 'ai' ? screen.scrollHeight : 0;
       // La réponse finie, le curseur attend la suite de la discussion.
       const reply = $('.ai-reply textarea', screen);
       if (reply && i === state.activePane && !app.classList.contains('term-hidden')) reply.focus();

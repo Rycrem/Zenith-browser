@@ -64,15 +64,11 @@ function print(lines, el = term()) {
   refreshOutput();
 }
 
-// La page des résultats suit le terminal de son onglet : elle se redessine à chaque nouvelle ligne.
+// Le volet des réponses suit le terminal de son onglet : ses lignes repartent à chaque nouvelle ligne.
 function refreshOutput() {
-  if (!state) return;
-  state.panes.forEach((p, i) => {
-    if (!p.screen || p.screen.kind !== 'output') return;
-    const screen = $('.screen', panesEl[i]);
-    fill(screen, renderScreen(p.screen));
-    screen.scrollTop = screen.scrollHeight;
-  });
+  if (!state || state.outputTab == null) return;
+  const el = terms.get(state.outputTab);
+  api.outputLines(state.outputTab, el ? [...el.children].map((c) => ({ t: c.textContent, c: c.className })) : []);
 }
 
 // La clé API ne doit apparaître ni à l'écran ni dans l'historique des commandes.

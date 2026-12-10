@@ -4,6 +4,27 @@
 // Ajouter une entrée en tête à chaque nouvelle version : notes en français, en anglais dans `en`.
 const CHANGELOG = [
   {
+    version: '0.3.1',
+    notes: [
+      'La réponse d\'une commande s\'affiche dans un volet aux bords ronds qui monte au-dessus du terminal (au-dessus de la pastille sur Android) ; la croix, Échap ou un clic à côté le ferme.',
+      'Android : les sites s\'affichent enfin (ils restaient cachés derrière l\'interface).',
+      'Android : plein écran complet, sans les barres du système (un glissement depuis le bord les montre un instant).',
+      'Android : le menu ⋮ ne prend plus toute la hauteur et ses icônes sont plus grandes.',
+      'Android : les résultats de recherche montrent le titre, l\'adresse et un extrait de chaque page ; avec Google (ou Bing, Qwant) comme moteur, sa propre page s\'ouvre, comme sur le PC.',
+      'Android : Fold déplié, les pages se placent bien à côté de la colonne d\'onglets.',
+      'Android : tout apparaît et disparaît avec une animation (panneaux, menu, réglages, pages, barre de recherche).',
+    ],
+    en: [
+      'A command\'s output shows up in a panel with rounded corners that slides up above the terminal (above the pill on Android); the cross, Esc or a click outside closes it.',
+      'Android: sites finally show up (they stayed hidden behind the interface).',
+      'Android: true full screen, without the system bars (a swipe from the edge shows them for a moment).',
+      'Android: the ⋮ menu no longer takes the whole height and its icons are bigger.',
+      'Android: search results show each page\'s title, address and a snippet; with Google (or Bing, Qwant) as the engine, its own page opens, as on the PC.',
+      'Android: on an unfolded Fold, pages sit right next to the tab column.',
+      'Android: everything appears and disappears with an animation (panels, menu, settings, pages, find bar).',
+    ],
+  },
+  {
     version: '0.3.0',
     notes: [
       'Zenith arrive sur Android (APK dans la Release) : le site en plein écran, une pastille en bas avec le cadenas du certificat, l\'adresse, > pour le terminal et ⋮ pour le menu.',

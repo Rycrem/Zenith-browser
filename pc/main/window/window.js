@@ -98,12 +98,14 @@ function createWindow(bounds, inactive = false, hidden = false) {
   });
   state.win.on('resize', () => {
     suggestions.hideSuggest();
+    require('../panels/output-panel').close();
     if (state.fullTab) ui.layout();
   });
   // Déplacée à la main (Windows) : par son seul onglet ou la barre, voir windowMoving.
   let moving = false;
   state.win.on('move', () => {
     suggestions.hideSuggest();
+    require('../panels/output-panel').close();
     ui.layout();
     if (moving) require('./ipc').windowMoving(own);
   });
