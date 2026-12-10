@@ -12,6 +12,7 @@
   --red: #F07B7B;
   --yellow: #E8B44C;
   --term-h: 38px;
+  --term-bg: #262B33; /* terminal gris */
   --ratio: 0.5;
   --mono: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', 'DejaVu Sans Mono', Consolas, monospace;
   --on-accent: #0E1116;
@@ -30,6 +31,7 @@
   --cyan: #1F7F95;
   --red: #C53F3F;
   --yellow: #9A6A00;
+  --term-bg: #DCE0E5;
 }
 
 * { box-sizing: border-box; }
@@ -266,6 +268,11 @@ form.url .copied[hidden] { display: none; }
 
 .screen { position: absolute; inset: 0; overflow: auto; padding: 32px 48px; display: none; }
 .viewport.has-screen .screen { display: block; }
+/* Page des résultats des commandes */
+.screen .output { white-space: pre-wrap; word-break: break-word; font-size: 14px; }
+.screen .output .cmd { color: var(--dim); margin-top: 10px; }
+.screen .output .cmd:first-child { margin-top: 0; }
+.screen .output .cmd::first-letter { color: var(--accent); }
 
 .screen h2 { margin: 0 0 16px; font-size: 14px; font-weight: 400; color: var(--text); }
 .screen h3 { margin: 0 0 10px; font-size: 14px; color: var(--cyan); }
@@ -342,7 +349,7 @@ th { color: var(--dim); }
 
 
 #terminal { display: flex; min-height: 0; }
-.term-col { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 16px; padding: 0 24px; border-top: 2px solid var(--accent); background: var(--bg); color: var(--text); }
+.term-col { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 16px; padding: 0 24px; border-top: 2px solid var(--accent); background: var(--term-bg); color: var(--text); }
 #app.split .term-col[data-pane="0"] { flex: var(--ratio) 1 0; }
 #app.split .term-col[data-pane="1"] { flex: calc(1 - var(--ratio)) 1 0; }
 #app.split .term-col:not(.active) { border-top-color: var(--line); }

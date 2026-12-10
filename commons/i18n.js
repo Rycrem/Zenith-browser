@@ -260,6 +260,8 @@
     'Connexion non sécurisée': 'Insecure connection',
     'Certificat non valide': 'Invalid certificate',
     'Certificat du site': 'Site certificate',
+    résultats: 'results',
+    'Échap ou un clic dans la page pour revenir · Ctrl+L vide les résultats': 'Esc or a click in the page to go back · Ctrl+L clears the results',
     'Télécharger le lien': 'Download link',
     "Enregistrer l'image (dans Téléchargements)": 'Save image (to Downloads)',
     "Ouvrir l'image dans un nouvel onglet": 'Open image in new tab',

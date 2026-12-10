@@ -61,6 +61,18 @@ function print(lines, el = term()) {
   while (el.childElementCount > 600) el.firstElementChild.remove();
   toBottom(el);
   renderPs1();
+  refreshOutput();
+}
+
+// La page des résultats suit le terminal de son onglet : elle se redessine à chaque nouvelle ligne.
+function refreshOutput() {
+  if (!state) return;
+  state.panes.forEach((p, i) => {
+    if (!p.screen || p.screen.kind !== 'output') return;
+    const screen = $('.screen', panesEl[i]);
+    fill(screen, renderScreen(p.screen));
+    screen.scrollTop = screen.scrollHeight;
+  });
 }
 
 // La clé API ne doit apparaître ni à l'écran ni dans l'historique des commandes.

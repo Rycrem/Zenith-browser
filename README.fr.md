@@ -102,7 +102,7 @@ Les questions oui/non répondent oui quand on appuie sur Entrée (`(O/n)`), sauf
 
 Après une commande, le clavier reste dans le terminal, même quand une page se charge ; Échap ou un clic dans la page lui donne la main.
 
-Chaque onglet a son propre terminal ; l'historique des commandes (↑ ↓) est commun à tous. Le terminal tient sur une ligne : la commande seule, et à sa droite une question quand elle attend une réponse. Caché (Ctrl+²), il ne se rouvre que par Ctrl+², Ctrl+K, Ctrl+D, un nouvel onglet ou une question qui attend une réponse (permission d'un site, clé de sécurité).
+Chaque onglet a son propre terminal ; l'historique des commandes (↑ ↓) est commun à tous. Le terminal, sur fond gris, tient sur une ligne : la commande seule, et à sa droite une question quand elle attend une réponse. La réponse d'une commande s'affiche sur la page des résultats, à la place de la page ou de l'accueil, avec les commandes précédentes de l'onglet ; Échap ou un clic dans la page y revient, Ctrl+L la vide. Caché (Ctrl+²), il ne se rouvre que par Ctrl+², Ctrl+K, Ctrl+D, un nouvel onglet ou une question qui attend une réponse (permission d'un site, clé de sécurité).
 
 ## Raccourcis
 

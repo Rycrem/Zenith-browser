@@ -21,6 +21,7 @@ const devtools = require('../devtools/devtools');
 const audio = require('../audio/audio');
 const panelData = require('../panels/panel-data');
 const commands = require('../terminal/commands');
+const screens = require('../terminal/screens');
 const aiCommands = require('../ai/ai-command');
 const updates = require('../updates/update-command');
 const completion = require('../terminal/completion');
@@ -71,7 +72,16 @@ function setupIpc() {
       tabList.createTab();
       ui.sendStateNow();
     }
-    return commands.exec(String(line));
+    return commands.exec(String(line)).then((res) => {
+      // Le terminal ne fait qu'une ligne : une réponse s'affiche sur la page des résultats, à la place
+      // de la page ou de l'accueil (Échap ou un clic dans la page y revient).
+      const tab = tabList.activeTab();
+      const screen = tab.screen && tab.screen.kind;
+      if (res && res.lines && res.lines.length && !res.hideTerminal && (!screen || screen === 'home' || screen === 'output')) {
+        screens.setScreen(tab, { kind: 'output', tab: tab.id });
+      }
+      return res;
+    });
   });
   onUi('ui:zoom-reset', () => navigation.zoom(0));
   // La ligne « > » sous une réponse de l'IA continue la discussion.
@@ -109,7 +119,7 @@ function setupIpc() {
       tab.screen = null;
       ui.layout();
       ui.sendState();
-    }
+    } else if (tab.screen && tab.screen.kind === 'output') screens.showHome(tab);
     if (tab.view && !tab.screen) tab.view.webContents.focus();
   });
   onUi('ui:tab', (e, id) => {

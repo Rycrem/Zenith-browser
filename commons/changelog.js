@@ -10,12 +10,16 @@ const CHANGELOG = [
       'Menu ⋮ : nouvel onglet, navigation privée, VPN, historique, téléchargements, favoris, onglets récents, zoom, partager, rechercher sur la page, traduire, raccourci sur l\'écran d\'accueil, version ordinateur et paramètres.',
       'Pensé pour les téléphones pliables : écran fermé, ou ouvert avec la colonne d\'onglets et le split proposé en dépliant.',
       'Nouvelle commande vpn (et page « settings vpn ») : choisir son appli de VPN (Hotspot Shield, Proton VPN, NordVPN…), l\'ouvrir, voir si un VPN est actif.',
+      'La réponse d\'une commande s\'affiche sur une page de résultats, avec les commandes précédentes de l\'onglet ; Échap ou un clic dans la page revient au site.',
+      'Le terminal a un fond gris.',
     ],
     en: [
       'Zenith comes to Android (APK in the Release): the site full screen, a pill at the bottom with the certificate padlock, the address, > for the terminal and ⋮ for the menu.',
       '⋮ menu: new tab, private browsing, VPN, history, downloads, bookmarks, recent tabs, zoom, share, find in page, translate, home screen shortcut, desktop site and settings.',
       'Made for foldable phones: closed screen, or open with the tab column and split offered when unfolding.',
       'New vpn command (and “settings vpn” page): pick your VPN app (Hotspot Shield, Proton VPN, NordVPN…), open it, see whether a VPN is active.',
+      'A command\'s output is shown on a results page, with the tab\'s previous commands; Esc or a click in the page goes back to the site.',
+      'The terminal has a gray background.',
     ],
   },
   {
