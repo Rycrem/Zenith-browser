@@ -463,6 +463,7 @@ function settingsPages() {
     ]],
     about: [t('À propos'), 'i', () => [
       row('Zenith', t('version {v}', { v: version })),
+      row(t('Mises à jour'), state.updateMsg, h('button', { class: 'opt', onclick: () => checkUpdate(true) }, t('vérifier'))),
       h('ul', { class: 'notes pad' }, notesFor(version, s().lang === 'en' ? 'en' : 'fr').notes.map((n) => h('li', {}, n))),
     ]],
   };
@@ -521,14 +522,22 @@ function updateSheet() {
       h('button', { class: 'chip', onclick: closeOverlay }, t('Plus tard'))));
 }
 
-// Au démarrage : une Release plus récente avec un APK ? On propose de l'installer.
-async function checkUpdate() {
+// Au démarrage (ou « vérifier » dans À propos) : une Release plus récente avec un APK ?
+// On propose de l'installer.
+async function checkUpdate(manual) {
+  if (manual) {
+    state.updateMsg = t('vérification…');
+    render();
+  }
   try {
     state.update = U.apkUpdate(JSON.parse(await fetchText(U.LATEST_RELEASE_API)), version);
+    state.updateMsg = state.update ? t('Zenith {version} disponible', { version: state.update.version }) : t('Zenith est à jour');
   } catch {
-    return; // hors ligne : on réessaiera au prochain démarrage
+    state.updateMsg = t('vérification impossible (hors ligne ?)');
+    if (!manual) return; // on réessaiera au prochain démarrage
   }
-  if (state.update && !state.overlay) openOverlay('update');
+  if (state.update && (manual || !state.overlay)) openOverlay('update');
+  else if (manual) render();
 }
 
 function tabsView() {

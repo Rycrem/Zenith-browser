@@ -4,6 +4,15 @@
 // Ajouter une entrée en tête à chaque nouvelle version : notes en français, en anglais dans `en`.
 const CHANGELOG = [
   {
+    version: '0.3.2',
+    notes: [
+      'Android : « vérifier » dans Paramètres › À propos cherche une mise à jour et propose de l\'installer.',
+    ],
+    en: [
+      'Android: “check” in Settings › About looks for an update and offers to install it.',
+    ],
+  },
+  {
     version: '0.3.1',
     notes: [
       'La réponse d\'une commande s\'affiche dans un volet aux bords ronds qui monte au-dessus du terminal (au-dessus de la pastille sur Android) ; la croix, Échap ou un clic à côté le ferme.',
