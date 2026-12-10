@@ -154,6 +154,7 @@ function createWindow(bounds, inactive = false, hidden = false) {
   // Fermée : ses onglets avec elle. La dernière fenêtre fermée quitte l'appli (window-all-closed).
   state.win.on('closed', () => {
     state.win = null;
+    if (own.cmdBar && !own.cmdBar.view.webContents.isDestroyed()) own.cmdBar.view.webContents.close();
     for (const tb of state.tabsOf(own)) {
       for (const v of [tb.view, tb.dev]) if (v && v.webContents && !v.webContents.isDestroyed()) v.webContents.close();
       if (tb.devWin && !tb.devWin.isDestroyed()) tb.devWin.close();

@@ -46,7 +46,8 @@ function newWindowState() {
     stateQueued: false, // un envoi de l'état à l'interface est prévu
     drawerX: null, // bord droit de la flèche des applis
     drawer: null, // appli de discussion ouverte au-dessus de la barre du bas : { id, win, x }
-    outputPanel: null, // volet des réponses au-dessus du terminal : { win, tab, lines, closing }
+    outputPanel: null, // volet des réponses au-dessus de la barre de commande : { win, tab, lines, closing, height, shown }
+    cmdBar: null, // barre de commande posée au-dessus de la page : { view, mode, loaded, data, focus, pill }
   };
 }
 const OWN = new Set(Object.keys(newWindowState()));
@@ -92,6 +93,7 @@ function windowOf(wc) {
     // Listes des sous-dossiers ouvertes à côté de la popup des favoris.
     if (w.panel && w.panel.subs && w.panel.subs.some((s) => !s.win.isDestroyed() && s.win.webContents === wc)) return w;
     if (w.popupWin && !w.popupWin.isDestroyed() && w.popupWin.webContents === wc) return w;
+    if (w.cmdBar && w.cmdBar.view.webContents === wc) return w;
   }
   return null;
 }

@@ -13,17 +13,6 @@ function placeUrlBar() {
   if (focused) input.focus();
 }
 
-// Flèche verte à gauche de la barre de commande quand le démarrage a trouvé une mise à jour.
-const UPDATE_ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19.5V5"/><path d="M4.5 12 12 4.5l7.5 7.5"/></svg>';
-function renderUpdate() {
-  const btn = $('.update-btn');
-  btn.hidden = state.update == null;
-  if (btn.hidden) return;
-  if (!btn.firstChild) btn.innerHTML = UPDATE_ARROW;
-  btn.title = state.update ? t('installer la version {version}', { version: state.update }) : t('installer la mise à jour');
-  btn.setAttribute('aria-label', btn.title);
-}
-
 let shownOutput = null;
 api.on('state', (s) => {
   state = s;
@@ -48,7 +37,8 @@ api.on('state', (s) => {
   renderPanes();
   renderStatus();
   renderPs1();
-  renderUpdate();
   checkAutoHide();
+  setBarMode();
+  syncBar();
   requestAnimationFrame(sendRects);
 });

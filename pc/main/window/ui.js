@@ -77,6 +77,7 @@ function layout() {
     });
     place(state.fullTab.view, { x: 0, y: 0, width, height });
     messengers.layoutDrawer();
+    require('../terminal/term-bar').layoutBar();
     return;
   }
   state.tabs.forEach((tab) => {
@@ -101,6 +102,7 @@ function layout() {
     }
   });
   messengers.layoutDrawer();
+  require('../terminal/term-bar').layoutBar();
 }
 
 // Les événements des pages arrivent par rafales (chargement, titre, son…) : un seul envoi par

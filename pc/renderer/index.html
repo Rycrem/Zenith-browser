@@ -67,33 +67,20 @@
       </div>
     </div>
     <section id="terminal">
-      <!-- Barre de commande : une pastille au milieu de la ligne du terminal. Cachée en fondu après une
-           recherche (réglages › Terminal), elle revient à l'approche de la souris ou par le chevron. -->
+      <!-- Invisible : la barre de commande est posée au-dessus de la page (panels/cmdbar.html) et la
+           ligne de commande de l'écran actif suit ce qu'on y tape. -->
       <div class="term-col" data-pane="0">
-        <div class="cmdbar">
-          <button class="update-btn" type="button" hidden></button>
-          <form class="prompt" autocomplete="off">
-            <label class="ps1"></label>
-            <div class="input-wrap"><div class="ghost" aria-hidden="true"></div><textarea class="input" rows="1" spellcheck="false" autofocus></textarea></div>
-          </form>
-          <div class="scrollback" aria-live="polite"></div>
-          <button class="go-btn" type="button">&gt;</button>
-          <button class="more-btn" type="button">⋮</button>
-        </div>
-        <button class="term-chevron" type="button"></button>
+        <form class="prompt" autocomplete="off">
+          <textarea class="input" rows="1" spellcheck="false"></textarea>
+        </form>
+        <div class="scrollback" aria-live="polite"></div>
       </div>
       <div class="term-sep"></div>
       <div class="term-col" data-pane="1">
-        <div class="cmdbar">
-          <form class="prompt" autocomplete="off">
-            <label class="ps1"></label>
-            <div class="input-wrap"><div class="ghost" aria-hidden="true"></div><textarea class="input" rows="1" spellcheck="false"></textarea></div>
-          </form>
-          <div class="scrollback" aria-live="polite"></div>
-          <button class="go-btn" type="button">&gt;</button>
-          <button class="more-btn" type="button">⋮</button>
-        </div>
-        <button class="term-chevron" type="button"></button>
+        <form class="prompt" autocomplete="off">
+          <textarea class="input" rows="1" spellcheck="false"></textarea>
+        </form>
+        <div class="scrollback" aria-live="polite"></div>
       </div>
     </section>
     <footer id="status"></footer>

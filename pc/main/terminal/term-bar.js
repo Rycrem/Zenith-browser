@@ -1,6 +1,7 @@
 'use strict';
 
-const { screen, Menu } = require('electron');
+const { screen, clipboard, WebContentsView } = require('electron');
+const path = require('path');
 const { t } = require('../../../commons/i18n');
 const state = require('../state');
 
@@ -39,29 +40,113 @@ function watch(on) {
   }, 100);
 }
 
-// Menu ⋮ de la barre : les actions des raccourcis, au-dessus du bouton.
-function moreMenu(x, y) {
-  const run = (id) => () => {
-    const fn = require('../window/menu').action(id);
-    if (fn) fn();
-  };
-  const cmd = (line) => () => require('./commands').runCommand(line);
-  const light = require('../window/theme').isLight();
-  Menu.buildFromTemplate([
-    { label: t('Nouvel onglet'), click: run('new-tab') },
-    { label: t('Navigation privée'), click: run('private') },
-    { type: 'separator' },
-    { label: t('Favoris'), click: run('favorites') },
-    { label: t('Historique'), click: run('history') },
-    { label: t('Téléchargements'), click: run('downloads') },
-    { label: t('Extensions'), click: run('extensions') },
-    { type: 'separator' },
-    { label: state.panes.length > 1 ? t('Fermer le split') : t('Deux écrans (split)'), click: run('split') },
-    { label: t('Chercher dans la page'), click: run('find') },
-    { label: light ? t('Mode nuit') : t('Mode jour'), click: cmd(light ? 'mode nuit' : 'mode jour') },
-    { label: t('Réglages'), click: run('settings') },
-  ]).popup({ window: state.win, x: Math.round(x), y: Math.round(y) });
+// ------------------------------------------------ la barre au-dessus de la page
+
+// Une vue transparente posée par-dessus la page de l'écran actif, en bas au milieu : la page garde
+// toute sa hauteur. Rangée (retour à la souris désactivé), il n'en reste que l'onglet orange à la
+// loupe qui monte de la barre du bas. L'interface lui dit quoi afficher (barData) et sous quelle
+// forme (setMode) ; ce qu'on y tape repart vers l'interface (barAction).
+const BAR_W = 680; // largeur maximale de la pastille
+const PILL_H = 40;
+const PAD_X = 12; // marges de la vue autour de la pastille, pour son ombre
+const PAD_TOP = 10;
+const GAP = 12; // entre la pastille et le bas de l'écran
+const TAB_W = 76;
+const TAB_H = 22;
+
+function bar() {
+  const w = state.current();
+  if (w.cmdBar && !w.cmdBar.view.webContents.isDestroyed()) return w.cmdBar;
+  const { lockInternal, RENDERER } = require('../panels/popup-window');
+  const view = new WebContentsView({ webPreferences: { preload: path.join(__dirname, '..', 'panels', 'panel-preload.js'), sandbox: true, contextIsolation: true } });
+  view.setBackgroundColor('#00000000');
+  view.setVisible(false);
+  const b = { view, mode: 'hidden', loaded: false, data: null, focus: false, pill: null };
+  w.cmdBar = b;
+  const wc = view.webContents;
+  lockInternal(wc);
+  wc.once('did-finish-load', () => state.inWindow(w, () => {
+    b.loaded = true;
+    if (b.data) wc.send('panel:data', b.data);
+    if (b.focus) focusBar();
+  }));
+  // Comme dans les pages : Ctrl+Tab, Ctrl+² et Échap (recherche Ctrl+F) passent avant la barre.
+  wc.on('before-input-event', (e, input) => state.inWindow(w, () => {
+    const tabList = require('../tabs/tabs');
+    const output = require('./output');
+    const dir = tabList.cycleKey(input);
+    if (dir) {
+      e.preventDefault();
+      return tabList.cycleTab(dir);
+    }
+    if (input.type === 'keyDown' && input.key === 'Escape' && state.findWin) require('../search/find-in-page').closeFind(false);
+    if (!output.isToggleKey(input)) return;
+    e.preventDefault();
+    output.toggleTerminal();
+  }));
+  wc.loadFile(path.join(RENDERER, 'panels', 'cmdbar.html'));
+  state.win.contentView.addChildView(view);
+  return b;
 }
+
+// La pastille, dans la fenêtre : en bas au milieu de l'écran actif.
+function pillRect() {
+  const r = state.rects[state.activePane];
+  if (!r || r.width <= 0) return null;
+  const width = Math.max(120, Math.min(BAR_W, r.width - 2 * PAD_X - 8));
+  return { x: Math.round(r.x + (r.width - width) / 2), y: r.y + r.height - GAP - PILL_H, width, height: PILL_H };
+}
+
+// Appelé à chaque placement des pages (ui.layout) : la barre reste au-dessus d'elles.
+function layoutBar() {
+  if (!state.win || state.win.isDestroyed()) return;
+  const b = bar();
+  const kids = state.win.contentView.children;
+  if (kids[kids.length - 1] !== b.view) state.win.contentView.addChildView(b.view);
+  const r = state.rects[state.activePane];
+  const pill = pillRect();
+  b.pill = b.mode === 'bar' ? pill : null;
+  const show = b.mode !== 'hidden' && pill && !state.fullTab && !state.dragging;
+  b.view.setVisible(!!show);
+  if (!show) return;
+  if (b.mode === 'tab') b.view.setBounds({ x: Math.round(r.x + (r.width - TAB_W) / 2), y: r.y + r.height - TAB_H, width: TAB_W, height: TAB_H });
+  else b.view.setBounds({ x: pill.x - PAD_X, y: pill.y - PAD_TOP, width: pill.width + 2 * PAD_X, height: PAD_TOP + PILL_H + GAP });
+  require('../panels/output-panel').place();
+}
+
+function setMode(mode) {
+  const b = bar();
+  b.mode = mode;
+  if (mode !== 'bar') b.focus = false;
+  layoutBar();
+}
+
+function barData(d) {
+  const b = bar();
+  b.data = d;
+  if (b.loaded) b.view.webContents.send('panel:data', d);
+}
+
+// Le clavier dans la barre (Ctrl+K, clic dans l'interface, commande finie…).
+function focusBar() {
+  const b = bar();
+  b.focus = true;
+  if (!b.loaded || b.mode !== 'bar') return;
+  b.view.webContents.focus();
+  b.view.webContents.send('panel:data', { focusInput: true });
+}
+
+function barAction(action, arg) {
+  // Clic droit : copie la sélection, sinon colle le presse-papier.
+  if (action === 'context') {
+    if (arg) return clipboard.writeText(String(arg));
+    return bar().view.webContents.send('panel:data', { insert: clipboard.readText().replace(/\r?\n/g, ' ').trim() });
+  }
+  if (action === 'focus') bar().focus = !!arg;
+  if (state.win && !state.win.isDestroyed()) state.win.webContents.send('bar:act', action, arg);
+}
+
+const isBar = (wc) => !!state.cmdBar && state.cmdBar.view.webContents === wc;
 
 // « term auto on|off », « term delay 3|5|10 », « term hover on|off ».
 function termCommand(args, say) {
@@ -73,7 +158,7 @@ function termCommand(args, say) {
     say(onOff ? t('  ✓ la barre de commande se cache après une recherche') : t('  ✓ la barre de commande reste affichée'), 'ok');
   } else if (sub === 'hover' && onOff !== null) {
     d.termHover = onOff;
-    say(onOff ? t('  ✓ la barre revient quand la souris s\'approche du bas') : t('  ✓ la barre revient avec le chevron au-dessus de la barre du bas'), 'ok');
+    say(onOff ? t('  ✓ la barre revient quand la souris s\'approche du bas') : t('  ✓ une flèche range la barre, l\'onglet à la loupe au-dessus de la barre du bas la ressort'), 'ok');
   } else if (sub === 'delay' && DELAYS.includes(Number(val))) {
     d.termHideDelay = Number(val);
     say(t('  ✓ fondu au plus tard {s} s après la recherche', { s: val }), 'ok');
@@ -84,4 +169,4 @@ function termCommand(args, say) {
   state.settings.save();
 }
 
-Object.assign(module.exports, { settings, watch, moreMenu, termCommand, DELAYS });
+Object.assign(module.exports, { settings, watch, termCommand, DELAYS, layoutBar, setMode, barData, focusBar, barAction, isBar, pillRect });

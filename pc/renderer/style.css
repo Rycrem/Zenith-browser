@@ -11,8 +11,6 @@
   --cyan: #6CC5D9;
   --red: #F07B7B;
   --yellow: #E8B44C;
-  --term-h: 54px;
-  --term-bg: #262B33; /* terminal gris */
   --ratio: 0.5;
   --mono: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', 'DejaVu Sans Mono', Consolas, monospace;
   --on-accent: #0E1116;
@@ -31,7 +29,6 @@
   --cyan: #1F7F95;
   --red: #C53F3F;
   --yellow: #9A6A00;
-  --term-bg: #DCE0E5;
 }
 
 * { box-sizing: border-box; }
@@ -64,23 +61,12 @@ button:focus-visible, .item:focus-visible { outline: 2px solid var(--accent); ou
 
 #app {
   display: grid;
-  /* barre d'onglets, écrans, barre d'adresse (split seulement), terminal d'une ligne, barre d'état */
-  grid-template-rows: 48px minmax(0, 1fr) 0 var(--term-h) 28px;
+  /* barre d'onglets, écrans, barre d'adresse (split seulement), terminal, barre d'état. La barre de
+     commande est posée au-dessus de la page (panels/cmdbar.html) : la ligne du terminal reste à 0. */
+  grid-template-rows: 48px minmax(0, 1fr) 0 0 28px;
   height: 100vh;
 }
-#app.split { grid-template-rows: 48px minmax(0, 1fr) 36px var(--term-h) 28px; }
-
-/* Caché, le terminal garde sa ligne à 0 de haut : il se replie et se déplie en douceur (classe anim),
-   et la page le suit. */
-#app.term-hidden { grid-template-rows: 48px minmax(0, 1fr) 0 0 28px; }
-#app.split.term-hidden { grid-template-rows: 48px minmax(0, 1fr) 36px 0 28px; }
-#app.term-hidden #terminal { visibility: hidden; overflow: hidden; border: 0; }
-/* Cachée après une recherche, sans retour à la souris : il reste une bande de 16 px pour le chevron. */
-#app.term-hidden.term-peek { grid-template-rows: 48px minmax(0, 1fr) 0 16px 28px; }
-#app.split.term-hidden.term-peek { grid-template-rows: 48px minmax(0, 1fr) 36px 16px 28px; }
-#app.term-hidden.term-peek #terminal { visibility: visible; }
-#app.anim { transition: grid-template-rows .2s ease-out; }
-#app.anim.term-hidden #terminal { transition: visibility 0s .2s; }
+#app.split { grid-template-rows: 48px minmax(0, 1fr) 36px 0 28px; }
 
 /* ------------------------------------------------ onglets */
 
@@ -270,7 +256,7 @@ form.url .copied[hidden] { display: none; }
 .devbar button:hover { background: var(--line); color: var(--text); }
 .viewport.page::after { content: 'chargement…'; position: absolute; inset: 0; display: grid; place-items: center; color: #59626E; }
 
-.screen { position: absolute; inset: 0; overflow: auto; padding: 32px 48px; display: none; }
+.screen { position: absolute; inset: 0; overflow: auto; padding: 32px 48px 88px; display: none; } /* en bas : la place de la barre de commande */
 .viewport.has-screen .screen { display: block; }
 /* Page des résultats des commandes */
 
@@ -347,53 +333,14 @@ th { color: var(--dim); }
 
 /* ------------------------------------------------ terminal */
 
+/* Invisible : la ligne de commande de chaque écran suit celle de la barre posée sur la page, et le
+   terminal de chaque onglet garde ses lignes pour le volet des réponses. */
+#terminal { display: flex; min-height: 0; overflow: hidden; }
+.term-col { flex: 1 1 0; min-width: 0; }
+.term-sep, .scrollback { display: none; }
 
-#terminal { display: flex; min-height: 0; }
-/* La ligne du terminal a le fond de l'interface ; la barre de commande est une pastille centrée. */
-.term-col { position: relative; flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 0 12px; background: var(--bg); color: var(--text); }
-#app.split .term-col[data-pane="0"] { flex: var(--ratio) 1 0; }
-#app.split .term-col[data-pane="1"] { flex: calc(1 - var(--ratio)) 1 0; }
-.term-col[data-pane="1"], .term-sep { display: none; }
-#app.split .term-col[data-pane="1"] { display: flex; }
-#app.split .term-sep { display: block; width: 6px; background: var(--bg-deep); border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
-.cmdbar { position: relative; width: min(680px, 100%); height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 5px 0 6px; border: 1px solid color-mix(in srgb, var(--dim) 30%, transparent); border-radius: 20px; background: var(--term-bg); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.3); transition: opacity .5s ease, transform .5s ease, border-color .2s, box-shadow .2s; }
-.term-col.active .cmdbar:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent), 0 8px 22px rgba(0, 0, 0, 0.3); }
-#app.split .term-col:not(.active) .cmdbar { opacity: .7; }
-/* Après une recherche : la pastille s'efface en fondu, puis la ligne se replie. */
-#terminal.faded .cmdbar { opacity: 0; transform: translateY(10px); pointer-events: none; }
-/* Mise à jour trouvée au démarrage : une flèche verte dans un rond vert transparent, à gauche. */
-.update-btn { flex: none; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: color-mix(in srgb, var(--green) 18%, transparent); color: var(--green); cursor: pointer; transition: background .2s, transform .2s; animation: upd-in .3s ease-out both; }
-.update-btn svg { width: 16px; height: 16px; }
-.update-btn[hidden] { display: none; }
-.update-btn:hover { background: color-mix(in srgb, var(--green) 30%, transparent); transform: translateY(-1px); }
-@keyframes upd-in { from { opacity: 0; transform: scale(.6); } }
-.go-btn { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-weight: 800; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; transition: transform .15s; }
-.go-btn:hover { transform: scale(1.08); }
-.more-btn { flex: none; width: 22px; height: 28px; color: var(--text); font: 900 18px/1 Inter, 'Segoe UI', Roboto, sans-serif; border-radius: 8px; }
-.more-btn:hover { color: var(--accent); }
-/* Chevron : ressort la barre quand elle est cachée et que la souris ne la fait pas revenir. */
-.term-chevron { display: none; position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 64px; height: 16px; border-radius: 10px 10px 0 0; background: var(--accent); color: var(--on-accent); align-items: center; justify-content: center; animation: chev-in .25s ease-out both; }
-.term-chevron::before { content: ""; width: 7px; height: 7px; margin-top: 5px; border-left: 2px solid currentColor; border-top: 2px solid currentColor; transform: rotate(45deg); }
-.term-chevron:hover { height: 18px; }
-#app.term-peek.term-hidden .term-chevron { display: flex; }
-#app.term-peek.term-hidden .cmdbar { display: none; }
-@keyframes chev-in { from { transform: translate(-50%, 100%); } }
-/* Une seule ligne : la commande ; à sa droite, seulement une question qui attend une réponse. */
-#terminal:not(.asking) .scrollback { display: none; }
-.scrollback { flex: 0 1 auto; max-width: 45%; overflow: hidden; white-space: nowrap; font-size: 13px; }
-.scrollback .term > :not(:last-child) { display: none; }
-.scrollback .term > :last-child { overflow: hidden; text-overflow: ellipsis; }
-.scrollback .cmd { color: var(--dim); }
-.scrollback .tab-sel { background: var(--accent); color: var(--bg); }
-.scrollback .cmd::first-letter { color: var(--accent); }
-
-.prompt { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; }
-.ps1 { white-space: nowrap; display: flex; align-items: center; gap: 10px; }
-.ps1 .pill { display: inline-flex; align-items: center; gap: 6px; max-width: 200px; padding: 2px 10px 2px 6px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
-.ps1 .pill-icon { flex: none; width: 14px; height: 14px; border-radius: 3px; }
-.ps1 .chev { font-weight: 700; }
-/* La commande passe à la ligne quand elle est trop longue. */
-.prompt .input, .ai-reply textarea {
+/* La réponse sous une réponse de l'IA passe à la ligne quand elle est trop longue. */
+.ai-reply textarea {
   flex: 1;
   min-width: 0;
   max-height: 40vh;
@@ -410,11 +357,6 @@ th { color: var(--dim); }
   overflow-wrap: anywhere;
   caret-color: var(--accent);
 }
-/* Prédiction en gris derrière la commande (→ pour l'accepter). */
-.input-wrap { flex: 1; min-width: 0; position: relative; display: flex; }
-.prompt .input { position: relative; max-height: 1.5em; }
-.ghost { position: absolute; inset: 0; pointer-events: none; overflow: hidden; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--dim); }
-.ghost .typed { color: transparent; }
 
 .ai-reply { display: flex; align-items: flex-start; max-width: 860px; margin: -8px 0 24px; font-size: 15px; }
 .ai-reply .acc { white-space: pre; }

@@ -56,9 +56,12 @@ contextBridge.exposeInMainWorld('brows', {
   reloadMenu: () => ipcRenderer.send('ui:reload-menu'),
   findResult: (r) => ipcRenderer.send('ui:find-result', r),
   termWatch: (on) => ipcRenderer.send('ui:term-watch', on),
-  moreMenu: (x, y) => ipcRenderer.send('ui:more-menu', x, y),
+  // Barre de commande posée au-dessus de la page : ce qu'elle affiche, sa forme, le clavier.
+  barData: (d) => ipcRenderer.send('ui:bar-data', d),
+  barMode: (mode) => ipcRenderer.send('ui:bar-mode', mode),
+  barFocus: () => ipcRenderer.send('ui:bar-focus'),
   on: (channel, fn) => {
-    if (!['state', 'term:print', 'term:focus', 'term:toggle', 'term:clear', 'ui:panel', 'ui:find', 'suggest:done', 'ui:tab-hover', 'ui:tab-arrived', 'ui:messenger', 'ui:apps-hover', 'ui:apps-drop', 'ui:middle-click', 'term:near'].includes(channel)) return;
+    if (!['state', 'term:print', 'term:focus', 'term:toggle', 'term:clear', 'ui:panel', 'ui:find', 'suggest:done', 'ui:tab-hover', 'ui:tab-arrived', 'ui:messenger', 'ui:apps-hover', 'ui:apps-drop', 'ui:middle-click', 'term:near', 'bar:act'].includes(channel)) return;
     ipcRenderer.on(channel, (e, ...args) => fn(...args));
   },
 });
