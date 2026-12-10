@@ -796,6 +796,8 @@
     "L'APK se télécharge puis Android propose de l'installer. Tes onglets et réglages sont gardés.": 'The APK downloads, then Android offers to install it. Your tabs and settings are kept.',
     'Installer': 'Install',
     'Plus tard': 'Later',
+    'replier les onglets': 'fold the tabs away',
+    'déplier les onglets': 'show the tabs',
     'téléchargement de Zenith {version}…': 'downloading Zenith {version}…',
     'mise à jour impossible : {err}': 'update failed: {err}',
     "  impossible d'ouvrir {path} : {err}": "  could not open {path}: {err}",

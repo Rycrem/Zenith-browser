@@ -4,6 +4,15 @@
 // Ajouter une entrée en tête à chaque nouvelle version : notes en français, en anglais dans `en`.
 const CHANGELOG = [
   {
+    version: '0.3.3',
+    notes: [
+      'Android, Fold déplié : ‹ en haut de la colonne d\'onglets la replie, et la languette › sur le bord gauche la rouvre.',
+    ],
+    en: [
+      'Android, unfolded Fold: ‹ at the top of the tab column folds it away, and the › tab on the left edge brings it back.',
+    ],
+  },
+  {
     version: '0.3.1',
     notes: [
       'La réponse d\'une commande s\'affiche dans un volet aux bords ronds qui monte au-dessus du terminal (au-dessus de la pastille sur Android) ; la croix, Échap ou un clic à côté le ferme.',
