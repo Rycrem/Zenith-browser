@@ -13,6 +13,7 @@ Les installateurs sont sur la page [Releases](https://github.com/Rycrem/Zenith-b
 - Windows : `Zenith-Setup-x.y.z.exe`. L'installateur demande la langue de l'appli (français ou anglais) et, sur sa page Confidentialité, si l'appli peut chercher les mises à jour toute seule. L'installateur n'est pas signé : Windows SmartScreen affiche « Windows a protégé votre ordinateur » : cliquer sur « Informations complémentaires » › « Exécuter quand même ». Le Contrôle intelligent des applications de Windows 11, lui, bloque un installateur non signé sans proposer d'exception.
 - macOS : `.dmg` (`arm64` pour les Mac Apple Silicon, `x64` pour les Mac Intel). L'appli n'est pas signée : au premier lancement, clic droit sur l'appli › Ouvrir.
 - Linux : `.AppImage` (le rendre exécutable puis le lancer) ou `.deb`.
+- Android : `Zenith-x.y.z.apk`, à ouvrir sur le téléphone (autoriser l'installation d'applis depuis le navigateur ou le gestionnaire de fichiers quand Android le demande).
 
 **Désinstaller :** sous Windows, Paramètres › Applications › Applications installées › Zenith › Désinstaller. Sous macOS, glisser Zenith des Applications vers la Corbeille. Sous Linux, supprimer le `.AppImage`, ou `sudo apt remove zenith` pour le `.deb`. Tes données restent dans le dossier indiqué dans « Données » tant que tu ne le supprimes pas.
 
@@ -28,6 +29,25 @@ npm start
 ```
 
 Tests de la logique (favoris, alias, lecture des résultats, extensions) : `npm test`. `npm run ublock` télécharge uBlock Origin dans `vendor/` pour qu'il soit préinstallé au lancement. `npm run dist` le fait aussi, puis construit l'installateur du système courant dans `dist/`.
+
+## Organisation du code
+
+- `pc/` : l'appli Windows, macOS et Linux (Electron) : `pc/main` (processus principal), `pc/renderer` (interface), `pc/build` (installateur).
+- `mobile/` : l'appli Android (Capacitor) : `mobile/src` (interface : pastille, terminal, menu ⋮, réglages), `mobile/android` (pages des onglets, certificat, VPN, raccourcis).
+- `commons/` : le code commun aux deux : commandes et aide, traductions, favoris, lecture des résultats de recherche, thèmes, VPN, journal des versions.
+
+Une nouveauté se fait sur le PC et sur le mobile en même temps ; ce qui peut être partagé va dans `commons/`. Une seule version, celle de `package.json`, pour les deux.
+
+Lancer l'appli Android depuis le code (Node 24, Android Studio ou le SDK Android) :
+
+```bash
+cd mobile
+npm install
+npm run sync          # construit www/ et met à jour le projet Android
+npx cap run android   # sur un téléphone branché ou un émulateur
+```
+
+`npm run preview` montre l'interface dans un navigateur (pages en `<iframe>`, sans les fonctions d'Android).
 
 ## Commandes
 

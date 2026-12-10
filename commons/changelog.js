@@ -4,6 +4,21 @@
 // Ajouter une entrée en tête à chaque nouvelle version : notes en français, en anglais dans `en`.
 const CHANGELOG = [
   {
+    version: '0.3.0',
+    notes: [
+      'Zenith arrive sur Android (APK dans la Release) : le site en plein écran, une pastille en bas avec le cadenas du certificat, l\'adresse, > pour le terminal et ⋮ pour le menu.',
+      'Menu ⋮ : nouvel onglet, navigation privée, VPN, historique, téléchargements, favoris, onglets récents, zoom, partager, rechercher sur la page, traduire, raccourci sur l\'écran d\'accueil, version ordinateur et paramètres.',
+      'Pensé pour les téléphones pliables : écran fermé, ou ouvert avec la colonne d\'onglets et le split proposé en dépliant.',
+      'Nouvelle commande vpn (et page « settings vpn ») : choisir son appli de VPN (Hotspot Shield, Proton VPN, NordVPN…), l\'ouvrir, voir si un VPN est actif.',
+    ],
+    en: [
+      'Zenith comes to Android (APK in the Release): the site full screen, a pill at the bottom with the certificate padlock, the address, > for the terminal and ⋮ for the menu.',
+      '⋮ menu: new tab, private browsing, VPN, history, downloads, bookmarks, recent tabs, zoom, share, find in page, translate, home screen shortcut, desktop site and settings.',
+      'Made for foldable phones: closed screen, or open with the tab column and split offered when unfolding.',
+      'New vpn command (and “settings vpn” page): pick your VPN app (Hotspot Shield, Proton VPN, NordVPN…), open it, see whether a VPN is active.',
+    ],
+  },
+  {
     version: '0.2.14',
     notes: [
       'Un cadenas dans la barre d\'adresse, entre ↻ et l\'adresse, montre le certificat du site : à qui il est délivré, par qui, ses dates, son empreinte et sa chaîne.',

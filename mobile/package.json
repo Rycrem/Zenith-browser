@@ -1,0 +1,21 @@
+{
+  "name": "zenith-mobile",
+  "private": true,
+  "version": "0.3.0",
+  "description": "Zenith pour Android : la même ligne de commande, en pastille",
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "build": "node build.js",
+    "sync": "node build.js && cap sync android",
+    "apk": "node build.js && cap sync android && cd android && ./gradlew assembleRelease",
+    "preview": "node build.js && npx http-server www -p 8090"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/core": "^9.1.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.1.1",
+    "esbuild": "^0.28.2"
+  }
+}

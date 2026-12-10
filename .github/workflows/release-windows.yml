@@ -1,4 +1,4 @@
-# Construit seulement l'installateur Windows (.exe) et le publie dans une Release GitHub.
+# Construit l'installateur Windows (.exe) et l'APK Android, et les publie dans une Release GitHub.
 # Se lance à la main depuis l'onglet Actions. Plus rapide que « Installateurs », mais les
 # appli macOS et Linux installées ne trouveront pas de mise à jour dans cette Release.
 name: Installateur Windows
@@ -74,3 +74,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.version.outputs.tag }}
         run: gh release edit "$TAG" --draft=false --latest
+
+  # L'APK Android rejoint la Release une fois celle-ci publiée.
+  android:
+    needs: release
+    uses: ./.github/workflows/android.yml
+    with:
+      release: true
+    secrets: inherit

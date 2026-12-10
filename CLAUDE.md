@@ -33,3 +33,11 @@
 - Plain hyphens and straight quotes only.
 - Natural language characters (accented letters, CJK, etc.) are fine when the content requires them.
 - Code output must be copy-paste safe.
+
+## Zenith : PC et mobile
+- `pc/` : appli Electron. `mobile/` : appli Android (Capacitor). `commons/` : code partagé (commandes, i18n, favoris, recherche, thèmes, vpn, changelog).
+- Toute modification demandée sur le mobile se fait aussi sur le PC, et inversement, sauf si la fonction n'a pas de sens sur l'un des deux (le dire dans la PR).
+- Ce qui peut être partagé va dans `commons/` (sans Electron ni Android) ; ne pas dupliquer une liste, un texte ou une règle entre `pc/` et `mobile/`.
+- Une seule version (`package.json` à la racine) pour le PC et l'APK ; une seule entrée de changelog.
+- Les textes du mobile passent par `t()` avec leur anglais dans `commons/i18n.js` (le test le vérifie aussi pour `mobile/src`).
+- L'APK se construit dans la CI (`.github/workflows/android.yml`) et rejoint la Release avec les installateurs.

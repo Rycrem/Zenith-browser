@@ -1,0 +1,595 @@
+'use strict';
+
+const C = require('../../commons/commands');
+const fav = require('../../commons/favorites');
+const V = require('../../commons/vpn');
+const { notesFor } = require('../../commons/changelog');
+const { THEMES, PRIVATE_ACCENT, accentOf } = require('../../commons/themes');
+const { t, setLang } = require('../../commons/i18n');
+const { version } = require('../../package.json');
+const store = require('./store');
+const { Tabs } = require('./native');
+const commands = require('./commands');
+
+// Zenith sur Android (maquettes « pastille flottante », Fold 8 fermé et ouvert).
+// Les pages sont des WebView natives sous cette interface ; ici : la pastille, le terminal,
+// le menu ⋮, les réglages, les onglets, et la place des pages à l'écran.
+
+const $ = (s) => document.querySelector(s);
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'html') el.innerHTML = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const k of kids.flat(Infinity)) if (k != null && k !== false) el.append(k.nodeType ? k : String(k));
+  return el;
+}
+
+const ICON = {
+  lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+  open: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>',
+  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M4 11 12 4l8 7v9H4z"/></svg>',
+};
+
+const state = {
+  tabs: [],
+  active: null,
+  nextId: 1,
+  split: { on: false, other: null, focus: 0 },
+  overlay: null, // 'terminal' | 'menu' | 'settings' | 'cert' | 'tabs'
+  settingsPage: null,
+  find: null, // { text, active, count }
+  out: [],
+  lastList: [],
+  cert: null,
+  vpnApps: null,
+  vpnOn: false,
+  zoom: 100,
+};
+
+const app = { state };
+const cmd = commands.make(app);
+
+const tabById = (id) => state.tabs.find((x) => x.id === id);
+const activeTab = () => tabById(state.active);
+const isOpen = () => window.innerWidth >= 600; // Fold ouvert (écran intérieur)
+const host = (url) => (url || '').replace(/^https?:\/\/(www\.)?/, '').split(/[/?#]/)[0];
+const s = () => store.data.settings;
+
+function accent() {
+  const tab = activeTab();
+  return tab && tab.private ? PRIVATE_ACCENT : accentOf(s().theme);
+}
+
+function applyTheme() {
+  const light = s().mode === 'jour' || (s().mode === 'systeme' && window.matchMedia('(prefers-color-scheme: light)').matches);
+  document.documentElement.dataset.mode = light ? 'jour' : 'nuit';
+  document.documentElement.style.setProperty('--a', accent());
+}
+
+// ---------- Onglets ----------
+
+async function newTab(url, opts = {}) {
+  const id = state.nextId++;
+  const tab = { id, url: url || null, title: '', icon: null, private: !!opts.private, desktop: false, zoom: 100, loading: !!url, progress: 0, canBack: false, canForward: false, sslError: null, created: !!url };
+  state.tabs.push(tab);
+  if (url) await Tabs.create({ id, url, private: tab.private });
+  if (state.split.on) state.split.focus = 0;
+  activate(id);
+  return tab;
+}
+
+// La WebView d'un onglet est créée à son premier affichage, avec son adresse.
+function ensureView(tab) {
+  if (tab.created) return Promise.resolve();
+  tab.created = true;
+  return Tabs.create({ id: tab.id, url: tab.url, private: tab.private, desktop: tab.desktop });
+}
+
+function activate(id) {
+  if (!tabById(id)) return;
+  if (state.split.on && state.split.focus === 1) state.split.other = id;
+  else state.active = id;
+  state.find = null;
+  saveSession();
+  render();
+}
+
+async function closeTab(id) {
+  const i = state.tabs.findIndex((x) => x.id === id);
+  if (i < 0) return;
+  const [tab] = state.tabs.splice(i, 1);
+  if (tab.url && !tab.private) {
+    store.data.closed.unshift({ url: tab.url, title: tab.title });
+    store.data.closed.length = Math.min(store.data.closed.length, 20);
+    store.save();
+  }
+  if (tab.created) await Tabs.close({ id });
+  if (state.split.other === id) setSplit(false);
+  if (!state.tabs.length) await newTab(null);
+  else if (state.active === id) state.active = state.tabs[Math.min(i, state.tabs.length - 1)].id;
+  saveSession();
+  render();
+}
+
+// Ouvre une adresse dans l'onglet courant (ou la moitié active du split).
+async function open(url, opts = {}) {
+  if (opts.private) return newTab(url, { private: true });
+  let tab = state.split.on && state.split.focus === 1 ? tabById(state.split.other) : activeTab();
+  if (!tab) tab = await newTab(null);
+  tab.url = url;
+  tab.sslError = null;
+  tab.loading = true;
+  if (tab.created) await Tabs.navigate({ id: tab.id, url });
+  else await ensureView(tab);
+  closeOverlay();
+  render();
+}
+
+function goHome() {
+  const tab = activeTab();
+  if (!tab) return;
+  tab.url = null;
+  tab.title = '';
+  tab.icon = null;
+  render();
+}
+
+function setSplit(on) {
+  if (!on) {
+    state.split = { on: false, other: null, focus: 0 };
+  } else if (!state.split.on) {
+    const others = state.tabs.filter((x) => x.id !== state.active);
+    let other = others[others.length - 1];
+    state.split = { on: true, other: other ? other.id : null, focus: 0 };
+    if (!other) newTab(null).then((x) => { state.split.other = x.id; state.active = state.tabs[0].id; render(); });
+  }
+  render();
+}
+
+function saveSession() {
+  store.data.session = state.tabs.filter((x) => x.url && !x.private).map((x) => x.url);
+  store.save();
+}
+
+// ---------- Évènements d'Android ----------
+
+Tabs.addListener('page', (e) => {
+  const tab = tabById(e.id);
+  if (!tab) return;
+  Object.assign(tab, { url: e.url || tab.url, title: e.title || tab.title, loading: e.loading, canBack: e.canBack, canForward: e.canForward });
+  if (!e.loading && !tab.private) store.addHistory(tab.url, tab.title);
+  if (!e.loading) saveSession();
+  render();
+});
+Tabs.addListener('progress', (e) => {
+  const tab = tabById(e.id);
+  if (!tab) return;
+  tab.progress = e.progress;
+  tab.loading = e.progress < 100;
+  const bar = document.querySelector(`[data-progress="${e.id}"]`);
+  if (bar) bar.style.width = tab.loading ? `${e.progress}%` : '0';
+});
+Tabs.addListener('icon', (e) => {
+  const tab = tabById(e.id);
+  if (tab) {
+    tab.icon = e.icon;
+    render();
+  }
+});
+Tabs.addListener('sslError', (e) => {
+  const tab = tabById(e.id);
+  if (!tab) return;
+  tab.sslError = { url: e.url, certificate: e.certificate };
+  render();
+});
+Tabs.addListener('find', (e) => {
+  if (state.find) {
+    Object.assign(state.find, { active: e.active, count: e.count });
+    renderFind();
+  }
+});
+Tabs.addListener('download', (e) => toast(e.error ? t('téléchargement impossible : {err}', { err: e.error }) : t('téléchargement : {file}', { file: e.file })));
+Tabs.addListener('openUrl', (e) => newTab(e.url));
+Tabs.addListener('back', () => {
+  if (state.overlay === 'settings' && state.settingsPage) {
+    state.settingsPage = null;
+    render();
+  } else if (state.overlay) closeOverlay();
+  else if (state.find) closeFind();
+  else {
+    const tab = activeTab();
+    if (tab && tab.url && tab.canBack) Tabs.go({ id: tab.id, action: 'back' });
+    else if (tab && tab.url) goHome();
+    else Tabs.exit();
+  }
+});
+
+// ---------- Terminal et panneaux ----------
+
+function openOverlay(name) {
+  state.overlay = name;
+  render();
+}
+
+function closeOverlay() {
+  if (!state.overlay) return;
+  state.overlay = null;
+  state.settingsPage = null;
+  render();
+}
+
+async function run(line) {
+  state.out = [{ t: `❯ ${line}`, c: 'cmd' }];
+  if (state.overlay === 'terminal') render();
+  const lines = await cmd.exec(line);
+  // La commande a pu ouvrir une page et fermer le terminal : on ne le rouvre que s'il y a une réponse.
+  if (lines.length) {
+    state.out.push(...lines);
+    if (state.overlay !== 'terminal' && !['menu', 'settings'].includes(state.overlay)) openOverlay('terminal');
+    else render();
+  } else if (state.overlay === 'terminal') closeOverlay();
+}
+
+function openTerminal(prefill = '') {
+  state.out = [];
+  openOverlay('terminal');
+  const input = $('#cmd');
+  if (input) {
+    input.value = prefill;
+    input.focus();
+    input.setSelectionRange(prefill.length, prefill.length);
+  }
+}
+
+function openFind(text) {
+  state.find = { text: text || '', active: 0, count: 0 };
+  closeOverlay();
+  render();
+  const tab = activeTab();
+  if (text && tab) Tabs.find({ id: tab.id, text });
+  const input = $('#find-input');
+  if (input) input.focus();
+}
+
+function closeFind() {
+  const tab = activeTab();
+  if (tab && tab.created) Tabs.find({ id: tab.id, text: '' });
+  state.find = null;
+  render();
+}
+
+async function openCert() {
+  const tab = activeTab();
+  if (!tab || !tab.url) return;
+  state.cert = tab.sslError ? { ...tab.sslError.certificate, secure: false, error: true } : await Tabs.certificate({ id: tab.id });
+  openOverlay('cert');
+}
+
+function openSettings(page) {
+  state.settingsPage = page || null;
+  openOverlay('settings');
+  if (page === 'vpn') refreshVpn();
+}
+
+async function refreshVpn() {
+  state.vpnApps = (await Tabs.vpnApps()).apps || [];
+  state.vpnOn = (await Tabs.vpnStatus()).on;
+  render();
+}
+
+let toastTimer;
+function toast(text) {
+  const el = $('#toast');
+  el.textContent = text;
+  el.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('on'), 3000);
+}
+
+// ---------- Rendu ----------
+
+function faviconEl(tab, size = 26) {
+  if (!tab || !tab.url) return h('span', { class: 'fav-ic home', style: `width:${size}px;height:${size}px`, html: ICON.home });
+  if (tab.icon) return h('img', { class: 'fav-ic', src: tab.icon, style: `width:${size}px;height:${size}px`, alt: '' });
+  return h('span', { class: 'fav-ic', style: `width:${size}px;height:${size}px` }, (host(tab.url)[0] || '?').toUpperCase());
+}
+
+function lockEl(tab) {
+  if (!tab || !tab.url) return null;
+  const bad = !!tab.sslError || !/^https:/i.test(tab.url);
+  return h('button', { class: `lock${bad ? ' bad' : ''}`, 'aria-label': t('certificat du site'), html: bad ? ICON.open : ICON.lock, onclick: openCert });
+}
+
+function pill(tab, opts = {}) {
+  const count = state.tabs.length;
+  let startY = 0;
+  const el = h('div', {
+    class: `pill hit${opts.mini ? ' mini' : ''}${opts.active ? ' active' : ''}${tab && tab.private ? ' private' : ''}`,
+    ontouchstart: (e) => { startY = e.touches[0].clientY; },
+    ontouchend: (e) => { if (startY - e.changedTouches[0].clientY > 40) openOverlay('tabs'); },
+  },
+  opts.mini ? h('span', { class: 'n' }, opts.n) : null,
+  faviconEl(tab, opts.mini ? 22 : 26),
+  lockEl(tab),
+  h('button', { class: 'addr', onclick: () => { if (opts.onFocus) opts.onFocus(); openTerminal(tab && tab.url ? `go ${tab.url}` : ''); } },
+    tab && tab.url ? [h('span', {}, host(tab.url)), h('span', { class: 'dim' }, tab.url.replace(/^https?:\/\/[^/]+/, '').replace(/\/$/, ''))] : h('span', { class: 'dim' }, t('commande, recherche, adresse'))),
+  opts.wide && tab && tab.url ? [
+    h('button', { class: 'nav', 'aria-label': t('recharger'), onclick: () => Tabs.go({ id: tab.id, action: 'reload' }) }, '↻'),
+    h('button', { class: 'nav', disabled: !tab.canBack, 'aria-label': t('page précédente'), onclick: () => Tabs.go({ id: tab.id, action: 'back' }) }, '‹'),
+    h('button', { class: 'nav', disabled: !tab.canForward, 'aria-label': t('page suivante'), onclick: () => Tabs.go({ id: tab.id, action: 'forward' }) }, '›'),
+  ] : null,
+  opts.mini ? null : h('button', { class: 'count', 'aria-label': t('onglets'), onclick: () => openOverlay('tabs') }, count),
+  h('button', { class: 'zbtn', 'aria-label': t('terminal'), onclick: () => { if (opts.onFocus) opts.onFocus(); openTerminal(); } }, '>'),
+  h('button', { class: 'more', 'aria-label': t('menu'), onclick: () => { if (opts.onFocus) opts.onFocus(); openOverlay('menu'); } }, '⋮'),
+  h('i', { class: 'progress', 'data-progress': tab ? tab.id : '', style: `width:${tab && tab.loading ? tab.progress || 5 : 0}%` }));
+  return el;
+}
+
+function homeScreen() {
+  const recent = fav.recent(store.data.favorites, 5);
+  return h('div', { class: 'home' },
+    h('pre', { class: 'ascii' }, ' _____           _ _   _\n|__  /___ _ __ (_) |_| |__\n  / // _ \\ \'_ \\| | __| \'_ \\\n / /|  __/ | | | | |_| | | |\n/____\\___|_| |_|_|\\__|_| |_|'),
+    h('p', { class: 'dim' }, t('Touche > pour taper une commande, une recherche ou une adresse.')),
+    h('h3', {}, t('Commandes')),
+    C.COMMANDS.filter(([n]) => ['brows', 'go', 'fav', 'add', 'hist', 'vpn', 'help'].includes(n)).map(([n, , d]) => h('button', { class: 'cmdline', onclick: () => openTerminal(`${n} `) }, h('span', { class: 'acc' }, n), h('span', { class: 'dim' }, t(d)))),
+    h('h3', {}, t('Favoris récents')),
+    recent.length ? recent.map((r, i) => h('button', { class: 'favline', onclick: () => open(r.url) }, h('span', { class: 'dim' }, `[${i + 1}]`), ` ${r.path}`)) : h('p', { class: 'dim' }, t('Aucun favori. Sur un site, ⋮ puis Favoris, ou « add dossier/nom ».')),
+    h('h3', {}, t('Nouveautés de la version {version}', { version })),
+    h('ul', { class: 'notes' }, notesFor(version, s().lang === 'en' ? 'en' : 'fr').notes.map((n) => h('li', {}, n))));
+}
+
+function errorScreen(tab) {
+  return h('div', { class: 'home error' },
+    h('div', { class: 'big-lock', html: ICON.open }),
+    h('h2', {}, t('Votre connexion n\'est pas privée')),
+    h('p', {}, t('Le certificat de {host} n\'est pas reconnu : Zenith n\'a pas ouvert la page.', { host: host(tab.sslError.url) })),
+    h('div', { class: 'row' }, h('button', { class: 'chip', onclick: openCert }, t('voir le certificat')), h('button', { class: 'chip acc-bg', onclick: goHome }, t('Retour en lieu sûr'))));
+}
+
+function rail() {
+  return h('aside', { class: 'rail hit' },
+    h('div', { class: 'brand' }, 'Zenith'),
+    state.tabs.map((x, i) => h('button', { class: `rt${x.id === state.active || (state.split.on && x.id === state.split.other) ? ' on' : ''}${x.private ? ' private' : ''}`, onclick: () => activate(x.id) },
+      h('span', { class: 'dim' }, `[${i + 1}]`), faviconEl(x, 16), h('span', { class: 'ttl' }, x.url ? x.title || host(x.url) : t('accueil')),
+      h('span', { class: 'x', onclick: (e) => { e.stopPropagation(); closeTab(x.id); } }, '×'))),
+    h('button', { class: 'rt acc', onclick: () => newTab(null) }, t('+ nouvel onglet')),
+    h('div', { class: 'grow' }),
+    h('button', { class: 'rt', onclick: () => run('fav') }, t('★ favoris')),
+    h('button', { class: 'rt', onclick: () => Tabs.openDownloads() }, t('↓ téléchargements')));
+}
+
+function menuRow(ic, label, onclick, extra, cls) {
+  return h('button', { class: `mi${cls ? ` ${cls}` : ''}`, onclick }, h('span', { class: 'ic' }, ic), h('span', { class: 'lab' }, label), extra || null);
+}
+
+function sw(on) {
+  return h('span', { class: `sw${on ? ' on' : ''}` });
+}
+
+function menuDrawer() {
+  const tab = activeTab();
+  const page = tab && tab.url;
+  const vp = V.findProvider(s().vpn);
+  return h('aside', { class: 'drawer' },
+    h('div', { class: 'dh' }, faviconEl(tab, 18), h('span', { class: 'host' }, page ? host(tab.url) : t('accueil')), h('button', { class: 'more on', onclick: closeOverlay }, '⋮')),
+    h('div', { class: 'scroll' },
+      menuRow('+', t('Nouvel onglet'), () => { closeOverlay(); newTab(null); }),
+      menuRow('◑', t('Navigation privée'), () => { closeOverlay(); newTab(null, { private: true }); }),
+      menuRow('◑', t('Ouvrir en navigation privée'), () => { if (page) open(tab.url, { private: true }); closeOverlay(); }, null, page ? '' : 'off'),
+      menuRow('⛨', t('VPN'), () => run('vpn on'), h('span', { class: 'x' }, vp ? vp.name : t('choisir dans les paramètres'))),
+      h('div', { class: 'msep' }),
+      menuRow('◷', t('Historique'), () => run('hist')),
+      menuRow('✕', t('Supprimer l\'historique'), () => run('clean'), null, 'red'),
+      menuRow('↓', t('Téléchargements'), () => Tabs.openDownloads()),
+      menuRow('★', t('Favoris'), () => run('fav')),
+      menuRow('⧉', t('Onglets récents'), () => { state.out = [{ t: t('Onglets récents'), c: 'cmd' }]; state.lastList = store.data.closed.map((c) => c.url); store.data.closed.forEach((c, i) => state.out.push({ t: `[${i + 1}] ${c.title || c.url}`, open: c.url })); if (!store.data.closed.length) state.out.push({ t: t('  aucun onglet fermé'), c: 'dim' }); openOverlay('terminal'); }),
+      h('div', { class: 'msep' }),
+      menuRow('⊕', t('Zoom'), null, h('span', { class: 'zm' },
+        h('span', { onclick: () => zoom(-10) }, '−'), h('span', { class: 'val' }, `${tab ? tab.zoom : 100} %`), h('span', { onclick: () => zoom(10) }, '+')), page ? '' : 'off'),
+      menuRow('↗', t('Partager'), () => { if (page) Tabs.share({ url: tab.url, title: tab.title }); }, null, page ? '' : 'off'),
+      menuRow('⌕', t('Rechercher sur la page'), () => { if (page) openFind(''); }, null, page ? '' : 'off'),
+      menuRow('A文', t('Traduire'), () => { if (page) open(`https://translate.google.com/translate?sl=auto&tl=${s().lang === 'en' ? 'en' : 'fr'}&u=${encodeURIComponent(tab.url)}`); }, null, page ? '' : 'off'),
+      menuRow('⤓', t('Créer un raccourci'), () => { if (page) Tabs.shortcut({ url: tab.url, title: tab.title || host(tab.url), icon: tab.icon }).then(() => toast(t('raccourci ajouté à l\'écran d\'accueil')), () => toast(t('raccourcis non pris en charge par ce téléphone'))); }, h('span', { class: 'x' }, t('écran d\'accueil')), page ? '' : 'off'),
+      menuRow('▭', t('Version ordinateur'), () => { if (!page) return; tab.desktop = !tab.desktop; Tabs.setDesktop({ id: tab.id, on: tab.desktop }); render(); }, sw(tab && tab.desktop), page ? '' : 'off'),
+      h('div', { class: 'msep' }),
+      menuRow('⚙', t('Paramètres'), () => openSettings(), h('span', { class: 'x' }, '›'))));
+}
+
+function zoom(d) {
+  const tab = activeTab();
+  if (!tab || !tab.url) return;
+  tab.zoom = Math.max(50, Math.min(300, tab.zoom + d));
+  Tabs.setZoom({ id: tab.id, percent: tab.zoom });
+  render();
+}
+
+// Réglages : chaque choix lance sa commande, comme la page « settings » du PC.
+function settingsPages() {
+  const opt = (label, line, on) => h('button', { class: `opt${on ? ' on' : ''}`, onclick: async () => { await cmd.exec(line); if (line.startsWith('vpn')) refreshVpn(); render(); } }, label);
+  const row = (label, hint, ...opts) => h('div', { class: 'srow' }, h('div', {}, h('div', {}, label), hint ? h('div', { class: 'dim small' }, hint) : null), h('div', { class: 'opts' }, opts));
+  const vp = V.findProvider(s().vpn);
+  return {
+    general: [t('Général'), '◐', () => [
+      row(t('Couleur d\'accent'), null, Object.entries(THEMES).map(([k, c]) => h('button', { class: `dot${s().theme === k ? ' on' : ''}`, style: `background:${c}`, 'aria-label': k, onclick: () => { cmd.exec(`theme ${k}`); render(); } }))),
+      row(t('Mode'), null, opt(t('nuit'), 'mode nuit', s().mode === 'nuit'), opt(t('jour'), 'mode jour', s().mode === 'jour'), opt(t('auto'), 'mode systeme', s().mode === 'systeme')),
+      row(t('Langue'), null, opt('fr', 'lang fr', s().lang !== 'en'), opt('en', 'lang en', s().lang === 'en')),
+      row(t('Moteur de recherche'), null, Object.entries(C.ENGINES).map(([k, e]) => opt(e.label, `engine ${k}`, s().engine === k))),
+    ]],
+    vpn: [t('VPN'), '⛨', () => [
+      row(t('État'), state.vpnOn ? t('VPN actif') : t('aucun VPN détecté'), h('button', { class: 'opt', onclick: () => run('vpn on') }, t('ouvrir l\'appli')), h('button', { class: 'opt', onclick: () => Tabs.openVpnSettings() }, t('réglages Android'))),
+      h('div', { class: 'dim small pad' }, t('Zenith ouvre ton appli de VPN ; la connexion se fait dans l\'appli, pour tout le téléphone.')),
+      h('div', { class: 'sub' }, t('Installées sur ce téléphone')),
+      (state.vpnApps || []).length ? state.vpnApps.map((a) => row(a.name, a.id, opt(s().vpnApp === a.id ? t('● choisi') : t('choisir'), `vpn use ${a.id}`, s().vpnApp === a.id))) : h('div', { class: 'dim small pad' }, state.vpnApps ? t('aucune appli de VPN trouvée') : '…'),
+      h('div', { class: 'sub' }, t('Autres VPN (Play Store)')),
+      V.PROVIDERS.filter((p) => !(state.vpnApps || []).some((a) => V.providerOfApp(a) === p)).map((p) => row(p.name, null, opt(vp === p && !s().vpnApp ? t('● choisi') : t('choisir'), `vpn use ${p.id}`, vp === p && !s().vpnApp))),
+    ]],
+    fold: [t('Écran pliable'), '▭', () => [
+      row(t('En dépliant'), null, opt(t('même onglet'), '', !s().foldSplit), opt(t('proposer le split'), '', s().foldSplit)),
+      row(t('Colonne d\'onglets'), t('écran ouvert'), opt(t('activée'), '', s().rail), opt(t('désactivée'), '', !s().rail)),
+    ]],
+    privacy: [t('Confidentialité'), '⛨', () => [
+      row(t('Historique'), t('{n} pages', { n: store.data.history.length }), opt(t('vider'), 'clean')),
+      row(t('Cookies et cache'), t('déconnecte des sites'), opt(t('tout effacer'), 'clean all')),
+    ]],
+    about: [t('À propos'), 'i', () => [
+      row('Zenith', t('version {v}', { v: version })),
+      h('ul', { class: 'notes pad' }, notesFor(version, s().lang === 'en' ? 'en' : 'fr').notes.map((n) => h('li', {}, n))),
+    ]],
+  };
+}
+
+function settingsDrawer() {
+  const pages = settingsPages();
+  const wide = isOpen();
+  const page = state.settingsPage || (wide ? 'general' : null);
+  // Le pli : deux réglages sans commande, changés directement.
+  const foldFix = (el) => {
+    el.querySelectorAll('.opt').forEach((b) => {
+      if (/proposer le split|propose split/.test(b.textContent)) b.onclick = () => { s().foldSplit = true; store.save(); render(); };
+      else if (/même onglet|same tab/.test(b.textContent)) b.onclick = () => { s().foldSplit = false; store.save(); render(); };
+    });
+    const rows = el.querySelectorAll('.srow');
+    if (page === 'fold' && rows[1]) rows[1].querySelectorAll('.opt').forEach((b, i) => { b.onclick = () => { s().rail = i === 0; store.save(); render(); }; });
+    return el;
+  };
+  const list = h('div', { class: 'slist' }, Object.entries(pages).map(([id, [label, ic]]) => h('button', { class: `si${page === id ? ' on' : ''}`, onclick: () => { state.settingsPage = id; if (id === 'vpn') refreshVpn(); render(); } }, h('span', { class: 'ic' }, ic), h('span', { class: 'lab' }, label), wide ? null : h('span', { class: 'chev' }, '›'))));
+  const detail = page ? foldFix(h('div', { class: 'sdetail' }, h('div', { class: 'stitle' }, pages[page][0]), pages[page][2]())) : null;
+  return h('aside', { class: `drawer settings${wide ? ' wide' : ''}` },
+    h('div', { class: 'dh' }, h('button', { class: 'back', onclick: () => { if (!wide && state.settingsPage) state.settingsPage = null; else state.overlay = 'menu'; render(); } }, '‹'), h('span', { class: 'acc' }, '⚙'), h('b', {}, t('paramètres')), h('span', { class: 'dim small ml' }, version)),
+    wide ? h('div', { class: 'cols' }, list, detail) : h('div', { class: 'scroll' }, detail || list));
+}
+
+function certSheet() {
+  const c = state.cert || {};
+  const tab = activeTab();
+  const kv = (k, v) => (v ? h('div', { class: 'kv' }, h('span', { class: 'dim' }, k), h('span', {}, v)) : null);
+  return h('section', { class: 'sheet' },
+    h('div', { class: 'grab' }),
+    h('div', { class: 'cert-head' }, h('span', { class: `lock big${c.secure ? '' : ' bad'}`, html: c.secure ? ICON.lock : ICON.open }),
+      h('div', {}, h('b', { class: c.secure ? 'ok' : 'err' }, c.secure ? t('Connexion sécurisée') : c.error ? t('Certificat non reconnu') : t('Connexion non sécurisée')), h('div', { class: 'dim small' }, host(tab && tab.url)))),
+    kv(t('Émis pour'), [c.issuedTo, c.issuedToOrg].filter(Boolean).join(' · ')),
+    kv(t('Émis par'), [c.issuedBy, c.issuedByOrg].filter(Boolean).join(' · ')),
+    kv(t('Valide du'), c.from),
+    kv(t('Valide jusqu\'au'), c.until),
+    kv(t('Empreinte SHA-256'), c.sha256),
+    !c.issuedTo && !c.secure ? h('p', { class: 'dim small' }, t('Cette page n\'utilise pas HTTPS : pas de certificat.')) : null,
+    c.sha256 ? h('div', { class: 'row' }, h('button', { class: 'chip', onclick: () => { navigator.clipboard.writeText(c.sha256); toast(t('empreinte copiée')); } }, t('copier l\'empreinte'))) : null);
+}
+
+function tabsView() {
+  return h('section', { class: 'tabsview' },
+    h('div', { class: 'tv-head' }, h('b', { class: 'acc' }, 'Zenith'), h('span', { class: 'dim' }, t(' · {n} onglets', { n: state.tabs.length })), h('button', { class: 'chip ml', onclick: closeOverlay }, t('fermer'))),
+    h('div', { class: 'cards' }, state.tabs.map((x, i) => h('div', { class: `card${x.id === state.active ? ' on' : ''}${x.private ? ' private' : ''}`, onclick: () => { activate(x.id); closeOverlay(); } },
+      h('div', { class: 'hd' }, h('span', { class: 'dim' }, `[${i + 1}]`), faviconEl(x, 14), h('span', { class: 'ttl' }, x.url ? x.title || host(x.url) : t('accueil')), h('span', { class: 'x', onclick: (e) => { e.stopPropagation(); closeTab(x.id); } }, '×')),
+      h('div', { class: 'bd' }, x.private ? h('span', { class: 'dim small' }, t('privé')) : null, h('span', { class: 'dim small' }, x.url ? host(x.url) : ''))))),
+    h('div', { class: 'tv-foot' },
+      h('button', { class: 'chip', onclick: () => { closeOverlay(); setSplit(!state.split.on); } }, state.split.on ? 'split off' : 'split'),
+      h('button', { class: 'zbtn', onclick: () => { closeOverlay(); newTab(null); } }, '+'),
+      h('button', { class: 'chip', onclick: () => { closeOverlay(); newTab(null, { private: true }); } }, t('privé'))));
+}
+
+function terminalSheet() {
+  const chips = ['brows', 'go', 'fav', 'add', 'hist', 'tab', 'split', 'vpn', 'help'];
+  const tab = activeTab();
+  return h('section', { class: 'sheet terminal' },
+    h('div', { class: 'grab', onclick: closeOverlay }),
+    state.out.length ? h('div', { class: 'out' }, state.out.map((l) => h(l.open ? 'button' : 'div', { class: `line ${l.c || ''}`, onclick: l.open ? () => open(l.open) : null }, l.t))) : null,
+    h('form', { class: 'prompt', onsubmit: (e) => { e.preventDefault(); const v = $('#cmd').value; $('#cmd').value = ''; run(v); } },
+      h('span', { class: 'pill-tag' }, faviconEl(tab, 16), tab && tab.url ? host(tab.url).split('.').slice(-2, -1)[0] || host(tab.url) : t('accueil')),
+      h('span', { class: 'acc' }, '›'),
+      h('input', { id: 'cmd', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'go' })),
+    h('div', { class: 'chips' }, chips.map((c) => h('button', { type: 'button', class: 'chip', onclick: () => { const i = $('#cmd'); i.value = `${c} `; i.focus(); } }, h('b', {}, c)))));
+}
+
+function renderFind() {
+  const el = $('#findbar');
+  el.replaceChildren();
+  if (!state.find) return;
+  const tab = activeTab();
+  el.append(h('div', { class: 'findbar hit' },
+    h('input', { id: 'find-input', value: state.find.text, placeholder: t('chercher dans la page'), oninput: (e) => { state.find.text = e.target.value; Tabs.find({ id: tab.id, text: e.target.value }); } }),
+    h('span', { class: 'dim small' }, state.find.count ? `${state.find.active}/${state.find.count}` : '0'),
+    h('button', { onclick: () => Tabs.find({ id: tab.id, dir: 'prev' }) }, '↑'),
+    h('button', { onclick: () => Tabs.find({ id: tab.id, dir: 'next' }) }, '↓'),
+    h('button', { onclick: closeFind }, '✕')));
+}
+
+function render() {
+  applyTheme();
+  const root = $('#ui');
+  const tab = activeTab();
+  const wide = isOpen();
+  const showRail = wide && s().rail;
+  const left = showRail ? 176 : 0;
+  root.replaceChildren();
+  root.className = state.overlay ? 'with-overlay' : '';
+
+  const panes = [];
+  const area = { x: left, y: 0, w: window.innerWidth - left, h: window.innerHeight };
+  const shown = state.split.on && wide ? [tab, tabById(state.split.other)] : [tab];
+  shown.forEach((x, i) => {
+    const w = area.w / shown.length;
+    const box = { x: area.x + i * w, y: 0, w, h: area.h };
+    if (x && x.url && !x.sslError) {
+      ensureView(x);
+      panes.push({ id: x.id, ...box });
+    } else {
+      root.append(h('div', { class: 'screen', style: `left:${box.x}px;top:0;width:${box.w}px;height:${box.h}px` }, x && x.sslError ? errorScreen(x) : homeScreen()));
+    }
+    if (shown.length > 1) {
+      const focus = () => { state.split.focus = i; };
+      root.append(h('div', { class: 'pill-slot mini', style: `left:${box.x}px;width:${box.w}px` }, pill(x, { mini: true, n: i + 1, active: state.split.focus === i, onFocus: focus })));
+    }
+  });
+  if (shown.length === 1) root.append(h('div', { class: `pill-slot${wide ? ' wide' : ''}`, style: `left:${area.x}px;width:${area.w}px` }, pill(tab, { wide })));
+  if (showRail) root.append(rail());
+
+  if (state.overlay) root.append(h('div', { class: 'dim-layer', onclick: closeOverlay }));
+  if (state.overlay === 'terminal') root.append(terminalSheet());
+  if (state.overlay === 'menu') root.append(menuDrawer());
+  if (state.overlay === 'settings') root.append(settingsDrawer());
+  if (state.overlay === 'cert') root.append(certSheet());
+  if (state.overlay === 'tabs') root.append(tabsView());
+  renderFind();
+
+  // Pages sous l'interface ; l'écran entier va à l'interface quand un panneau est ouvert.
+  Tabs.layout({ panes: state.overlay === 'tabs' ? [] : panes });
+  requestAnimationFrame(() => {
+    const rects = [...document.querySelectorAll('.hit')].map((el) => el.getBoundingClientRect()).map((r) => ({ x: r.left, y: r.top, w: r.width, h: r.height }));
+    Tabs.setHitRects({ rects, all: !!state.overlay || !panes.length });
+  });
+  if (state.overlay === 'terminal') setTimeout(() => { const i = $('#cmd'); if (i && document.activeElement !== i && !state.out.length) i.focus(); }, 0);
+}
+
+Object.assign(app, { activeTab, open, newTab, closeTab, activate, goHome, setSplit, openFind, openSettings, applyTheme, render });
+
+// Fold : en dépliant, le split se propose s'il y a un autre onglet.
+let wasOpen = isOpen();
+window.addEventListener('resize', () => {
+  const now = isOpen();
+  if (now && !wasOpen && s().foldSplit && state.tabs.filter((x) => x.url).length > 1 && !state.split.on) setSplit(true);
+  if (!now && state.split.on) state.split = { on: false, other: null, focus: 0 };
+  wasOpen = now;
+  render();
+});
+window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', render);
+
+async function start() {
+  store.load();
+  setLang(s().lang || (/^fr/i.test(navigator.language) ? 'fr' : 'en'));
+  const launch = (await Tabs.launchUrl()).url;
+  // Les onglets de la dernière fois : leur page se charge quand on les affiche.
+  for (const url of store.data.session) {
+    state.tabs.push({ id: state.nextId++, url, title: host(url), icon: null, private: false, desktop: false, zoom: 100, loading: false, progress: 0, canBack: false, canForward: false, sslError: null, created: false });
+  }
+  if (launch) await newTab(launch);
+  else if (!state.tabs.length) await newTab(null);
+  else state.active = state.tabs[state.tabs.length - 1].id;
+  render();
+}
+
+start();

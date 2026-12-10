@@ -19,6 +19,7 @@ Installers are on the [Releases](https://github.com/Rycrem/Zenith-browser/releas
 
 - Windows: `Zenith-Setup-x.y.z.exe`. The installer asks for the app's language (English or French) and, on its Privacy page, whether the app may check for updates on its own. The installer is not signed: Windows SmartScreen shows "Windows protected your PC": click "More info" › "Run anyway". Windows 11 Smart App Control blocks unsigned installers with no way around it.
 - macOS: `.dmg` (`arm64` for Apple Silicon Macs, `x64` for Intel Macs). The app is not signed: on first launch, right-click the app › Open.
+- Android: `Zenith-x.y.z.apk`, open it on the phone (allow installing apps from the browser or file manager when Android asks).
 - Linux: `.AppImage` (make it executable, then run it) or `.deb`.
 
 **Uninstall:** on Windows, Settings › Apps › Installed apps › Zenith › Uninstall. On macOS, drag Zenith from Applications to the Trash. On Linux, delete the `.AppImage`, or `sudo apt remove zenith` for the `.deb`. Your data stays in the folder listed under "Data" until you delete it.
@@ -35,6 +36,25 @@ npm start
 ```
 
 Logic tests (bookmarks, aliases, result parsing, extensions, translations): `npm test`. `npm run ublock` downloads uBlock Origin into `vendor/` so it is preinstalled at launch. `npm run dist` does that too, then builds the installer for the current OS into `dist/`.
+
+## Code layout
+
+- `pc/`: the Windows, macOS and Linux app (Electron): `pc/main` (main process), `pc/renderer` (interface), `pc/build` (installer).
+- `mobile/`: the Android app (Capacitor): `mobile/src` (interface: pill, terminal, ⋮ menu, settings), `mobile/android` (tab pages, certificate, VPN, shortcuts).
+- `commons/`: code shared by both: commands and help, translations, bookmarks, search result parsing, themes, VPN, changelog.
+
+A new feature is made on PC and mobile at the same time; whatever can be shared goes in `commons/`. One version, the one in `package.json`, for both.
+
+Run the Android app from source (Node 24, Android Studio or the Android SDK):
+
+```bash
+cd mobile
+npm install
+npm run sync          # builds www/ and updates the Android project
+npx cap run android   # on a connected phone or an emulator
+```
+
+`npm run preview` shows the interface in a browser (pages in `<iframe>`, without Android features).
 
 ## Commands
 
