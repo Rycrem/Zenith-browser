@@ -11,6 +11,7 @@ const CHANGELOG = [
       'Le terminal tient sur une seule ligne : la commande seule, et à sa droite une question quand elle attend une réponse.',
       'Caché, le terminal ne se rouvre plus tout seul : seulement par Ctrl+², Ctrl+K, un nouvel onglet ou une question qui attend une réponse.',
       'Popup des favoris : la ligne d\'aide du bas est retirée.',
+      'Nouvelle invite du terminal : une pastille avec le logo du site (une maison à l\'accueil) et son nom, à la place de « root@accueil ».',
     ],
     en: [
       'Security: Chromium engine updated (Electron 44.11.6), with the fix for a flaw already exploited on the web (CVE-2026-125350).',
@@ -18,6 +19,7 @@ const CHANGELOG = [
       'The terminal fits on a single line: just the command, with a question on its right when one is waiting for an answer.',
       'Once hidden, the terminal no longer reopens by itself: only with Ctrl+`, Ctrl+K, a new tab or a question waiting for an answer.',
       'Bookmarks popup: the help line at the bottom is removed.',
+      'New terminal prompt: a pill with the site logo (a house on the home screen) and its name, instead of "root@home".',
     ],
   },
   {

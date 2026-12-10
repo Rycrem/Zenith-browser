@@ -124,13 +124,15 @@ function renderPs1() {
       c.ps1.replaceChildren(h('span', { class: 'warn' }, awaiting), ' ', h('span', { class: 'acc' }, '❯'));
       return;
     }
+    // Pastille : logo du site (maison à l'accueil) et nom de l'endroit, puis la flèche.
     const host = p ? p.host || t('accueil') : '…';
+    const tab = p && state.tabs.find((tb) => tb.id === p.tabId);
+    const icon = tab && tab.favicon
+      ? h('img', { class: 'pill-icon', src: tab.favicon, alt: '', onerror: (e) => e.target.remove() })
+      : p && p.screen && p.screen.kind === 'home' ? homeIcon() : null;
     c.ps1.replaceChildren(
-      h('span', { class: 'user' }, state ? state.user : ''),
-      h('span', { class: 'dim' }, '@'),
-      h('span', { class: 'host' }, host),
-      ' ',
-      h('span', { class: 'acc' }, '❯'),
+      h('span', { class: 'pill' }, ...(icon ? [icon] : []), host),
+      h('span', { class: 'acc chev' }, '›'),
     );
   });
 }

@@ -354,10 +354,11 @@ th { color: var(--dim); }
 .scrollback .tab-sel { background: var(--accent); color: var(--bg); }
 .scrollback .cmd::first-letter { color: var(--accent); }
 
-.prompt { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 10px; font-size: 15px; }
-.ps1 { white-space: nowrap; }
-.ps1 .user { color: var(--green); }
-.ps1 .host { color: var(--cyan); }
+.prompt { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; font-size: 15px; }
+.ps1 { white-space: nowrap; display: flex; align-items: center; gap: 10px; }
+.ps1 .pill { display: inline-flex; align-items: center; gap: 6px; max-width: 260px; padding: 1px 10px 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.ps1 .pill-icon { flex: none; width: 14px; height: 14px; border-radius: 3px; }
+.ps1 .chev { font-weight: 700; }
 /* La commande passe à la ligne quand elle est trop longue. */
 .prompt .input, .ai-reply textarea {
   flex: 1;

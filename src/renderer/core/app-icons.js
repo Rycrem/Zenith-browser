@@ -44,6 +44,23 @@ function messengerIcon(id) {
   return svg;
 }
 
+// Maison de la pastille du terminal, à l'accueil.
+function homeIcon() {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('class', 'pill-icon');
+  const p = document.createElementNS(NS, 'path');
+  p.setAttribute('d', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z');
+  p.setAttribute('fill', 'none');
+  p.setAttribute('stroke', 'currentColor');
+  p.setAttribute('stroke-width', '2.2');
+  p.setAttribute('stroke-linecap', 'round');
+  p.setAttribute('stroke-linejoin', 'round');
+  svg.append(p);
+  return svg;
+}
+
 // Chevron de la flèche des applis : vers le haut, ou vers le bas quand le tiroir est ouvert.
 function chevronIcon(down) {
   const NS = 'http://www.w3.org/2000/svg';
