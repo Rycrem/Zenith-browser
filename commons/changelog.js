@@ -6,6 +6,12 @@
 // 'android' dit à laquelle l'entrée appartient (sans app : les deux, comme avant 0.3.4).
 const CHANGELOG = [
   {
+    version: '0.3.8',
+    app: 'pc',
+    notes: ['Clic droit sur une vidéo : « Image dans l\'image » la détache dans une petite fenêtre (même sur YouTube).'],
+    en: ['Right-click on a video: “Picture in picture” pops it out into a small window (YouTube too).'],
+  },
+  {
     version: '0.3.7',
     app: 'pc',
     notes: [
