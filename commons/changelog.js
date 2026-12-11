@@ -6,6 +6,18 @@
 // 'android' dit à laquelle l'entrée appartient (sans app : les deux, comme avant 0.3.4).
 const CHANGELOG = [
   {
+    version: '0.3.10',
+    app: 'android',
+    notes: [
+      'Une notification « Téléchargement terminé » s\'affiche à la fin de chaque téléchargement ; un appui ouvre la page des téléchargements de Zenith.',
+      'Barre de commande : un toucher sur une suggestion (hist, fav, help…) lance la commande tout de suite, sans Entrée ; avec du texte déjà tapé, il est ajouté à la commande.',
+    ],
+    en: [
+      'A “Download complete” notification shows up when each download finishes; tapping it opens Zenith\'s downloads page.',
+      'Command bar: tapping a suggestion (hist, fav, help…) runs the command right away, without Enter; any text already typed is added to the command.',
+    ],
+  },
+  {
     version: '0.3.9',
     app: 'android',
     notes: [
