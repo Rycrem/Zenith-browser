@@ -54,11 +54,10 @@ function sendBar() {
     tuck: onPage(),
     asking: awaiting || '',
     question: last ? last.textContent.trim() : '',
-    host: p.host || t('accueil'),
     favicon: (tab && tab.favicon) || '',
     home: !!(p.screen && p.screen.kind === 'home'),
     update: state.update == null ? '' : state.update ? t('installer la version {version}', { version: state.update }) : t('installer la mise à jour'),
-    labels: { go: t('Lancer la commande'), tuck: t('Ranger la barre de commande'), open: t('Afficher la barre de commande'), placeholder: t('commande, recherche, adresse') },
+    labels: { go: t('Lancer la commande'), tuck: t('Ranger la barre de commande'), open: t('Afficher la barre de commande'), placeholder: t('Commande') },
     ghost: c.prediction || '',
   };
   // La ligne ne repart que si l'interface l'a changée (Tab, ↑, Entrée…) ou si l'écran actif a changé.

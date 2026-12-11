@@ -22,9 +22,8 @@ body.tab #bar { display: none; }
 
 #question { display: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--accent); }
 body.asking #question { display: block; }
-/* Le logo du site (la maison à l'accueil) et son nom, en couleur d'accent. */
+/* Le logo du site (la maison à l'accueil), en couleur d'accent. */
 #ps1 { flex: none; max-width: 45%; white-space: nowrap; display: flex; align-items: center; gap: 8px; color: var(--accent); }
-#ps1 .host { overflow: hidden; text-overflow: ellipsis; }
 #ps1 .pill-icon { flex: none; width: 16px; height: 16px; border-radius: 3px; }
 #ps1 svg.pill-icon { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; }
 #ps1 .acc { font-weight: 700; }

@@ -12,11 +12,13 @@ const CHANGELOG = [
       'La barre de commande ne revient plus quand la souris s\'approche : la flèche de la barre du bas la ressort.',
       'Elle se range seule après une commande qui change de page, mais reste ouverte après une commande qui affiche un résultat ; sa flèche la range.',
       'Elle disparaît plus vite, et la flèche pour la ressortir arrive aussitôt.',
+      'La barre n\'affiche plus l\'adresse de la page : seulement le logo du site et « Commande ».',
     ],
     en: [
       'The command bar no longer comes back when the mouse gets close: the arrow on the bottom bar brings it back.',
       'It tucks itself away after a command that changes the page, but stays open after a command that shows a result; its arrow tucks it away.',
       'It disappears faster, and the arrow to bring it back shows up right away.',
+      'The bar no longer shows the page address: just the site\'s logo and “Command”.',
     ],
   },
   {

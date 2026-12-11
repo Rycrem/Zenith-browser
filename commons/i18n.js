@@ -895,6 +895,7 @@
     "téléchargement : {file}": "download: {file}",
     "certificat du site": "site certificate",
     "commande, recherche, adresse": "command, search, address",
+    "Commande": "Command",
     "onglets": "tabs",
     "terminal": "terminal",
     "menu": "menu",
