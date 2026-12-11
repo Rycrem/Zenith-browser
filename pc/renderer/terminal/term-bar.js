@@ -6,23 +6,22 @@
 // principal pose par-dessus la page (panels/cmdbar.html) : la page garde toute la hauteur.
 // L'interface en reste le cerveau : la ligne de commande (cachée) de l'écran actif suit ce qu'on
 // tape dans la barre, qui affiche l'invite, la prédiction en gris et la question en attente.
-// Sur une page, la barre s'efface en fondu quand un chargement se termine (ou au plus tard au bout
-// du délai), puis revient quand la souris s'approche du bas ; si ce retour est désactivé, une
-// flèche la range et une fine excroissance de la barre du bas, avec une flèche, la ressort. Réglages › Terminal, commande « term ».
+// Après une commande qui change de page, la barre se range quand la page a fini de charger (ou au
+// plus tard au bout du délai) ; une commande qui affiche un résultat la laisse ouverte. Sa flèche la
+// range à la main, et celle d'une fine excroissance de la barre du bas la ressort. Réglages ›
+// Terminal, commande « term ».
 let autoHidden = false; // cachée par le fondu ou la flèche (pas par Ctrl+² / « term »)
-let hoverShown = false; // revenue à l'approche de la souris : repart quand elle s'éloigne
 let pendingHide = null; // { tabId, sawLoading, timer }
 let fadeTimer = null;
-let leaveTimer = null;
 let faded = false;
 let barFocused = false;
 let barMode = null; // 'bar' | 'tab' | 'hidden'
 let barCol = null; // écran dont la barre montre la ligne
 let barValue = null; // dernière ligne connue de la barre
-let lastLoad = null; // { tabId, loading } : la page active vient-elle de finir de charger ?
 let syncQueued = false;
+const FADE_MS = 200; // durée du fondu (cmdbar.css)
 
-const barSettings = () => (state && state.termBar) || { auto: true, delay: 5, hover: true };
+const barSettings = () => (state && state.termBar) || { auto: true, delay: 5 };
 const onPage = () => !!state && !!state.panes[state.activePane].page;
 
 function focusBar() {
@@ -52,7 +51,7 @@ function sendBar() {
     private: !!(state.private || c.el.dataset.private),
     faded,
     open: state.outputTab != null,
-    tuck: !barSettings().hover && onPage(),
+    tuck: onPage(),
     asking: awaiting || '',
     question: last ? last.textContent.trim() : '',
     host: p.host || t('accueil'),
@@ -73,7 +72,7 @@ function sendBar() {
 
 function setBarMode() {
   const hidden = app.classList.contains('term-hidden');
-  const m = autoHidden ? (barSettings().hover ? 'hidden' : 'tab') : hidden ? 'hidden' : 'bar';
+  const m = autoHidden ? 'tab' : hidden ? 'hidden' : 'bar';
   if (m === barMode) return;
   barMode = m;
   sendBar();
@@ -85,11 +84,11 @@ function cancelAutoHide() {
   pendingHide = null;
 }
 
-// Après une commande ou au début d'un chargement : fondu à la fin du chargement, ou après le délai.
-function armAutoHide(sawLoading = false) {
+// Après une commande : si elle charge une page, la barre se range à la fin du chargement, ou après le délai.
+function armAutoHide() {
   cancelAutoHide();
   if (!state || !barSettings().auto || app.classList.contains('term-hidden')) return;
-  const p = { tabId: state.panes[state.activePane].tabId, sawLoading };
+  const p = { tabId: state.panes[state.activePane].tabId, sawLoading: false };
   p.timer = setTimeout(() => {
     if (pendingHide !== p) return;
     pendingHide = null;
@@ -104,16 +103,12 @@ function checkAutoHide() {
   const pane = state.panes[state.activePane];
   // Un écran du terminal (accueil, réglages…) a besoin de la barre.
   if (autoHidden && !pane.page) showBar(false);
-  const tab = state.tabs.find((tb) => tb.id === pane.tabId);
-  const loading = !!(tab && pane.page && tab.loading);
-  const was = !!lastLoad && lastLoad.tabId === pane.tabId && lastLoad.loading;
-  lastLoad = { tabId: pane.tabId, loading };
   const p = pendingHide;
-  if (p && (p.tabId !== pane.tabId || awaiting)) cancelAutoHide();
-  else if (p && loading) p.sawLoading = true;
-  // Tout chargement de la page active (lien, résultat de « brows »…) cache la barre à sa fin.
-  if (loading && !was && !pendingHide) armAutoHide(true);
-  else if (!loading && (was || (p && p.sawLoading))) {
+  if (!p) return;
+  const tab = state.tabs.find((tb) => tb.id === p.tabId);
+  if (!tab || pane.tabId !== p.tabId || awaiting) return cancelAutoHide();
+  if (tab.loading) p.sawLoading = true;
+  else if (p.sawLoading) {
     cancelAutoHide();
     autoHide();
   }
@@ -124,7 +119,7 @@ function canHide() {
   return onPage() && !cols.some((c) => c.input.value);
 }
 
-// force : la flèche du mode manuel range la barre, même sans chargement.
+// force : la flèche range la barre, même sans chargement.
 function autoHide(force = false) {
   if (autoHidden || (!force && !canHide())) return;
   faded = true;
@@ -136,54 +131,29 @@ function autoHide(force = false) {
       return syncBar();
     }
     autoHidden = true;
-    hoverShown = false;
     setBarMode();
-    api.termWatch(barSettings().hover);
     if (barFocused) api.focusPage();
-  }, 500);
+  }, FADE_MS);
 }
 
-// La barre revient (souris, excroissance de la barre du bas, Ctrl+K…) ; focus : le curseur dans la barre.
+// La barre revient (flèche de la barre du bas, Ctrl+K…) ; focus : le curseur dans la barre.
 function showBar(focus) {
   cancelAutoHide();
   clearTimeout(fadeTimer);
-  clearTimeout(leaveTimer);
   autoHidden = false;
   faded = false;
   setBarMode();
   syncBar();
-  if (!hoverShown) api.termWatch(false);
-  if (focus) {
-    hoverShown = false;
-    api.termWatch(false);
-    focusBar();
-  }
+  if (focus) focusBar();
 }
 
 // Ctrl+² et « term » passent par setTerminalHidden.
 function resetAutoHide() {
   cancelAutoHide();
   clearTimeout(fadeTimer);
-  clearTimeout(leaveTimer);
   autoHidden = false;
-  hoverShown = false;
   faded = false;
-  api.termWatch(false);
 }
-
-api.on('term:near', (near) => {
-  clearTimeout(leaveTimer);
-  if (near && autoHidden) {
-    hoverShown = true;
-    showBar(false);
-    api.termWatch(true); // pour savoir quand la souris repart
-  } else if (!near && hoverShown) {
-    leaveTimer = setTimeout(() => {
-      if (!hoverShown || barFocused || cols.some((c) => c.input.value)) return;
-      autoHide();
-    }, 700);
-  }
-});
 
 // Ce que fait la barre : la ligne tapée, les touches du terminal, ses boutons.
 api.on('bar:act', (action, arg) => {
@@ -198,10 +168,6 @@ api.on('bar:act', (action, arg) => {
     c.input.dispatchEvent(new KeyboardEvent('keydown', { key: arg.key, ctrlKey: !!arg.ctrlKey, shiftKey: !!arg.shiftKey, altKey: !!arg.altKey, metaKey: !!arg.metaKey, cancelable: true }));
   } else if (action === 'focus') {
     barFocused = !!arg;
-    if (barFocused && hoverShown) {
-      hoverShown = false;
-      api.termWatch(false);
-    }
   } else if (action === 'go') {
     if (c.input.value.trim()) c.form.requestSubmit();
     else focusBar();

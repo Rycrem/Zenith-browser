@@ -99,7 +99,7 @@ npx cap run android   # on a connected phone or an emulator
 | `perm`, `perm reset [site]` | permissions given to sites |
 | `update`, `update install`, `update -v [version]`, `update electron`, `update auto [on\|off]` | updates (see below) |
 | `whatsapp`, `messages`, `gmail`, `chat`, `discord` `[pin\|unpin\|reload\|zoom\|close]` | open or close the app above the bottom bar; `pin`/`unpin` pins it to the bar or removes it, `zoom +`, `zoom -`, `zoom 125` or `zoom reset` changes its zoom, `close` frees its memory (see [WhatsApp, Messages, Discord](#whatsapp-messages-gmail-chat-discord)) |
-| `term auto on\|off`, `term delay 3\|5\|10`, `term hover on\|off` | command bar hidden after a search: it fades out once a page has loaded (or after the delay) and floats over the page and comes back when the mouse nears the bottom; without that, an arrow tucks it away and the arrow on a thin bump of the bottom bar brings it back (Settings › Terminal) |
+| `term auto on\|off`, `term delay 3\|5\|10` | the command bar floats over the page; after a command that changes the page it tucks itself away once the page has loaded (or after the delay), while a command that shows a result keeps it open. Its arrow tucks it away by hand, and the arrow on a thin bump of the bottom bar brings it back (Settings › Terminal) |
 | `devtools [detach\|close]`, `term`, `fullscreen [on\|off]`, `quit` (or `exit`, `q`), `help`, `clear` | misc (DevTools: next to the page, in a window, or closed; also buttons in the status bar; `quit` closes the browser) |
 
 Anything that is not a command, an alias or an address runs a search; an address (`example.com`, `localhost:3000`) opens directly. A command followed by words it does not expect ("home depot", "close friends") is a search too.
