@@ -6,6 +6,12 @@
 // 'android' dit à laquelle l'entrée appartient (sans app : les deux, comme avant 0.3.4).
 const CHANGELOG = [
   {
+    version: '0.3.8',
+    app: 'android',
+    notes: ['Les vidéos passent en plein écran (YouTube et les autres sites), en paysage ; le retour ou le bouton de la vidéo en sort.'],
+    en: ['Videos go full screen (YouTube and other sites), in landscape; back or the video\'s own button exits.'],
+  },
+  {
     version: '0.3.6',
     app: 'pc',
     notes: [
