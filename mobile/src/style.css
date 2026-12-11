@@ -129,6 +129,8 @@ button.line { color: var(--t); padding: 5px 0; border-bottom: 1px solid var(--li
 .line.warn { color: var(--a); }
 .prompt { display: flex; align-items: center; gap: 8px; padding: 9px 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
 .prompt input { flex: 1; caret-color: var(--a); }
+.prompt .clear { flex: none; width: 28px; height: 28px; margin: -4px -6px -4px 0; border-radius: 14px; background: var(--chip); color: var(--d); font-size: 13px; display: flex; align-items: center; justify-content: center; }
+.prompt input:placeholder-shown + .clear { display: none; }
 .pill-tag { display: inline-flex; align-items: center; gap: 6px; background: #2A2113; color: var(--a); border-radius: 18px; padding: 4px 10px 4px 5px; font-size: 12px; white-space: nowrap; max-width: 40%; overflow: hidden; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .chip { border: 1px solid #2B3340; background: var(--chip); border-radius: 14px; padding: 5px 11px; font-size: 12px; white-space: nowrap; }
@@ -260,3 +262,17 @@ button.line { color: var(--t); padding: 5px 0; border-bottom: 1px solid var(--li
 @keyframes z-pop-out { to { opacity: 0; transform: translateY(12px) scale(0.94); } }
 .swap { animation: z-swap 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @keyframes z-swap { from { opacity: 0; transform: translateX(24px); } }
+
+/* Page des téléchargements */
+.sheet.dls { max-height: 72%; }
+.dl { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
+.dl-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 11px 0; position: relative; }
+.dl-ic { flex: none; width: 34px; height: 34px; border-radius: 17px; background: var(--chip); color: var(--a); display: flex; align-items: center; justify-content: center; font-size: 15px; }
+.dl.done .dl-ic { color: var(--g); }
+.dl.failed .dl-ic { color: var(--red); }
+.dl .rb { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.dl .rtitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dl-bar { position: absolute; left: 46px; bottom: 4px; height: 2px; background: var(--a); border-radius: 1px; }
+.dl .x { flex: none; width: 30px; height: 30px; border-radius: 15px; background: var(--chip); color: var(--d); display: flex; align-items: center; justify-content: center; }
+.out-head .chip { padding: 4px 10px; }
+.out-head .close { flex: none; }

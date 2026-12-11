@@ -259,7 +259,25 @@ if (window.visualViewport) {
   window.visualViewport.addEventListener('scroll', placeKeyboard);
 }
 Tabs.addListener('update', (e) => { if (e.error) toast(t('mise à jour impossible : {err}', { err: e.error })); });
-Tabs.addListener('download', (e) => toast(e.error ? t('téléchargement impossible : {err}', { err: e.error }) : t('téléchargement : {file}', { file: e.file })));
+// Téléchargements : gardés dans une liste pour la page des téléchargements (les 100 derniers).
+Tabs.addListener('download', (e) => {
+  const list = store.data.downloads;
+  const running = list.find((x) => !x.dm && x.state === 'running' && x.file === e.file);
+  if (e.error) {
+    if (running) running.state = 'failed';
+    toast(t('téléchargement impossible : {err}', { err: e.error }));
+  } else if (e.done) {
+    if (running) Object.assign(running, { state: 'done', uri: e.uri, mime: e.mime });
+    else list.unshift({ file: e.file, at: Date.now(), state: 'done', uri: e.uri, mime: e.mime });
+    toast(t('téléchargé : {file}', { file: e.file }));
+  } else {
+    list.unshift({ file: e.file, url: e.url, at: Date.now(), state: 'running', dm: e.dm });
+    toast(t('téléchargement : {file}', { file: e.file }));
+  }
+  list.length = Math.min(list.length, 100);
+  store.save();
+  if (state.overlay === 'downloads') render();
+});
 Tabs.addListener('openUrl', (e) => newTab(e.url));
 Tabs.addListener('back', () => {
   if (state.overlay === 'settings' && state.settingsPage) {
@@ -282,6 +300,39 @@ async function openOverlay(name) {
   if (name === 'tabs') await snap(focusedTab());
   state.overlay = name;
   render();
+  if (name === 'downloads') refreshDownloads();
+}
+
+// Avancement des téléchargements en cours, chaque seconde tant que la page est ouverte.
+async function refreshDownloads() {
+  const running = store.data.downloads.filter((x) => x.dm && x.state === 'running');
+  if (running.length) {
+    const st = await Tabs.downloadStatus({ ids: running.map((x) => x.dm) }).catch(() => ({}));
+    for (const x of running) if (st[x.dm]) Object.assign(x, { state: st[x.dm].state, bytes: st[x.dm].bytes, total: st[x.dm].total, mime: st[x.dm].mime });
+    store.save();
+    if (state.overlay === 'downloads') render();
+  }
+  if (state.overlay === 'downloads' && store.data.downloads.some((x) => x.state === 'running')) setTimeout(refreshDownloads, 1000);
+}
+
+const size = (n) => (n > 1e9 ? `${(n / 1e9).toFixed(1)} Go` : n > 1e6 ? `${(n / 1e6).toFixed(1)} Mo` : n > 0 ? `${Math.ceil(n / 1e3)} Ko` : '');
+
+function downloadsSheet() {
+  const list = store.data.downloads;
+  const label = (x) => (x.state === 'done' ? t('terminé') : x.state === 'failed' ? t('échec') : x.total > 0 ? `${Math.round((100 * x.bytes) / x.total)} % · ${size(x.bytes)} / ${size(x.total)}` : t('en cours…'));
+  return h('section', { class: 'sheet dls' },
+    h('div', { class: 'grab', onclick: closeOverlay }),
+    h('div', { class: 'out-head' }, h('span', { class: 'acc' }, '↓'), h('b', {}, t('Téléchargements')),
+      h('button', { class: 'chip ml', onclick: () => Tabs.openDownloads() }, t('dossier')),
+      list.length ? h('button', { class: 'chip', onclick: () => { store.data.downloads = list.filter((x) => x.state === 'running'); store.save(); render(); } }, t('vider la liste')) : null,
+      h('button', { class: 'close', 'aria-label': t('fermer'), onclick: closeOverlay }, '✕')),
+    h('div', { class: 'out-body' }, list.length ? list.map((x) => h('div', { class: `dl ${x.state}` },
+      h('button', { class: 'dl-main', onclick: () => { if (x.state === 'done') Tabs.openFile(x.dm ? { dm: x.dm, mime: x.mime } : { uri: x.uri, mime: x.mime }).catch((e) => toast(e.message)); } },
+        h('span', { class: 'dl-ic' }, x.state === 'done' ? '✓' : x.state === 'failed' ? '!' : '↓'),
+        h('span', { class: 'rb' }, h('span', { class: 'rtitle' }, x.file), h('span', { class: 'dim small' }, [label(x), x.url && /^https?:/.test(x.url) ? host(x.url) : null].filter(Boolean).join(' · ')),
+          x.state === 'running' && x.total > 0 ? h('i', { class: 'dl-bar', style: `width:${Math.round((100 * x.bytes) / x.total)}%` }) : null)),
+      h('button', { class: 'x', 'aria-label': t('retirer de la liste'), onclick: () => { store.data.downloads = list.filter((y) => y !== x); store.save(); render(); } }, '✕')))
+      : h('p', { class: 'dim pad' }, t('Aucun téléchargement pour l\'instant.'))));
 }
 
 function closeOverlay() {
@@ -512,7 +563,7 @@ function rail() {
     h('button', { class: 'rt acc', onclick: () => newTab(null) }, t('+ nouvel onglet')),
     h('div', { class: 'grow' }),
     h('button', { class: 'rt', onclick: () => run('fav') }, t('★ favoris')),
-    h('button', { class: 'rt', onclick: () => Tabs.openDownloads() }, t('↓ téléchargements')),
+    h('button', { class: 'rt', onclick: () => openOverlay('downloads') }, t('↓ téléchargements')),
     h('button', { class: 'fold-rail', 'aria-label': t('replier les onglets'), onclick: () => setRail(false) }, '‹'));
   return el;
 }
@@ -572,7 +623,7 @@ function menuDrawer() {
       h('div', { class: 'msep' }),
       menuRow('◷', t('Historique'), () => run('hist')),
       menuRow('✕', t('Supprimer l\'historique'), () => run('clean'), null, 'red'),
-      menuRow('↓', t('Téléchargements'), () => Tabs.openDownloads()),
+      menuRow('↓', t('Téléchargements'), () => openOverlay('downloads')),
       menuRow('★', t('Favoris'), () => run('fav')),
       menuRow('⧉', t('Onglets récents'), () => {
         state.lastList = store.data.closed.map((c) => c.url);
@@ -781,7 +832,9 @@ function terminalSheet() {
     h('form', { class: 'prompt', onsubmit: (e) => { e.preventDefault(); const v = $('#cmd').value; $('#cmd').value = ''; state.cmdText = ''; run(v); } },
       h('span', { class: 'pill-tag' }, faviconEl(tab, 16), tab && tab.url ? host(tab.url).split('.').slice(-2, -1)[0] || host(tab.url) : t('accueil')),
       h('span', { class: 'acc' }, '›'),
-      h('input', { id: 'cmd', value: state.cmdText || '', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'go', oninput: (e) => { state.cmdText = e.target.value; } })),
+      h('input', { id: 'cmd', value: state.cmdText || '', placeholder: t('commande, recherche, adresse'), autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'go', oninput: (e) => { state.cmdText = e.target.value; } }),
+      // ✕ vide la barre (visible dès qu'il y a du texte) ; le clavier reste ouvert.
+      h('button', { type: 'button', class: 'clear', 'aria-label': t('vider'), onmousedown: (e) => e.preventDefault(), onclick: () => { const i = $('#cmd'); i.value = ''; state.cmdText = ''; i.focus(); } }, '✕')),
     h('div', { class: 'chips' }, chips.map((c) => h('button', { type: 'button', class: 'chip', onmousedown: (e) => e.preventDefault(), onclick: () => { const i = $('#cmd'); i.value = `${c} `; state.cmdText = i.value; i.focus(); } }, h('b', {}, c)))));
 }
 
@@ -866,7 +919,7 @@ function render() {
     else if (wide) root.append(k(railTab(), 'railtab', 'left'));
 
     if (state.overlay) root.append(k(h('div', { class: 'dim-layer', onclick: closeOverlay }), 'dim', 'fade'));
-    const ov = { terminal: [terminalSheet, 'up'], menu: [menuDrawer, 'pop'], settings: [settingsDrawer, 'pop'], cert: [certSheet, 'up'], tabs: [tabsView, 'zoom'], update: [updateSheet, 'up'] }[state.overlay];
+    const ov = { terminal: [terminalSheet, 'up'], menu: [menuDrawer, 'pop'], settings: [settingsDrawer, 'pop'], cert: [certSheet, 'up'], tabs: [tabsView, 'zoom'], update: [updateSheet, 'up'], downloads: [downloadsSheet, 'up'] }[state.overlay];
     if (ov) root.append(k(ov[0](), state.overlay, ov[1]));
   });
   renderFind();
