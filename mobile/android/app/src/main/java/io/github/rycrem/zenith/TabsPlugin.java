@@ -8,6 +8,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
@@ -87,6 +88,19 @@ public class TabsPlugin extends Plugin {
     private boolean hitAll = true;
     private boolean routing = false;
     private int keyboard = 0;
+    // Vidéo en plein écran (YouTube…) : la vue que la page donne, posée sur toute la fenêtre.
+    private View fullView;
+    private WebChromeClient.CustomViewCallback fullCallback;
+    private int fullOrientation;
+
+    private void exitFullscreen() {
+        if (fullView == null) return;
+        ((ViewGroup) getActivity().getWindow().getDecorView()).removeView(fullView);
+        fullView = null;
+        getActivity().setRequestedOrientation(fullOrientation);
+        if (fullCallback != null) fullCallback.onCustomViewHidden();
+        fullCallback = null;
+    }
 
     @SuppressLint("ClickableViewAccessibility")
     @Override
@@ -135,7 +149,8 @@ public class TabsPlugin extends Plugin {
         getActivity().getOnBackPressedDispatcher().addCallback(getActivity(), new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                notifyListeners("back", new JSObject());
+                if (fullView != null) exitFullscreen();
+                else notifyListeners("back", new JSObject());
             }
         });
     }
@@ -256,6 +271,26 @@ public class TabsPlugin extends Plugin {
         });
 
         w.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onShowCustomView(View view, WebChromeClient.CustomViewCallback callback) {
+                if (fullView != null) {
+                    callback.onCustomViewHidden();
+                    return;
+                }
+                fullView = view;
+                fullCallback = callback;
+                fullOrientation = getActivity().getRequestedOrientation();
+                view.setBackgroundColor(Color.BLACK);
+                ((ViewGroup) getActivity().getWindow().getDecorView()).addView(view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                // En paysage, comme dans Chrome ; le capteur choisit le bon sens.
+                getActivity().setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+            }
+
+            @Override
+            public void onHideCustomView() {
+                exitFullscreen();
+            }
+
             @Override
             public void onReceivedTitle(WebView view, String title) {
                 emitPage(id, view, view.getProgress() < 100);
