@@ -5,6 +5,8 @@ import android.app.role.RoleManager;
 import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -23,7 +25,14 @@ import android.net.VpnService;
 import android.net.http.SslCertificate;
 import android.net.http.SslError;
 import android.os.Environment;
+import android.provider.MediaStore;
 import android.provider.Settings;
+import android.webkit.JavascriptInterface;
+import androidx.core.content.FileProvider;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+import java.util.UUID;
 import android.util.Base64;
 import android.view.MotionEvent;
 import android.view.View;
@@ -325,8 +334,23 @@ public class TabsPlugin extends Plugin {
             notifyListeners("find", o);
         });
 
+        w.addJavascriptInterface(new BlobBridge(id), "ZenithDl");
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            WebViewCompat.addDocumentStartJavaScript(w, NAME_SPY, java.util.Collections.singleton("*"));
+        }
         w.setDownloadListener((url, agent, disposition, mime, length) -> {
             String name = URLUtil.guessFileName(url, disposition, mime);
+            // blob: (MEGA…) et data: : DownloadManager ne sait pas, Zenith écrit le fichier lui-même.
+            if (url.startsWith("blob:")) {
+                String token = UUID.randomUUID().toString();
+                blobMime.put(token, mime == null ? "application/octet-stream" : mime);
+                w.evaluateJavascript(blobScript(url, token, name), null);
+                return;
+            }
+            if (url.startsWith("data:")) {
+                saveData(id, url, name);
+                return;
+            }
             try {
                 DownloadManager.Request r = new DownloadManager.Request(Uri.parse(url));
                 r.setMimeType(mime);
@@ -336,11 +360,11 @@ public class TabsPlugin extends Plugin {
                 r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
                 r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name);
                 DownloadManager dm = (DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
-                dm.enqueue(r);
                 JSObject o = new JSObject();
                 o.put("id", id);
                 o.put("url", url);
                 o.put("file", name);
+                o.put("dm", dm.enqueue(r));
                 notifyListeners("download", o);
             } catch (Exception e) {
                 JSObject o = new JSObject();
@@ -351,6 +375,196 @@ public class TabsPlugin extends Plugin {
             }
         });
         return w;
+    }
+
+    // Nom donné par la page à un lien de téléchargement (<a download="…">), même cliqué par script.
+    private static final String NAME_SPY = "if(!window.__zdl){window.__zdl={};const c=HTMLAnchorElement.prototype.click;"
+        + "HTMLAnchorElement.prototype.click=function(){if(this.download&&this.href)window.__zdl[this.href]=this.download;return c.apply(this,arguments)};"
+        + "document.addEventListener('click',e=>{const a=e.target&&e.target.closest&&e.target.closest('a[download]');if(a)window.__zdl[a.href]=a.download},true)}";
+
+    // Lit le blob dans la page (seule à y avoir accès) et l'envoie par morceaux de 512 Ko.
+    private static String blobScript(String url, String token, String fallback) {
+        String u = JSONObject.quote(url);
+        String t = JSONObject.quote(token);
+        return "(async()=>{try{const b=await(await fetch(" + u + ")).blob();"
+            + "ZenithDl.begin(" + t + ",(window.__zdl&&window.__zdl[" + u + "])||" + JSONObject.quote(fallback) + ",b.type||'');"
+            + "const S=524288;for(let i=0;i<b.size;i+=S){const a=new Uint8Array(await b.slice(i,i+S).arrayBuffer());let s='';"
+            + "for(let j=0;j<a.length;j+=8192)s+=String.fromCharCode.apply(null,a.subarray(j,j+8192));ZenithDl.chunk(" + t + ",btoa(s));}"
+            + "ZenithDl.end(" + t + ");}catch(e){ZenithDl.fail(" + t + ",String(e))}})()";
+    }
+
+    private final Map<String, String> blobMime = new HashMap<>();
+    private final Map<String, OutputStream> sinks = new HashMap<>();
+    private final Map<String, Uri> sinkUris = new HashMap<>();
+    private final Map<String, String> sinkNames = new HashMap<>();
+
+    // Fichier dans Téléchargements : MediaStore (Android 10+), sinon le dossier public.
+    private Uri openSink(String token, String name, String mime) throws Exception {
+        ContentResolver cr = getContext().getContentResolver();
+        Uri uri;
+        OutputStream out;
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            ContentValues v = new ContentValues();
+            v.put(MediaStore.Downloads.DISPLAY_NAME, name);
+            v.put(MediaStore.Downloads.MIME_TYPE, mime);
+            v.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+            v.put(MediaStore.Downloads.IS_PENDING, 1);
+            uri = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+            out = cr.openOutputStream(uri);
+        } else {
+            File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+            File f = new File(dir, name);
+            for (int i = 1; f.exists(); i++) f = new File(dir, i + "-" + name);
+            out = new FileOutputStream(f);
+            uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f);
+        }
+        sinks.put(token, out);
+        sinkUris.put(token, uri);
+        sinkNames.put(token, name);
+        return uri;
+    }
+
+    private void closeSink(String token, int tabId, String mime, String error) {
+        OutputStream out = sinks.remove(token);
+        Uri uri = sinkUris.remove(token);
+        String name = sinkNames.remove(token);
+        JSObject o = new JSObject();
+        o.put("id", tabId);
+        o.put("file", name);
+        try {
+            if (out != null) out.close();
+            if (uri != null && android.os.Build.VERSION.SDK_INT >= 29) {
+                ContentResolver cr = getContext().getContentResolver();
+                if (error != null) cr.delete(uri, null, null);
+                else {
+                    ContentValues v = new ContentValues();
+                    v.put(MediaStore.Downloads.IS_PENDING, 0);
+                    cr.update(uri, v, null, null);
+                }
+            }
+        } catch (Exception e) {
+            if (error == null) error = e.toString();
+        }
+        if (error != null) o.put("error", error);
+        else {
+            o.put("uri", String.valueOf(uri));
+            o.put("mime", mime);
+            o.put("done", true);
+        }
+        notifyListeners("download", o);
+    }
+
+    private void saveData(int tabId, String url, String name) {
+        String token = UUID.randomUUID().toString();
+        int comma = url.indexOf(',');
+        String head = comma > 5 ? url.substring(5, comma) : "";
+        String mime = head.split(";")[0].isEmpty() ? "application/octet-stream" : head.split(";")[0];
+        try {
+            byte[] bytes = head.endsWith(";base64") ? Base64.decode(url.substring(comma + 1), Base64.DEFAULT) : Uri.decode(url.substring(comma + 1)).getBytes(StandardCharsets.UTF_8);
+            openSink(token, name, mime);
+            sinks.get(token).write(bytes);
+            closeSink(token, tabId, mime, null);
+        } catch (Exception e) {
+            closeSink(token, tabId, mime, e.toString());
+        }
+    }
+
+    // Appelé par blobScript, dans la page ; un jeton inconnu est refusé.
+    private class BlobBridge {
+        private final int tabId;
+
+        BlobBridge(int tabId) {
+            this.tabId = tabId;
+        }
+
+        @JavascriptInterface
+        public void begin(String token, String name, String type) {
+            String mime = blobMime.get(token);
+            if (mime == null) return;
+            if (type != null && !type.isEmpty()) blobMime.put(token, mime = type);
+            try {
+                openSink(token, (name == null || name.trim().isEmpty() ? "download" : name.trim()).replaceAll("[/\\\\:*?\"<>|]", "_"), mime);
+                JSObject o = new JSObject();
+                o.put("id", tabId);
+                o.put("file", sinkNames.get(token));
+                notifyListeners("download", o);
+            } catch (Exception e) {
+                closeSink(token, tabId, mime, e.toString());
+            }
+        }
+
+        @JavascriptInterface
+        public void chunk(String token, String b64) {
+            OutputStream out = sinks.get(token);
+            if (out == null) return;
+            try {
+                out.write(Base64.decode(b64, Base64.DEFAULT));
+            } catch (Exception e) {
+                closeSink(token, tabId, blobMime.remove(token), e.toString());
+            }
+        }
+
+        @JavascriptInterface
+        public void end(String token) {
+            if (sinks.containsKey(token)) closeSink(token, tabId, blobMime.remove(token), null);
+        }
+
+        @JavascriptInterface
+        public void fail(String token, String error) {
+            if (blobMime.containsKey(token)) closeSink(token, tabId, blobMime.remove(token), error);
+        }
+    }
+
+    // État des téléchargements de DownloadManager (page des téléchargements).
+    @PluginMethod
+    public void downloadStatus(PluginCall call) {
+        JSArray ids = call.getArray("ids", new JSArray());
+        DownloadManager dm = (DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
+        JSObject res = new JSObject();
+        try {
+            long[] list = new long[ids.length()];
+            for (int i = 0; i < list.length; i++) list[i] = ids.getLong(i);
+            if (list.length > 0) {
+                android.database.Cursor c = dm.query(new DownloadManager.Query().setFilterById(list));
+                while (c.moveToNext()) {
+                    long dmId = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_ID));
+                    int st = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                    JSObject o = new JSObject();
+                    o.put("state", st == DownloadManager.STATUS_SUCCESSFUL ? "done" : st == DownloadManager.STATUS_FAILED ? "failed" : "running");
+                    o.put("bytes", c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)));
+                    o.put("total", c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)));
+                    o.put("mime", c.getString(c.getColumnIndexOrThrow(DownloadManager.COLUMN_MEDIA_TYPE)));
+                    res.put(String.valueOf(dmId), o);
+                }
+                c.close();
+            }
+        } catch (Exception ignored) {
+            // liste vide
+        }
+        call.resolve(res);
+    }
+
+    // Ouvre un fichier téléchargé avec l'appli qui va avec.
+    @PluginMethod
+    public void openFile(PluginCall call) {
+        String mime = call.getString("mime", "*/*");
+        Long dmId = call.getLong("dm");
+        Uri uri = dmId != null
+            ? ((DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE)).getUriForDownloadedFile(dmId)
+            : Uri.parse(call.getString("uri", ""));
+        if (uri == null) {
+            call.reject("fichier introuvable");
+            return;
+        }
+        Intent i = new Intent(Intent.ACTION_VIEW);
+        i.setDataAndType(uri, mime == null || mime.isEmpty() ? "*/*" : mime);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            getActivity().startActivity(i);
+            call.resolve();
+        } catch (ActivityNotFoundException e) {
+            call.reject("aucune appli pour ouvrir ce fichier");
+        }
     }
 
     private WebView tab(PluginCall call) {
