@@ -6,6 +6,16 @@
 // 'android' dit à laquelle l'entrée appartient (sans app : les deux, comme avant 0.3.4).
 const CHANGELOG = [
   {
+    version: '0.3.11',
+    app: 'android',
+    notes: [
+      'Glisser la barre de recherche vers le haut n\'ouvre plus le gestionnaire d\'onglets ; il s\'ouvre avec le rond du nombre d\'onglets.',
+    ],
+    en: [
+      'Swiping the search bar up no longer opens the tab manager; it opens from the tab count circle.',
+    ],
+  },
+  {
     version: '0.3.10',
     app: 'android',
     notes: [

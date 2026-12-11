@@ -484,11 +484,8 @@ function pill(tab, opts = {}) {
 }
 
 function pillBody(tab, opts) {
-  let startY = 0;
   const el = h('div', {
     class: `pill hit${opts.mini ? ' mini' : ''}${opts.active ? ' active' : ''}${tab && tab.private ? ' private' : ''}`,
-    ontouchstart: (e) => { startY = e.touches[0].clientY; },
-    ontouchend: (e) => { if (startY - e.changedTouches[0].clientY > 40) openOverlay('tabs'); },
   },
   opts.mini ? h('span', { class: 'n' }, opts.n) : null,
   h('span', { class: 'site' }, faviconEl(tab, opts.mini ? 22 : 24)),
