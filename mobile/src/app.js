@@ -781,7 +781,9 @@ function terminalSheet() {
     h('form', { class: 'prompt', onsubmit: (e) => { e.preventDefault(); const v = $('#cmd').value; $('#cmd').value = ''; state.cmdText = ''; run(v); } },
       h('span', { class: 'pill-tag' }, faviconEl(tab, 16), tab && tab.url ? host(tab.url).split('.').slice(-2, -1)[0] || host(tab.url) : t('accueil')),
       h('span', { class: 'acc' }, '›'),
-      h('input', { id: 'cmd', value: state.cmdText || '', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'go', oninput: (e) => { state.cmdText = e.target.value; } })),
+      h('input', { id: 'cmd', value: state.cmdText || '', placeholder: t('commande, recherche, adresse'), autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'go', oninput: (e) => { state.cmdText = e.target.value; } }),
+      // ✕ vide la barre (visible dès qu'il y a du texte) ; le clavier reste ouvert.
+      h('button', { type: 'button', class: 'clear', 'aria-label': t('vider'), onmousedown: (e) => e.preventDefault(), onclick: () => { const i = $('#cmd'); i.value = ''; state.cmdText = ''; i.focus(); } }, '✕')),
     h('div', { class: 'chips' }, chips.map((c) => h('button', { type: 'button', class: 'chip', onmousedown: (e) => e.preventDefault(), onclick: () => { const i = $('#cmd'); i.value = `${c} `; state.cmdText = i.value; i.focus(); } }, h('b', {}, c)))));
 }
 

@@ -6,6 +6,12 @@
 // 'android' dit à laquelle l'entrée appartient (sans app : les deux, comme avant 0.3.4).
 const CHANGELOG = [
   {
+    version: '0.3.9',
+    app: 'android',
+    notes: ['Barre de commande : une croix ✕ la vide d\'un toucher, sans fermer le clavier.'],
+    en: ['Command bar: a ✕ clears it in one tap, without closing the keyboard.'],
+  },
+  {
     version: '0.3.8',
     app: 'pc',
     notes: ['Clic droit sur une vidéo : « Image dans l\'image » la détache dans une petite fenêtre (même sur YouTube).'],

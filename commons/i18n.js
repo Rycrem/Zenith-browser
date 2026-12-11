@@ -832,6 +832,7 @@
     'replier les onglets': 'fold the tabs away',
     'déplier les onglets': 'show the tabs',
     'tout fermer': 'close all',
+    'vider': 'clear',
     "  importe d'abord un profil WireGuard (Paramètres › VPN)": "  import a WireGuard profile first (Settings › VPN)",
     "ce n'est pas un profil WireGuard (.conf) complet": "this is not a complete WireGuard profile (.conf)",
     "profil {name} importé": "profile {name} imported",
