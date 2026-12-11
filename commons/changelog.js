@@ -11,10 +11,12 @@ const CHANGELOG = [
     notes: [
       'Une notification « Téléchargement terminé » s\'affiche à la fin de chaque téléchargement ; un appui ouvre la page des téléchargements de Zenith.',
       'Barre de commande : un toucher sur une suggestion (hist, fav, help…) lance la commande tout de suite, sans Entrée ; avec du texte déjà tapé, il est ajouté à la commande.',
+      'En ouvrant la barre depuis l\'adresse, l\'ancienne URL est entièrement sélectionnée : il suffit de taper pour la remplacer.',
     ],
     en: [
       'A “Download complete” notification shows up when each download finishes; tapping it opens Zenith\'s downloads page.',
       'Command bar: tapping a suggestion (hist, fav, help…) runs the command right away, without Enter; any text already typed is added to the command.',
+      'Opening the bar from the address selects the whole old URL: just type to replace it.',
     ],
   },
   {

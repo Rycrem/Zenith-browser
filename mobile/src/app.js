@@ -360,14 +360,15 @@ function showOutput(tab, output) {
   render();
 }
 
-function openTerminal(prefill = '') {
+function openTerminal(prefill = '', selectAll = false) {
   state.cmdText = prefill;
   openOverlay('terminal');
   const input = $('#cmd');
   if (input) {
     input.value = prefill;
     input.focus();
-    input.setSelectionRange(prefill.length, prefill.length);
+    // depuis l'adresse : tout est sélectionné, taper remplace l'ancienne URL
+    input.setSelectionRange(selectAll ? 0 : prefill.length, prefill.length);
   }
 }
 
@@ -492,7 +493,7 @@ function pillBody(tab, opts) {
   opts.mini ? h('span', { class: 'n' }, opts.n) : null,
   h('span', { class: 'site' }, faviconEl(tab, opts.mini ? 22 : 24)),
   lockEl(tab),
-  h('button', { class: 'addr', onclick: () => { if (opts.onFocus) opts.onFocus(); openTerminal(tab && tab.url ? `go ${tab.url}` : ''); } },
+  h('button', { class: 'addr', onclick: () => { if (opts.onFocus) opts.onFocus(); openTerminal(tab && tab.url ? `go ${tab.url}` : '', true); } },
     tab && tab.url ? [h('span', {}, host(tab.url)), h('span', { class: 'dim' }, tab.url.replace(/^https?:\/\/[^/]+/, '').replace(/\/$/, ''))] : h('span', { class: 'dim' }, t('commande, recherche, adresse'))),
   opts.wide && tab && tab.url ? [
     h('button', { class: 'nav', 'aria-label': t('recharger'), onclick: () => Tabs.go({ id: tab.id, action: 'reload' }) }, '↻'),
