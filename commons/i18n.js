@@ -299,6 +299,8 @@
     "Copier l'adresse de l'image": 'Copy image address',
     'Enregistrer la vidéo (dans Téléchargements)': 'Save video (to Downloads)',
     'Enregistrer le son (dans Téléchargements)': 'Save audio (to Downloads)',
+    "Image dans l'image": "Picture in picture",
+    "Quitter l'image dans l'image": "Exit picture in picture",
     "Copier l'adresse de la vidéo": 'Copy video address',
     "Copier l'adresse du son": 'Copy audio address',
     Couper: 'Cut',

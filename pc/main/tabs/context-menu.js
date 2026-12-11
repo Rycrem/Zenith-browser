@@ -10,8 +10,38 @@ const output = require('../terminal/output');
 const devtools = require('../devtools/devtools');
 const commands = require('../terminal/commands');
 
-function showContextMenu(tab, p) {
+// Image dans l'image : la vidéo sous la souris (YouTube et d'autres posent un calque au-dessus,
+// le clic droit ne la voit pas), sinon, sur une vidéo d'un cadre intégré, la plus grande du cadre.
+const findVideo = (x, y, any) => `(() => {
+  const at = document.elementsFromPoint(${x}, ${y}).find((e) => e.tagName === 'VIDEO');
+  if (at || !${any}) return at || null;
+  const all = [...document.querySelectorAll('video')].filter((v) => v.readyState > 0 && v.clientWidth > 0);
+  return all.sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0] || null;
+})()`;
+
+// null : pas de vidéo ; 'on' : une vidéo est déjà en image dans l'image ; 'off' sinon.
+const pipState = (frame, x, y, any) => frame.executeJavaScript(`(() => {
+  const v = ${findVideo(x, y, any)};
+  return v ? (document.pictureInPictureElement ? 'on' : 'off') : null;
+})()`).catch(() => null);
+
+// Un geste de l'utilisateur (le clic du menu) est nécessaire pour ouvrir la fenêtre.
+function togglePip(frame, x, y, any) {
+  frame.executeJavaScript(`(() => {
+    if (document.pictureInPictureElement) return document.exitPictureInPicture();
+    const v = ${findVideo(x, y, any)};
+    if (!v) return;
+    v.disablePictureInPicture = false;
+    return v.requestPictureInPicture();
+  })()`, true).catch(() => {});
+}
+
+async function showContextMenu(tab, p) {
   const wc = tab.view.webContents;
+  const frame = p.frame && !p.frame.isDestroyed?.() ? p.frame : wc.mainFrame;
+  const [x, y, any] = [Math.round(p.x), Math.round(p.y), p.mediaType === 'video'];
+  const pip = await pipState(frame, x, y, any);
+  if (wc.isDestroyed()) return;
   const items = [
     { label: t('Précédent'), click: () => navigation.goBack(tab) },
     { label: t('Suivant'), enabled: wc.navigationHistory.canGoForward(), click: () => navigation.goForward(tab) },
@@ -33,6 +63,12 @@ function showContextMenu(tab, p) {
       { label: t('Ouvrir l\'image dans un nouvel onglet'), click: () => tabList.createTab({ url: p.srcURL, background: true, opener: tab }) },
       { label: t('Copier l\'image'), click: () => wc.copyImageAt(p.x, p.y) },
       { label: t('Copier l\'adresse de l\'image'), click: () => clipboard.writeText(p.srcURL) },
+      { type: 'separator' },
+    );
+  }
+  if (pip) {
+    items.push(
+      { label: pip === 'on' ? t('Quitter l\'image dans l\'image') : t('Image dans l\'image'), click: () => togglePip(frame, x, y, any) },
       { type: 'separator' },
     );
   }
