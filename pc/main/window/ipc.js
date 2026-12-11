@@ -93,7 +93,6 @@ function setupIpc() {
   });
   onUi('ui:recent-menu', () => tabList.recentMenu());
   onUi('ui:reload-menu', () => navigation.reloadMenu());
-  onUi('ui:term-watch', (e, on) => require('../terminal/term-bar').watch(!!on));
   onUi('ui:bar-data', (e, d) => d && typeof d === 'object' && require('../terminal/term-bar').barData(d));
   onUi('ui:bar-mode', (e, mode) => ['bar', 'tab', 'hidden'].includes(mode) && require('../terminal/term-bar').setMode(mode));
   onUi('ui:bar-focus', () => require('../terminal/term-bar').focusBar());

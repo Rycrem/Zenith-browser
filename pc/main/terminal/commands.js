@@ -441,7 +441,7 @@ async function exec(raw, depth = 0) {
         else devtools.toggleDevtools(tab);
         break;
       case 'term':
-        // Sans argument : cacher le terminal. « term auto|delay|hover » : la barre cachée après une recherche.
+        // Sans argument : cacher le terminal. « term auto|delay » : la barre rangée après une commande qui change de page.
         if (!args.length) result.hideTerminal = true;
         else {
           require('./term-bar').termCommand(args, say);

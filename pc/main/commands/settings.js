@@ -128,14 +128,13 @@ function updatePage() {
   ];
 }
 
-// Barre de commande : cachée en fondu après une recherche, et comment elle revient.
+// Barre de commande : rangée après une commande qui change de page.
 function termPage() {
   const b = require('../terminal/term-bar').settings();
   return [
     { heading: t('Barre de commande') },
-    { label: t('Cacher après une recherche'), hint: t('fondu quand la page a fini de charger'), options: [opt(t('oui'), 'term auto on', b.auto), opt(t('non'), 'term auto off', !b.auto)] },
+    { label: t('Ranger après une commande qui change de page'), hint: t('quand la page a fini de charger ; la flèche la range aussi'), options: [opt(t('oui'), 'term auto on', b.auto), opt(t('non'), 'term auto off', !b.auto)] },
     { label: t('Délai maximum avant le fondu'), hint: t('si la page met du temps à charger'), options: [3, 5, 10].map((s) => opt(t('{s} s', { s }), `term delay ${s}`, b.delay === s)) },
-    { label: t('Revenir quand la souris s\'approche'), hint: t('sinon, une flèche la range et la flèche de la barre du bas la ressort'), options: [opt(t('oui'), 'term hover on', b.hover), opt(t('non'), 'term hover off', !b.hover)] },
     { label: t('Cacher ou montrer le terminal'), options: [opt(t('cacher'), 'term')] },
   ];
 }
