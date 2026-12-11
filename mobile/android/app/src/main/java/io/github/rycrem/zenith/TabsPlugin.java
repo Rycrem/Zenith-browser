@@ -3,6 +3,15 @@ package io.github.rycrem.zenith;
 import android.annotation.SuppressLint;
 import android.app.role.RoleManager;
 import android.app.DownloadManager;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import androidx.core.app.ActivityCompat;
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
 import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
 import android.content.ContentResolver;
@@ -153,6 +162,8 @@ public class TabsPlugin extends Plugin {
             if (e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL) routing = false;
             return true;
         });
+
+        watchDownloads();
 
         // Retour arrière : l'interface décide (fermer un panneau, page précédente, quitter).
         getActivity().getOnBackPressedDispatcher().addCallback(getActivity(), new OnBackPressedCallback(true) {
@@ -357,14 +368,17 @@ public class TabsPlugin extends Plugin {
                 String cookies = CookieManager.getInstance().getCookie(url);
                 if (cookies != null && !priv) r.addRequestHeader("cookie", cookies);
                 r.addRequestHeader("User-Agent", agent);
-                r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE);
                 r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name);
                 DownloadManager dm = (DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
                 JSObject o = new JSObject();
                 o.put("id", id);
                 o.put("url", url);
                 o.put("file", name);
-                o.put("dm", dm.enqueue(r));
+                long dmId = dm.enqueue(r);
+                ourDownloads.put(dmId, name);
+                o.put("dm", dmId);
+                askNotifications();
                 notifyListeners("download", o);
             } catch (Exception e) {
                 JSObject o = new JSObject();
@@ -375,6 +389,62 @@ public class TabsPlugin extends Plugin {
             }
         });
         return w;
+    }
+
+    // Fin de téléchargement : notification Android ; un appui ouvre la page des téléchargements de Zenith.
+    static final String OPEN_DOWNLOADS = "io.github.rycrem.zenith.DOWNLOADS";
+    private final Map<Long, String> ourDownloads = new HashMap<>();
+    private int notifId = 1000;
+
+    private void askNotifications() {
+        if (android.os.Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(getContext(), android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(getActivity(), new String[] { android.Manifest.permission.POST_NOTIFICATIONS }, 7302);
+        }
+    }
+
+    private void notifyDone(String name) {
+        Context ctx = getContext();
+        boolean fr = "fr".equals(Locale.getDefault().getLanguage());
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        nm.createNotificationChannel(new NotificationChannel("downloads", fr ? "Téléchargements" : "Downloads", NotificationManager.IMPORTANCE_DEFAULT));
+        Intent open = new Intent(ctx, MainActivity.class).setAction(OPEN_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent pi = PendingIntent.getActivity(ctx, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, "downloads")
+            .setSmallIcon(android.R.drawable.stat_sys_download_done)
+            .setContentTitle(fr ? "Téléchargement terminé" : "Download complete")
+            .setContentText(name)
+            .setContentIntent(pi)
+            .setAutoCancel(true);
+        try {
+            NotificationManagerCompat.from(ctx).notify(notifId++, b.build());
+        } catch (SecurityException ignored) {
+            // notifications refusées : la page des téléchargements suffit
+        }
+    }
+
+    // Les téléchargements de DownloadManager lancés par Zenith : fin, réussie ou non.
+    private void watchDownloads() {
+        BroadcastReceiver done = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context ctx, Intent intent) {
+                long dmId = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1);
+                String name = ourDownloads.remove(dmId);
+                if (name == null) return;
+                boolean ok = false;
+                try (android.database.Cursor c = ((DownloadManager) ctx.getSystemService(Context.DOWNLOAD_SERVICE)).query(new DownloadManager.Query().setFilterById(dmId))) {
+                    ok = c.moveToFirst() && c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) == DownloadManager.STATUS_SUCCESSFUL;
+                }
+                JSObject o = new JSObject();
+                o.put("dm", dmId);
+                o.put("file", name);
+                if (ok) {
+                    o.put("done", true);
+                    notifyDone(name);
+                } else o.put("error", "échec");
+                notifyListeners("download", o);
+            }
+        };
+        ContextCompat.registerReceiver(getContext(), done, new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), ContextCompat.RECEIVER_EXPORTED);
     }
 
     // Nom donné par la page à un lien de téléchargement (<a download="…">), même cliqué par script.
@@ -450,6 +520,7 @@ public class TabsPlugin extends Plugin {
             o.put("uri", String.valueOf(uri));
             o.put("mime", mime);
             o.put("done", true);
+            notifyDone(name);
         }
         notifyListeners("download", o);
     }
@@ -482,6 +553,7 @@ public class TabsPlugin extends Plugin {
             String mime = blobMime.get(token);
             if (mime == null) return;
             if (type != null && !type.isEmpty()) blobMime.put(token, mime = type);
+            askNotifications();
             try {
                 openSink(token, (name == null || name.trim().isEmpty() ? "download" : name.trim()).replaceAll("[/\\\\:*?\"<>|]", "_"), mime);
                 JSObject o = new JSObject();
@@ -849,6 +921,7 @@ public class TabsPlugin extends Plugin {
         Intent i = getActivity().getIntent();
         JSObject o = new JSObject();
         if (i != null && Intent.ACTION_VIEW.equals(i.getAction()) && i.getData() != null) o.put("url", i.getData().toString());
+        if (i != null && OPEN_DOWNLOADS.equals(i.getAction())) o.put("open", "downloads");
         call.resolve(o);
     }
 
@@ -860,6 +933,7 @@ public class TabsPlugin extends Plugin {
             o.put("url", intent.getData().toString());
             notifyListeners("openUrl", o);
         }
+        if (OPEN_DOWNLOADS.equals(intent.getAction())) notifyListeners("openDownloads", new JSObject());
     }
 
     @PluginMethod

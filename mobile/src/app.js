@@ -262,12 +262,12 @@ Tabs.addListener('update', (e) => { if (e.error) toast(t('mise à jour impossibl
 // Téléchargements : gardés dans une liste pour la page des téléchargements (les 100 derniers).
 Tabs.addListener('download', (e) => {
   const list = store.data.downloads;
-  const running = list.find((x) => !x.dm && x.state === 'running' && x.file === e.file);
+  const running = e.dm ? list.find((x) => x.dm === e.dm) : list.find((x) => !x.dm && x.state === 'running' && x.file === e.file);
   if (e.error) {
     if (running) running.state = 'failed';
     toast(t('téléchargement impossible : {err}', { err: e.error }));
   } else if (e.done) {
-    if (running) Object.assign(running, { state: 'done', uri: e.uri, mime: e.mime });
+    if (running) Object.assign(running, { state: 'done' }, e.uri ? { uri: e.uri, mime: e.mime } : {});
     else list.unshift({ file: e.file, at: Date.now(), state: 'done', uri: e.uri, mime: e.mime });
     toast(t('téléchargé : {file}', { file: e.file }));
   } else {
@@ -279,6 +279,8 @@ Tabs.addListener('download', (e) => {
   if (state.overlay === 'downloads') render();
 });
 Tabs.addListener('openUrl', (e) => newTab(e.url));
+// Appui sur la notification « Téléchargement terminé »
+Tabs.addListener('openDownloads', () => openOverlay('downloads'));
 Tabs.addListener('back', () => {
   if (state.overlay === 'settings' && state.settingsPage) {
     state.settingsPage = null;
@@ -358,14 +360,15 @@ function showOutput(tab, output) {
   render();
 }
 
-function openTerminal(prefill = '') {
+function openTerminal(prefill = '', selectAll = false) {
   state.cmdText = prefill;
   openOverlay('terminal');
   const input = $('#cmd');
   if (input) {
     input.value = prefill;
     input.focus();
-    input.setSelectionRange(prefill.length, prefill.length);
+    // depuis l'adresse : tout est sélectionné, taper remplace l'ancienne URL
+    input.setSelectionRange(selectAll ? 0 : prefill.length, prefill.length);
   }
 }
 
@@ -490,7 +493,7 @@ function pillBody(tab, opts) {
   opts.mini ? h('span', { class: 'n' }, opts.n) : null,
   h('span', { class: 'site' }, faviconEl(tab, opts.mini ? 22 : 24)),
   lockEl(tab),
-  h('button', { class: 'addr', onclick: () => { if (opts.onFocus) opts.onFocus(); openTerminal(tab && tab.url ? `go ${tab.url}` : ''); } },
+  h('button', { class: 'addr', onclick: () => { if (opts.onFocus) opts.onFocus(); openTerminal(tab && tab.url ? `go ${tab.url}` : '', true); } },
     tab && tab.url ? [h('span', {}, host(tab.url)), h('span', { class: 'dim' }, tab.url.replace(/^https?:\/\/[^/]+/, '').replace(/\/$/, ''))] : h('span', { class: 'dim' }, t('commande, recherche, adresse'))),
   opts.wide && tab && tab.url ? [
     h('button', { class: 'nav', 'aria-label': t('recharger'), onclick: () => Tabs.go({ id: tab.id, action: 'reload' }) }, '↻'),
@@ -824,6 +827,22 @@ function tabsView() {
       h('button', { class: 'chip', onclick: () => { closeOverlay(); newTab(null, { private: true }); } }, t('privé'))));
 }
 
+// Une suggestion se lance d'un toucher, avec le texte déjà tapé s'il y en a ;
+// go et brows sans texte attendent l'adresse ou la recherche.
+function chipRun(c) {
+  const i = $('#cmd');
+  const text = i.value.trim();
+  if (!text && (c === 'go' || c === 'brows')) {
+    i.value = `${c} `;
+    state.cmdText = i.value;
+    i.focus();
+    return;
+  }
+  i.value = '';
+  state.cmdText = '';
+  run(text ? `${c} ${text}` : c);
+}
+
 function terminalSheet() {
   const chips = ['brows', 'go', 'fav', 'add', 'hist', 'tab', 'split', 'vpn', 'help'];
   const tab = activeTab();
@@ -835,7 +854,7 @@ function terminalSheet() {
       h('input', { id: 'cmd', value: state.cmdText || '', placeholder: t('commande, recherche, adresse'), autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'go', oninput: (e) => { state.cmdText = e.target.value; } }),
       // ✕ vide la barre (visible dès qu'il y a du texte) ; le clavier reste ouvert.
       h('button', { type: 'button', class: 'clear', 'aria-label': t('vider'), onmousedown: (e) => e.preventDefault(), onclick: () => { const i = $('#cmd'); i.value = ''; state.cmdText = ''; i.focus(); } }, '✕')),
-    h('div', { class: 'chips' }, chips.map((c) => h('button', { type: 'button', class: 'chip', onmousedown: (e) => e.preventDefault(), onclick: () => { const i = $('#cmd'); i.value = `${c} `; state.cmdText = i.value; i.focus(); } }, h('b', {}, c)))));
+    h('div', { class: 'chips' }, chips.map((c) => h('button', { type: 'button', class: 'chip', onmousedown: (e) => e.preventDefault(), onclick: () => chipRun(c) }, h('b', {}, c)))));
 }
 
 // Rien n'apparaît ni ne disparaît d'un coup : chaque bloc a une clé (data-key) et une animation
@@ -960,14 +979,16 @@ window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', re
 async function start() {
   store.load();
   setLang(s().lang || (/^fr/i.test(navigator.language) ? 'fr' : 'en'));
-  const launch = (await Tabs.launchUrl()).url;
+  const started = await Tabs.launchUrl();
+  const launch = started.url;
   // Les onglets de la dernière fois : leur page se charge quand on les affiche.
   for (const url of store.data.session) {
     state.tabs.push({ id: state.nextId++, url, title: host(url), icon: null, private: false, desktop: false, zoom: 100, loading: false, progress: 0, canBack: false, canForward: false, sslError: null, created: false });
   }
   // Au démarrage : un nouvel onglet ; les autres ne se chargent qu'une fois ouverts.
   await newTab(launch || null);
-  if (isNative) checkUpdate();
+  if (started.open === 'downloads') openOverlay('downloads');
+  else if (isNative) checkUpdate();
 }
 
 start();
