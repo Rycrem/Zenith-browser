@@ -52,6 +52,12 @@ import android.webkit.SslErrorHandler;
 import android.webkit.URLUtil;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.provider.OpenableColumns;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.concurrent.ConcurrentHashMap;
 import android.webkit.WebSettings;
 import android.webkit.WebStorage;
 import android.webkit.WebView;
@@ -205,7 +211,7 @@ public class TabsPlugin extends Plugin {
     private JSObject pageInfo(int id, WebView w) {
         JSObject o = new JSObject();
         o.put("id", id);
-        o.put("url", w.getUrl());
+        o.put("url", pdfSource(w.getUrl()));
         o.put("title", w.getTitle());
         o.put("canBack", w.canGoBack());
         o.put("canForward", w.canGoForward());
@@ -248,7 +254,14 @@ public class TabsPlugin extends Plugin {
         w.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
-                String scheme = req.getUrl().getScheme();
+                Uri u = req.getUrl();
+                // Bouton ↓ du lecteur de PDF : téléchargement du PDF d'origine.
+                if (PDF_HOST.equals(u.getHost())) {
+                    String[] src = u.getPath() != null && u.getPath().startsWith("/pdf/data/") ? pdfSources.get(u.getLastPathSegment()) : null;
+                    if (src != null && "1".equals(u.getQueryParameter("dl"))) download(id, priv, src[0], src[2], "application/pdf", URLUtil.guessFileName(src[0], null, "application/pdf"));
+                    return src != null;
+                }
+                String scheme = u.getScheme();
                 if ("http".equals(scheme) || "https".equals(scheme)) return false;
                 // intent:, mailto:, tel:, market:… : l'appli qui sait les ouvrir.
                 try {
@@ -260,6 +273,11 @@ public class TabsPlugin extends Plugin {
                     // aucune appli : on ne fait rien
                 }
                 return true;
+            }
+
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
+                return PDF_HOST.equals(req.getUrl().getHost()) ? pdfResponse(req.getUrl()) : null;
             }
 
             @Override
@@ -362,33 +380,121 @@ public class TabsPlugin extends Plugin {
                 saveData(id, url, name);
                 return;
             }
-            try {
-                DownloadManager.Request r = new DownloadManager.Request(Uri.parse(url));
-                r.setMimeType(mime);
-                String cookies = CookieManager.getInstance().getCookie(url);
-                if (cookies != null && !priv) r.addRequestHeader("cookie", cookies);
-                r.addRequestHeader("User-Agent", agent);
-                r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE);
-                r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name);
-                DownloadManager dm = (DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
-                JSObject o = new JSObject();
-                o.put("id", id);
-                o.put("url", url);
-                o.put("file", name);
-                long dmId = dm.enqueue(r);
-                ourDownloads.put(dmId, name);
-                o.put("dm", dmId);
-                askNotifications();
-                notifyListeners("download", o);
-            } catch (Exception e) {
-                JSObject o = new JSObject();
-                o.put("id", id);
-                o.put("url", url);
-                o.put("error", e.getMessage());
-                notifyListeners("download", o);
+            // PDF affiché par la page (pas « à télécharger ») : le lecteur de Zenith, dans l'onglet.
+            boolean pdf = "application/pdf".equalsIgnoreCase(mime) || name.toLowerCase(Locale.ROOT).endsWith(".pdf");
+            boolean attachment = disposition != null && disposition.trim().toLowerCase(Locale.ROOT).startsWith("attachment");
+            if (pdf && !attachment && (url.startsWith("http:") || url.startsWith("https:"))) {
+                openPdf(w, priv, url, agent, name);
+                return;
             }
+            download(id, priv, url, agent, mime, name);
         });
         return w;
+    }
+
+    private void download(int id, boolean priv, String url, String agent, String mime, String name) {
+        try {
+            DownloadManager.Request r = new DownloadManager.Request(Uri.parse(url));
+            r.setMimeType(mime);
+            String cookies = CookieManager.getInstance().getCookie(url);
+            if (cookies != null && !priv) r.addRequestHeader("cookie", cookies);
+            r.addRequestHeader("User-Agent", agent);
+            r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE);
+            r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name);
+            DownloadManager dm = (DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
+            JSObject o = new JSObject();
+            o.put("id", id);
+            o.put("url", url);
+            o.put("file", name);
+            long dmId = dm.enqueue(r);
+            ourDownloads.put(dmId, name);
+            o.put("dm", dmId);
+            askNotifications();
+            notifyListeners("download", o);
+        } catch (Exception e) {
+            JSObject o = new JSObject();
+            o.put("id", id);
+            o.put("url", url);
+            o.put("error", e.getMessage());
+            notifyListeners("download", o);
+        }
+    }
+
+    // ---------- Lecteur de PDF ----------
+    // La WebView d'Android n'affiche pas les PDF : pdf.js (www/pdf, copié par build.js) les dessine.
+    // Il est servi aux onglets sous https://appassets.androidplatform.net/pdf/, et le PDF sous /pdf/data/<jeton> :
+    // Zenith le télécharge lui-même (cookies du site, sauf en privé) ou lit le fichier (content:).
+    // Seuls les jetons créés ici sont servis ; l'interface voit l'adresse d'origine du PDF.
+    static final String PDF_HOST = "appassets.androidplatform.net";
+    static final String PDF_VIEWER = "https://" + PDF_HOST + "/pdf/viewer.html";
+    // jeton → { adresse d'origine, page d'où il vient, agent, "1" si privé }
+    private final Map<String, String[]> pdfSources = new ConcurrentHashMap<>();
+
+    private void openPdf(WebView w, boolean priv, String source, String agent, String name) {
+        String token = UUID.randomUUID().toString();
+        pdfSources.put(token, new String[] { source, w.getUrl(), agent, priv ? "1" : "" });
+        boolean fr = "fr".equals(Locale.getDefault().getLanguage());
+        w.loadUrl(PDF_VIEWER + "?t=" + token + "&lang=" + (fr ? "fr" : "en") + "&name=" + Uri.encode(name) + (source.startsWith("content:") ? "" : "&dl=1"));
+    }
+
+    private String pdfSource(String url) {
+        if (url == null || !url.startsWith(PDF_VIEWER + "?")) return url;
+        String[] src = pdfSources.get(String.valueOf(Uri.parse(url).getQueryParameter("t")));
+        return src == null ? url : src[0];
+    }
+
+    // Une adresse content: (PDF téléchargé) s'ouvre dans le lecteur ; le reste, normalement.
+    private void load(WebView w, boolean priv, String url) {
+        if (url == null || !url.startsWith("content:")) {
+            w.loadUrl(url == null ? "about:blank" : url);
+            return;
+        }
+        String name = "document.pdf";
+        try (android.database.Cursor c = getContext().getContentResolver().query(Uri.parse(url), new String[] { OpenableColumns.DISPLAY_NAME }, null, null, null)) {
+            if (c != null && c.moveToFirst() && c.getString(0) != null) name = c.getString(0);
+        } catch (Exception ignored) {
+            // nom par défaut
+        }
+        openPdf(w, priv, url, w.getSettings().getUserAgentString(), name);
+    }
+
+    private static WebResourceResponse httpResponse(int code, String reason, String mime, InputStream body) {
+        Map<String, String> headers = new HashMap<>();
+        headers.put("Cache-Control", "no-store");
+        return new WebResourceResponse(mime, null, code, reason, headers, body == null ? new ByteArrayInputStream(new byte[0]) : body);
+    }
+
+    // Appelé hors du fil principal (shouldInterceptRequest).
+    private WebResourceResponse pdfResponse(Uri u) {
+        String path = u.getPath() == null ? "" : u.getPath();
+        if (path.startsWith("/pdf/data/")) {
+            String[] src = pdfSources.get(String.valueOf(u.getLastPathSegment()));
+            if (src == null) return httpResponse(404, "Not Found", "text/plain", null);
+            try {
+                if (src[0].startsWith("content:")) return httpResponse(200, "OK", "application/pdf", getContext().getContentResolver().openInputStream(Uri.parse(src[0])));
+                HttpURLConnection c = (HttpURLConnection) new URL(src[0]).openConnection();
+                c.setInstanceFollowRedirects(true);
+                if (src[2] != null) c.setRequestProperty("User-Agent", src[2]);
+                if (src[1] != null && src[1].startsWith("http")) c.setRequestProperty("Referer", src[1]);
+                String cookies = src[3].isEmpty() ? CookieManager.getInstance().getCookie(src[0]) : null;
+                if (cookies != null) c.setRequestProperty("Cookie", cookies);
+                int code = c.getResponseCode();
+                if (code >= 400) return httpResponse(code, "Error", "text/plain", null);
+                return httpResponse(200, "OK", "application/pdf", c.getInputStream());
+            } catch (Exception e) {
+                return httpResponse(502, "Bad Gateway", "text/plain", null);
+            }
+        }
+        if (!path.startsWith("/pdf/") || path.contains("..")) return httpResponse(404, "Not Found", "text/plain", null);
+        String file = path.substring("/pdf/".length());
+        String ext = file.substring(file.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
+        String mime = "js".equals(ext) ? "text/javascript" : "html".equals(ext) ? "text/html" : "css".equals(ext) ? "text/css"
+            : "svg".equals(ext) ? "image/svg+xml" : "wasm".equals(ext) ? "application/wasm" : "application/octet-stream";
+        try {
+            return httpResponse(200, "OK", mime, getContext().getAssets().open("public/pdf/" + file));
+        } catch (Exception e) {
+            return httpResponse(404, "Not Found", "text/plain", null);
+        }
     }
 
     // Fin de téléchargement : notification Android ; un appui ouvre la page des téléchargements de Zenith.
@@ -628,6 +734,13 @@ public class TabsPlugin extends Plugin {
             call.reject("fichier introuvable");
             return;
         }
+        // PDF : l'interface l'ouvre dans un onglet, avec le lecteur de Zenith.
+        if ("application/pdf".equalsIgnoreCase(mime) || call.getString("file", "").toLowerCase(Locale.ROOT).endsWith(".pdf")) {
+            JSObject o = new JSObject();
+            o.put("pdf", uri.toString());
+            call.resolve(o);
+            return;
+        }
         Intent i = new Intent(Intent.ACTION_VIEW);
         i.setDataAndType(uri, mime == null || mime.isEmpty() ? "*/*" : mime);
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -658,7 +771,7 @@ public class TabsPlugin extends Plugin {
             w.setVisibility(View.GONE);
             pages.addView(w, new FrameLayout.LayoutParams(0, 0));
             if (Boolean.TRUE.equals(call.getBoolean("desktop", false))) setDesktopMode(w, true);
-            if (url != null) w.loadUrl(url);
+            if (url != null) load(w, priv, url);
             call.resolve();
         });
     }
@@ -668,7 +781,7 @@ public class TabsPlugin extends Plugin {
         getBridge().executeOnMainThread(() -> {
             WebView w = tab(call);
             if (w == null) return;
-            w.loadUrl(call.getString("url", "about:blank"));
+            load(w, Boolean.TRUE.equals(privateTabs.get(call.getInt("id"))), call.getString("url", "about:blank"));
             call.resolve();
         });
     }

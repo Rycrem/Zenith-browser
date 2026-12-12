@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>PDF</title>
+<link rel="stylesheet" href="pdf_viewer.css">
+<link rel="stylesheet" href="viewer.css">
+</head>
+<body>
+<div id="bar">
+  <span id="pages"></span>
+  <button id="out">−</button>
+  <button id="fit">↔</button>
+  <button id="in">+</button>
+  <a id="dl" hidden>↓</a>
+</div>
+<div id="box"><div id="viewer" class="pdfViewer"></div></div>
+<p id="msg"></p>
+<script src="viewer.js"></script>
+</body>
+</html>
