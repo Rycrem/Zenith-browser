@@ -6,7 +6,7 @@ const fav = require('../../commons/favorites');
 // onglets fermés et onglets ouverts pour la prochaine fois. Les onglets privés n'y vont jamais.
 const KEY = 'zenith';
 const DEFAULTS = {
-  settings: { lang: null, engine: 'ddg', theme: 'ambre', mode: 'nuit', vpn: null, vpnApp: null, vpnProfile: null, vpnScope: 'zenith', foldSplit: true, rail: true },
+  settings: { lang: null, engine: 'ddg', theme: 'ambre', mode: 'nuit', vpn: null, vpnApp: null, vpnProfile: null, vpnScope: 'zenith', foldAutoSplit: false, rail: true },
   downloads: [], // { file, url, at, state, dm | uri, mime, bytes, total }
   vpnProfiles: [], // profils WireGuard importés : { name, conf }
   favorites: fav.emptyTree(),
