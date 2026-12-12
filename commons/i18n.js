@@ -1088,6 +1088,11 @@
     "Désépingler": "Unpin",
     "Supprimer": "Delete",
     "fort": "strong",
+    'ajuster à la largeur': 'fit to width',
+    'Ouverture du PDF…': 'Opening the PDF…',
+    'Mot de passe incorrect, réessayer :': 'Wrong password, try again:',
+    'Ce PDF est protégé par un mot de passe :': 'This PDF is password protected:',
+    'PDF illisible : {err}': 'Cannot read this PDF: {err}',
   };
 
   let lang = 'fr';

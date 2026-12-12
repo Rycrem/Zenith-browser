@@ -317,6 +317,19 @@ async function refreshDownloads() {
   if (state.overlay === 'downloads' && store.data.downloads.some((x) => x.state === 'running')) setTimeout(refreshDownloads, 1000);
 }
 
+// Fichier téléchargé : un PDF s'ouvre dans un onglet (lecteur de Zenith), le reste avec l'appli qui va avec.
+async function openDownload(x) {
+  try {
+    const r = await Tabs.openFile(Object.assign(x.dm ? { dm: x.dm } : { uri: x.uri }, { mime: x.mime, file: x.file }));
+    if (r && r.pdf) {
+      closeOverlay();
+      await newTab(r.pdf);
+    }
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
 const size = (n) => (n > 1e9 ? `${(n / 1e9).toFixed(1)} Go` : n > 1e6 ? `${(n / 1e6).toFixed(1)} Mo` : n > 0 ? `${Math.ceil(n / 1e3)} Ko` : '');
 
 function downloadsSheet() {
@@ -329,7 +342,7 @@ function downloadsSheet() {
       list.length ? h('button', { class: 'chip', onclick: () => { store.data.downloads = list.filter((x) => x.state === 'running'); store.save(); render(); } }, t('vider la liste')) : null,
       h('button', { class: 'close', 'aria-label': t('fermer'), onclick: closeOverlay }, '✕')),
     h('div', { class: 'out-body' }, list.length ? list.map((x) => h('div', { class: `dl ${x.state}` },
-      h('button', { class: 'dl-main', onclick: () => { if (x.state === 'done') Tabs.openFile(x.dm ? { dm: x.dm, mime: x.mime } : { uri: x.uri, mime: x.mime }).catch((e) => toast(e.message)); } },
+      h('button', { class: 'dl-main', onclick: () => { if (x.state === 'done') openDownload(x); } },
         h('span', { class: 'dl-ic' }, x.state === 'done' ? '✓' : x.state === 'failed' ? '!' : '↓'),
         h('span', { class: 'rb' }, h('span', { class: 'rtitle' }, x.file), h('span', { class: 'dim small' }, [label(x), x.url && /^https?:/.test(x.url) ? host(x.url) : null].filter(Boolean).join(' · ')),
           x.state === 'running' && x.total > 0 ? h('i', { class: 'dl-bar', style: `width:${Math.round((100 * x.bytes) / x.total)}%` }) : null)),

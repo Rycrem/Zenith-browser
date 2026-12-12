@@ -6,6 +6,18 @@
 // 'android' dit à laquelle l'entrée appartient (sans app : les deux, comme avant 0.3.4).
 const CHANGELOG = [
   {
+    version: '0.3.12',
+    app: 'android',
+    notes: [
+      'Les PDF s\'affichent dans l\'onglet, avec le lecteur de Zenith : lien en .pdf, adresse tapée ou PDF envoyé par un site. Zoom à deux doigts ou avec − / + , ↔ pour revenir à la largeur de l\'écran, ↓ pour le télécharger.',
+      'Page des téléchargements : un PDF téléchargé s\'ouvre d\'un toucher dans ce même lecteur, dans un nouvel onglet.',
+    ],
+    en: [
+      'PDFs show up in the tab, in Zenith\'s own viewer: .pdf links, typed addresses or PDFs sent by a site. Pinch or use − / + to zoom, ↔ to fit the screen width, ↓ to download it.',
+      'Downloads page: a downloaded PDF opens in the same viewer, in a new tab, with one tap.',
+    ],
+  },
+  {
     version: '0.3.11',
     app: 'android',
     notes: [
