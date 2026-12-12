@@ -41,7 +41,6 @@ input { font: inherit; color: var(--t); background: none; border: 0; outline: no
 
 /* --kb : hauteur du clavier ; l'interface remonte au-dessus. */
 #ui { position: fixed; inset: 0 0 var(--kb, 0px); pointer-events: none; }
-.bar-bg { position: absolute; bottom: 0; background: var(--bg); pointer-events: none !important; }
 #ui > *, #findbar > * { pointer-events: auto; }
 .screen { position: absolute; overflow-y: auto; background: var(--bg); }
 
@@ -65,6 +64,10 @@ input { font: inherit; color: var(--t); background: none; border: 0; outline: no
 
 /* Pastille */
 .pill-slot { position: absolute; bottom: 14px; display: flex; justify-content: center; padding: 0 14px; pointer-events: none; }
+/* Barre cachée en descendant dans la page : elle glisse sous le bord de l'écran (sur l'enfant, l'animation d'entrée tient le transform du bloc). */
+.pill-slot > * { transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.22s; }
+.pill-slot.hide > * { transform: translateY(calc(100% + 24px)); opacity: 0; pointer-events: none !important; }
+.pill-slot.hide * { pointer-events: none !important; }
 /* Barre : rond des onglets, barre, rond du menu (maquette) */
 .bar { pointer-events: none; display: flex; align-items: center; gap: 10px; width: 100%; max-width: 600px; }
 .circ { pointer-events: auto; flex: none; width: 50px; height: 50px; border-radius: 25px; background: var(--glass); border: 1px solid #2B3340; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45); color: var(--t); font-size: 17px; display: flex; align-items: center; justify-content: center; text-align: center; }

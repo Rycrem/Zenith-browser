@@ -6,6 +6,22 @@
 // 'android' dit à laquelle l'entrée appartient (sans app : les deux, comme avant 0.3.4).
 const CHANGELOG = [
   {
+    version: '0.3.13',
+    app: 'android',
+    notes: [
+      'La barre de recherche flotte maintenant par-dessus la page, qui prend tout l\'écran.',
+      'En descendant dans une page, la barre se cache ; elle revient dès qu\'on remonte.',
+      'Lecteur de PDF : les boutons − ↔ + ↓ passent en haut à droite, pour ne pas être sous la barre.',
+      'Appui prolongé sur une image : Zenith propose de l\'enregistrer (dans Téléchargements) ou de la copier.',
+    ],
+    en: [
+      'The search bar now floats over the page, which uses the whole screen.',
+      'Scrolling down a page hides the bar; it comes back as soon as you scroll up.',
+      'PDF viewer: the − ↔ + ↓ buttons move to the top right, so the bar no longer covers them.',
+      'Long-press an image: Zenith offers to save it (to Downloads) or copy it.',
+    ],
+  },
+  {
     version: '0.3.12',
     app: 'android',
     notes: [
