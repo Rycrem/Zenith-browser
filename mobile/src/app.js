@@ -40,7 +40,7 @@ const state = {
   active: null,
   nextId: 1,
   split: { on: false, other: null, focus: 0 },
-  overlay: null, // 'terminal' | 'menu' | 'settings' | 'cert' | 'tabs'
+  overlay: null, // 'terminal' | 'menu' | 'settings' | 'cert' | 'tabs' | 'image'
   settingsPage: null,
   find: null, // { text, active, count }
   outN: 0,
@@ -219,6 +219,11 @@ Tabs.addListener('scroll', (e) => {
   state.barHidden = hide;
   for (const el of document.querySelectorAll('#ui .pill-slot')) el.classList.toggle('hide', hide);
   sendHitRects();
+});
+// Appui prolongé sur une image d'une page : enregistrer ou copier.
+Tabs.addListener('image', (e) => {
+  state.image = { id: e.id, src: e.src };
+  openOverlay('image');
 });
 Tabs.addListener('icon', (e) => {
   const tab = tabById(e.id);
@@ -772,6 +777,25 @@ function certSheet() {
     c.sha256 ? h('div', { class: 'row' }, h('button', { class: 'chip', onclick: () => { navigator.clipboard.writeText(c.sha256); toast(t('empreinte copiée')); } }, t('copier l\'empreinte'))) : null);
 }
 
+function imageSheet() {
+  const im = state.image || {};
+  const name = /^data:/.test(im.src) ? t('image intégrée à la page') : (im.src || '').replace(/^https?:\/\//, '').split(/[?#]/)[0];
+  const act = async (action) => {
+    closeOverlay();
+    try {
+      await Tabs.image({ id: im.id, src: im.src, action });
+      if (action === 'copy') toast(t('image copiée'));
+    } catch (e) {
+      toast(t('image : {err}', { err: e.message }));
+    }
+  };
+  return h('section', { class: 'sheet image' },
+    h('div', { class: 'grab', onclick: closeOverlay }),
+    h('div', { class: 'dim small pad' }, name),
+    h('button', { class: 'mi', onclick: () => act('save') }, h('span', { class: 'ic' }, '↓'), h('span', { class: 'lab' }, t('Enregistrer l\'image'))),
+    h('button', { class: 'mi', onclick: () => act('copy') }, h('span', { class: 'ic' }, '⧉'), h('span', { class: 'lab' }, t('Copier l\'image'))));
+}
+
 function updateSheet() {
   const u = state.update;
   return h('section', { class: 'sheet' },
@@ -964,7 +988,7 @@ function render() {
     else if (wide) root.append(k(railTab(), 'railtab', 'left'));
 
     if (state.overlay) root.append(k(h('div', { class: 'dim-layer', onclick: closeOverlay }), 'dim', 'fade'));
-    const ov = { terminal: [terminalSheet, 'up'], menu: [menuDrawer, 'pop'], settings: [settingsDrawer, 'pop'], cert: [certSheet, 'up'], tabs: [tabsView, 'zoom'], update: [updateSheet, 'up'], downloads: [downloadsSheet, 'up'] }[state.overlay];
+    const ov = { terminal: [terminalSheet, 'up'], menu: [menuDrawer, 'pop'], settings: [settingsDrawer, 'pop'], cert: [certSheet, 'up'], image: [imageSheet, 'up'], tabs: [tabsView, 'zoom'], update: [updateSheet, 'up'], downloads: [downloadsSheet, 'up'] }[state.overlay];
     if (ov) root.append(k(ov[0](), state.overlay, ov[1]));
   });
   renderFind();

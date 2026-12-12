@@ -54,6 +54,7 @@ const web = {
     const host = url.replace(/^https?:\/\//, '').split('/')[0];
     return { secure: url.startsWith('https:'), issuedTo: host, issuedBy: '(aperçu sans Android)' };
   },
+  async image() { throw new Error('seulement sur Android'); },
   async setZoom() {},
   async setDesktop() {},
   async find() {},

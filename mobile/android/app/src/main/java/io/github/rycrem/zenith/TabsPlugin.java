@@ -14,6 +14,8 @@ import java.util.Locale;
 import java.util.Set;
 import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
@@ -37,6 +39,7 @@ import android.os.Environment;
 import android.provider.MediaStore;
 import android.provider.Settings;
 import android.webkit.JavascriptInterface;
+import android.webkit.MimeTypeMap;
 import androidx.core.content.FileProvider;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -387,6 +390,18 @@ public class TabsPlugin extends Plugin {
             notifyListeners("scroll", o);
         });
 
+        // Appui prolongé sur une image : l'interface propose de l'enregistrer ou de la copier.
+        w.setOnLongClickListener((v) -> {
+            WebView.HitTestResult r = w.getHitTestResult();
+            int type = r.getType();
+            if ((type != WebView.HitTestResult.IMAGE_TYPE && type != WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE) || r.getExtra() == null) return false;
+            JSObject o = new JSObject();
+            o.put("id", id);
+            o.put("src", r.getExtra());
+            notifyListeners("image", o);
+            return true;
+        });
+
         w.addJavascriptInterface(new BlobBridge(id), "ZenithDl");
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             WebViewCompat.addDocumentStartJavaScript(w, NAME_SPY, java.util.Collections.singleton("*"));
@@ -668,6 +683,72 @@ public class TabsPlugin extends Plugin {
         } catch (Exception e) {
             closeSink(token, tabId, mime, e.toString());
         }
+    }
+
+    // Image d'une page (appui prolongé) : save l'enregistre dans Téléchargements, copy la met dans le presse-papiers.
+    @PluginMethod
+    public void image(PluginCall call) {
+        String src = call.getString("src", "");
+        boolean copy = "copy".equals(call.getString("action"));
+        getBridge().executeOnMainThread(() -> {
+            WebView w = tab(call);
+            if (w == null) return;
+            int id = call.getInt("id");
+            boolean priv = Boolean.TRUE.equals(privateTabs.get(id));
+            String agent = w.getSettings().getUserAgentString();
+            String name = URLUtil.guessFileName(src, null, null);
+            if (!copy) {
+                if (src.startsWith("blob:")) {
+                    String token = UUID.randomUUID().toString();
+                    blobMime.put(token, "image/*");
+                    w.evaluateJavascript(blobScript(src, token, name), null);
+                } else if (src.startsWith("data:")) saveData(id, src, name);
+                else download(id, priv, src, agent, null, name);
+                call.resolve();
+                return;
+            }
+            String cookies = priv || src.startsWith("data:") ? null : CookieManager.getInstance().getCookie(src);
+            new Thread(() -> {
+                try {
+                    byte[] bytes;
+                    String mime;
+                    if (src.startsWith("data:")) {
+                        int comma = src.indexOf(',');
+                        mime = src.substring(5, comma).split(";")[0];
+                        bytes = src.substring(0, comma).endsWith(";base64") ? Base64.decode(src.substring(comma + 1), Base64.DEFAULT) : Uri.decode(src.substring(comma + 1)).getBytes(StandardCharsets.UTF_8);
+                    } else if (src.startsWith("http:") || src.startsWith("https:")) {
+                        HttpURLConnection c = (HttpURLConnection) new URL(src).openConnection();
+                        c.setRequestProperty("User-Agent", agent);
+                        if (cookies != null) c.setRequestProperty("Cookie", cookies);
+                        mime = c.getContentType() == null ? "" : c.getContentType().split(";")[0].trim();
+                        try (InputStream in = c.getInputStream(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                            byte[] buf = new byte[16384];
+                            for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
+                            bytes = out.toByteArray();
+                        }
+                    } else {
+                        call.reject("image impossible à copier");
+                        return;
+                    }
+                    File dir = new File(getContext().getCacheDir(), "copie");
+                    dir.mkdirs();
+                    // L'extension donne le type de l'image aux applis où on la colle.
+                    String ext = MimeTypeMap.getSingleton().getExtensionFromMimeType(mime);
+                    File f = new File(dir, "image." + (ext == null ? "png" : ext));
+                    try (FileOutputStream out = new FileOutputStream(f)) {
+                        out.write(bytes);
+                    }
+                    Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f);
+                    getActivity().runOnUiThread(() -> {
+                        ClipboardManager cm = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+                        cm.setPrimaryClip(ClipData.newUri(getContext().getContentResolver(), "image", uri));
+                        call.resolve();
+                    });
+                } catch (Exception e) {
+                    call.reject(e.getMessage() == null ? e.toString() : e.getMessage());
+                }
+            }).start();
+        });
     }
 
     // Appelé par blobScript, dans la page ; un jeton inconnu est refusé.
