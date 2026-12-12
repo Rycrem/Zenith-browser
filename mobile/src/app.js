@@ -1007,6 +1007,11 @@ function sendHitRects() {
   });
 }
 
+// Les zones touchables se mesurent à l'écran : une barre qui glisse ou apparaît encore est mal placée.
+// On les renvoie quand son mouvement se termine (sinon la barre revenue ne répond plus).
+$('#ui').addEventListener('transitionend', sendHitRects);
+$('#ui').addEventListener('animationend', sendHitRects);
+
 Object.assign(app, { vpnConnect, vpnDisconnect, activeTab, open, newTab, closeTab, closeAll, activate, goHome, setSplit, openFind, openSettings, applyTheme, render, findUpdate, installUpdate });
 
 // Fold : en dépliant, le split se propose s'il y a un autre onglet.

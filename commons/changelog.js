@@ -6,6 +6,12 @@
 // 'android' dit à laquelle l'entrée appartient (sans app : les deux, comme avant 0.3.4).
 const CHANGELOG = [
   {
+    version: '0.3.14',
+    app: 'android',
+    notes: ['Sur un site, la barre de recherche, le rond des onglets et ⋮ répondent de nouveau au toucher après que la barre s\'est cachée puis est revenue.'],
+    en: ['On a site, the search bar, the tab count circle and ⋮ respond to taps again after the bar has hidden and come back.'],
+  },
+  {
     version: '0.3.13',
     app: 'android',
     notes: [
