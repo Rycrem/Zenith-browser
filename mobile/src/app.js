@@ -719,7 +719,7 @@ function settingsPages() {
       V.PROVIDERS.filter((p) => !(state.vpnApps || []).some((a) => V.providerOfApp(a) === p)).map((p) => row(p.name, null, opt(vp === p && !s().vpnApp ? t('● choisi') : t('choisir'), `vpn use ${p.id}`, vp === p && !s().vpnApp))),
     ]],
     fold: [t('Écran pliable'), '▭', () => [
-      row(t('En dépliant'), null, opt(t('même onglet'), '', !s().foldSplit), opt(t('proposer le split'), '', s().foldSplit)),
+      row(t('En dépliant'), null, opt(t('même onglet'), '', !s().foldAutoSplit), opt(t('proposer le split'), '', s().foldAutoSplit)),
       row(t('Colonne d\'onglets'), t('écran ouvert'), opt(t('activée'), '', s().rail), opt(t('désactivée'), '', !s().rail)),
     ]],
     privacy: [t('Confidentialité'), '⛨', () => [
@@ -741,10 +741,10 @@ function settingsDrawer() {
   // Le pli : deux réglages sans commande, changés directement.
   const foldFix = (el) => {
     el.querySelectorAll('.opt').forEach((b) => {
-      if (/proposer le split|propose split/.test(b.textContent)) b.onclick = () => { s().foldSplit = true; store.save(); render(); };
+      if (/proposer le split|propose split/.test(b.textContent)) b.onclick = () => { s().foldAutoSplit = true; store.save(); render(); };
       else if (/^(Zenith seulement|Zenith only)$/.test(b.textContent)) b.onclick = () => { s().vpnScope = 'zenith'; store.save(); if (state.wgOn) vpnConnect().catch((e) => toast(e.message)); render(); };
       else if (/^(tout le téléphone|whole phone)$/.test(b.textContent)) b.onclick = () => { s().vpnScope = 'all'; store.save(); if (state.wgOn) vpnConnect().catch((e) => toast(e.message)); render(); };
-      else if (/même onglet|same tab/.test(b.textContent)) b.onclick = () => { s().foldSplit = false; store.save(); render(); };
+      else if (/même onglet|same tab/.test(b.textContent)) b.onclick = () => { s().foldAutoSplit = false; store.save(); render(); };
     });
     const rows = el.querySelectorAll('.srow');
     if (page === 'fold' && rows[1]) rows[1].querySelectorAll('.opt').forEach((b, i) => { b.onclick = () => { s().rail = i === 0; store.save(); render(); }; });
@@ -1014,7 +1014,8 @@ $('#ui').addEventListener('animationend', sendHitRects);
 
 Object.assign(app, { vpnConnect, vpnDisconnect, activeTab, open, newTab, closeTab, closeAll, activate, goHome, setSplit, openFind, openSettings, applyTheme, render, findUpdate, installUpdate });
 
-// Fold : en dépliant, le split se propose s'il y a un autre onglet.
+// Fold : en dépliant, on garde l'onglet en grand ; le split ne s'ouvre seul que si le réglage le demande
+// (foldAutoSplit, nouveau nom pour que l'ancien foldSplit enregistré à oui ne compte plus).
 let wasOpen = isOpen();
 let lastWidth = window.innerWidth;
 window.addEventListener('resize', () => {
@@ -1022,7 +1023,7 @@ window.addEventListener('resize', () => {
   if (window.innerWidth === lastWidth && state.overlay === 'terminal') return placeKeyboard();
   lastWidth = window.innerWidth;
   const now = isOpen();
-  if (now && !wasOpen && s().foldSplit && state.tabs.filter((x) => x.url).length > 1 && !state.split.on) setSplit(true);
+  if (now && !wasOpen && s().foldAutoSplit && state.tabs.filter((x) => x.url).length > 1 && !state.split.on) setSplit(true);
   if (!now && state.split.on) state.split = { on: false, other: null, focus: 0 };
   wasOpen = now;
   render();

@@ -6,6 +6,12 @@
 // 'android' dit à laquelle l'entrée appartient (sans app : les deux, comme avant 0.3.4).
 const CHANGELOG = [
   {
+    version: '0.3.15',
+    app: 'android',
+    notes: ['Écran pliable : en dépliant, Zenith garde l\'onglet en grand au lieu de passer en split. Le split reste dans le menu, et « proposer le split » dans Paramètres > Écran pliable.'],
+    en: ['Foldable screen: unfolding keeps the tab full size instead of switching to split view. Split is still in the menu, and "propose split" in Settings > Foldable screen.'],
+  },
+  {
     version: '0.3.14',
     app: 'android',
     notes: ['Sur un site, la barre de recherche, le rond des onglets et ⋮ répondent de nouveau au toucher après que la barre s\'est cachée puis est revenue.'],
