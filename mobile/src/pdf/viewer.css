@@ -1,8 +1,8 @@
 html, body { margin: 0; height: 100%; background: #2b2f36; font: 14px system-ui, sans-serif; color: #e6e6e6; }
 #box { position: absolute; inset: 0; overflow: auto; -webkit-overflow-scrolling: touch; }
-#viewer { padding: 8px 0 64px; transform-origin: 0 0; }
+#viewer { padding: 8px 0 96px; transform-origin: 0 0; }
 .pdfViewer .page { margin: 0 auto 8px; border: 0; box-shadow: 0 1px 4px rgba(0, 0, 0, .4); }
-#bar { position: fixed; z-index: 2; right: 10px; bottom: 10px; display: flex; gap: 4px; align-items: center; padding: 4px 6px; border-radius: 18px; background: rgba(20, 22, 27, .85); }
+#bar { position: fixed; z-index: 2; right: 10px; top: 10px; display: flex; gap: 4px; align-items: center; padding: 4px 6px; border-radius: 18px; background: rgba(20, 22, 27, .85); }
 #bar button, #bar a { min-width: 32px; height: 28px; border: 0; border-radius: 14px; background: none; color: inherit; font: inherit; font-size: 18px; line-height: 28px; text-align: center; text-decoration: none; }
 #bar button:active, #bar a:active { background: rgba(255, 255, 255, .15); }
 #pages { padding: 0 6px; font-variant-numeric: tabular-nums; }

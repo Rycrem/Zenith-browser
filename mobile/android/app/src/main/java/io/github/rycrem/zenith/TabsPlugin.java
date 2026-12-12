@@ -363,6 +363,30 @@ public class TabsPlugin extends Plugin {
             notifyListeners("find", o);
         });
 
+        // Défilement : l'interface cache la barre de recherche quand on descend, la remontre quand on remonte.
+        // Un message par mouvement (sens tenu sur 16 dp), pas à chaque pixel ; en haut de la page, toujours « up ».
+        float th = 16 * getContext().getResources().getDisplayMetrics().density;
+        int[] acc = {0};
+        long[] lastAt = {0};
+        boolean[] sent = {false};
+        w.setOnScrollChangeListener((v, x, y, ox, oy) -> {
+            int dy = y - oy;
+            if (dy == 0) return;
+            long now = System.currentTimeMillis();
+            if (now - lastAt[0] > 300 || (dy > 0) != (acc[0] > 0)) {
+                acc[0] = 0;
+                sent[0] = false;
+            }
+            lastAt[0] = now;
+            acc[0] += dy;
+            if (sent[0] || (Math.abs(acc[0]) < th && y > 0)) return;
+            sent[0] = true;
+            JSObject o = new JSObject();
+            o.put("id", id);
+            o.put("dir", y <= 0 || acc[0] < 0 ? "up" : "down");
+            notifyListeners("scroll", o);
+        });
+
         w.addJavascriptInterface(new BlobBridge(id), "ZenithDl");
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             WebViewCompat.addDocumentStartJavaScript(w, NAME_SPY, java.util.Collections.singleton("*"));

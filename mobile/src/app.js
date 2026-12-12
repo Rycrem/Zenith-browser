@@ -49,6 +49,7 @@ const state = {
   vpnApps: null,
   vpnOn: false,
   zoom: 100,
+  barHidden: false, // barre de recherche cachée en descendant dans la page
 };
 
 const app = { state };
@@ -108,6 +109,7 @@ function activate(id) {
   if (state.split.on && state.split.focus === 1) state.split.other = id;
   else state.active = id;
   state.find = null;
+  state.barHidden = false;
   saveSession();
   render();
 }
@@ -193,6 +195,7 @@ Tabs.addListener('page', (e) => {
   const tab = tabById(e.id);
   if (!tab) return;
   Object.assign(tab, { url: e.url || tab.url, title: e.title || tab.title, loading: e.loading, canBack: e.canBack, canForward: e.canForward });
+  if (e.loading) state.barHidden = false;
   if (!e.loading && !tab.private) store.addHistory(tab.url, tab.title);
   if (!e.loading) saveSession();
   render();
@@ -204,6 +207,18 @@ Tabs.addListener('progress', (e) => {
   tab.loading = e.progress < 100;
   const bar = document.querySelector(`[data-progress="${e.id}"]`);
   if (bar) bar.style.width = tab.loading ? `${e.progress}%` : '0';
+});
+// Défilement d'une page affichée : vers le bas, la barre de recherche s'efface ; vers le haut, elle revient.
+// Elle reste là quand un panneau, la recherche dans la page ou une réponse est ouvert.
+Tabs.addListener('scroll', (e) => {
+  const ft = focusedTab();
+  const shownIds = [state.active, state.split.on ? state.split.other : null];
+  if (!shownIds.includes(e.id)) return;
+  const hide = e.dir === 'down' && !state.overlay && !state.find && !(ft && ft.output);
+  if (hide === state.barHidden) return;
+  state.barHidden = hide;
+  for (const el of document.querySelectorAll('#ui .pill-slot')) el.classList.toggle('hide', hide);
+  sendHitRects();
 });
 Tabs.addListener('icon', (e) => {
   const tab = tabById(e.id);
@@ -301,6 +316,7 @@ Tabs.addListener('back', () => {
 async function openOverlay(name) {
   if (name === 'tabs') await snap(focusedTab());
   state.overlay = name;
+  state.barHidden = false;
   render();
   if (name === 'downloads') refreshDownloads();
 }
@@ -917,12 +933,13 @@ function render() {
   if (state.overlay !== 'settings') state.shownSettings = undefined;
   patch(root, () => {
     const area = { x: left, y: 0, w: window.innerWidth - left, h: window.innerHeight };
-    // Les pages s'arrêtent au-dessus de la barre de recherche, qui a son propre fond.
-    const pageH = area.h - BAR;
+    // Les pages prennent tout l'écran : la barre de recherche flotte par-dessus.
+    if (state.overlay || state.find || (focusedTab() && focusedTab().output)) state.barHidden = false;
+    const hide = state.barHidden ? ' hide' : '';
     const shown = state.split.on && wide ? [tab, tabById(state.split.other)] : [tab];
     shown.forEach((x, i) => {
       const w = area.w / shown.length;
-      const box = { x: area.x + i * w, y: 0, w, h: x && x.url && !x.sslError ? pageH : area.h };
+      const box = { x: area.x + i * w, y: 0, w, h: area.h };
       const style = `left:${box.x}px;top:0;width:${box.w}px;height:${box.h}px`;
       if (x && x.url && !x.sslError) {
         ensureView(x);
@@ -932,17 +949,16 @@ function render() {
       }
       if (shown.length > 1) {
         const focus = () => { state.split.focus = i; };
-        root.append(k(h('div', { class: 'pill-slot mini', style: `left:${box.x}px;width:${box.w}px` }, pill(x, { mini: true, n: i + 1, active: state.split.focus === i, onFocus: focus })), `pill-${i}`, 'rise'));
+        root.append(k(h('div', { class: `pill-slot mini${hide}`, style: `left:${box.x}px;width:${box.w}px` }, pill(x, { mini: true, n: i + 1, active: state.split.focus === i, onFocus: focus })), `pill-${i}`, 'rise'));
       }
     });
     // Réponse d'une commande : un volet qui monte au-dessus de la pastille ; ✕ ou un toucher à côté le ferme.
-    if (panes.length) root.append(k(h('div', { class: 'bar-bg', style: `left:${area.x}px;width:${area.w}px;height:${BAR}px` }), 'barbg', 'fade'));
     const ft = focusedTab();
     if (ft && ft.output && !state.overlay) {
       root.append(k(h('div', { class: 'dim-layer', onclick: () => showOutput(ft, null) }), 'outdim', 'fade'));
       root.append(k(outputSheet(ft), `out-${ft.output.n}`, 'up'));
     }
-    if (shown.length === 1) root.append(k(h('div', { class: `pill-slot${wide ? ' wide' : ''}`, style: `left:${area.x}px;width:${area.w}px` }, pill(tab, { wide })), 'pill', 'rise'));
+    if (shown.length === 1) root.append(k(h('div', { class: `pill-slot${wide ? ' wide' : ''}${hide}`, style: `left:${area.x}px;width:${area.w}px` }, pill(tab, { wide })), 'pill', 'rise'));
     if (showRail) root.append(k(rail(), 'rail', 'left'));
     // Colonne repliée : une languette sur le bord gauche la rouvre.
     else if (wide) root.append(k(railTab(), 'railtab', 'left'));
@@ -962,7 +978,7 @@ function render() {
 
 function sendHitRects() {
   requestAnimationFrame(() => {
-    const rects = [...document.querySelectorAll('.hit')].filter((el) => !el.closest('.leave')).map((el) => el.getBoundingClientRect()).map((r) => ({ x: r.left, y: r.top, w: r.width, h: r.height }));
+    const rects = [...document.querySelectorAll('.hit')].filter((el) => !el.closest('.leave') && !el.closest('.pill-slot.hide')).map((el) => el.getBoundingClientRect()).map((r) => ({ x: r.left, y: r.top, w: r.width, h: r.height }));
     Tabs.setHitRects({ rects, ratio: window.devicePixelRatio, all: !!state.overlay || !state.pagesShown || !!(focusedTab() && focusedTab().output) });
   });
 }
