@@ -6,6 +6,12 @@
 // 'android' dit à laquelle l'entrée appartient (sans app : les deux, comme avant 0.3.4).
 const CHANGELOG = [
   {
+    version: '0.3.16',
+    app: 'android',
+    notes: ['Barre de recherche : comme sur PC, la flèche ⌄ la range et la languette orange au bas de l\'écran la ressort. Elle ne se cache plus en faisant défiler la page.'],
+    en: ['Search bar: like on PC, the ⌄ arrow tucks it away and the orange tab at the bottom of the screen brings it back. Scrolling the page no longer hides it.'],
+  },
+  {
     version: '0.3.15',
     app: 'android',
     notes: ['Écran pliable : en dépliant, Zenith garde l\'onglet en grand au lieu de passer en split. Le split reste dans le menu, et « proposer le split » dans Paramètres > Écran pliable.'],

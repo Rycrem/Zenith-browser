@@ -64,7 +64,7 @@ input { font: inherit; color: var(--t); background: none; border: 0; outline: no
 
 /* Pastille */
 .pill-slot { position: absolute; bottom: 14px; display: flex; justify-content: center; padding: 0 14px; pointer-events: none; }
-/* Barre cachée en descendant dans la page : elle glisse sous le bord de l'écran (sur l'enfant, l'animation d'entrée tient le transform du bloc). */
+/* Barre rangée par sa flèche : elle glisse sous le bord de l'écran (sur l'enfant, l'animation d'entrée tient le transform du bloc). */
 .pill-slot > * { transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.22s; }
 .pill-slot.hide > * { transform: translateY(calc(100% + 24px)); opacity: 0; pointer-events: none !important; }
 .pill-slot.hide * { pointer-events: none !important; }
@@ -100,6 +100,13 @@ input { font: inherit; color: var(--t); background: none; border: 0; outline: no
 .lock.big svg { width: 20px; height: 20px; }
 .zbtn { flex: none; width: 40px; height: 40px; border-radius: 20px; background: var(--a); color: #13161B; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center; }
 .mini .zbtn { width: 32px; height: 32px; }
+.tuck { flex: none; width: 30px; height: 38px; color: var(--d); display: flex; align-items: center; justify-content: center; }
+.tuck svg { width: 20px; height: 20px; }
+.mini .tuck { width: 24px; }
+/* Languette de la barre rangée, au bord bas de l'écran */
+.bar-tab { position: absolute; bottom: 0; width: 76px; height: 28px; pointer-events: auto; background: var(--glass); border: 1px solid #2B3340; border-bottom: 0; border-radius: 14px 14px 0 0; box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.3); color: var(--a); display: flex; align-items: center; justify-content: center; }
+.bar-tab svg { width: 18px; height: 18px; }
+:root[data-mode="jour"] .bar-tab { border-color: var(--line); }
 .more { flex: none; width: 26px; height: 38px; font: 900 20px Inter, Roboto, sans-serif; display: flex; align-items: center; justify-content: center; }
 .more.on { color: var(--a); background: #2A2113; border-radius: 13px; }
 
