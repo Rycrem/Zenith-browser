@@ -42,7 +42,9 @@ const state = {
   active: null,
   nextId: 1,
   split: { on: false, other: null, focus: 0 },
-  overlay: null, // 'terminal' | 'menu' | 'settings' | 'cert' | 'tabs' | 'image'
+  overlay: null, // 'terminal' | 'menu' | 'settings' | 'cert' | 'tabs' | 'image' | 'auth'
+  auth: null, // authentification HTTP affichée : { key, id, host, realm, url }
+  authQueue: [], // les suivantes, une à la fois
   settingsPage: null,
   find: null, // { text, active, count }
   outN: 0,
@@ -226,6 +228,11 @@ Tabs.addListener('sslError', (e) => {
   tab.sslError = { url: e.url, certificate: e.certificate };
   render();
 });
+// Site protégé par une authentification HTTP (Elasticsearch…) : Zenith demande le nom d'utilisateur et le mot de passe.
+Tabs.addListener('httpAuth', (e) => {
+  state.authQueue.push(e);
+  if (!state.auth) nextAuth();
+});
 Tabs.addListener('find', (e) => {
   if (state.find) {
     Object.assign(state.find, { active: e.active, count: e.count });
@@ -359,8 +366,24 @@ function downloadsSheet() {
       : h('p', { class: 'dim pad' }, t('Aucun téléchargement pour l\'instant.'))));
 }
 
+function nextAuth() {
+  state.auth = state.authQueue.shift() || null;
+  if (state.auth) openOverlay('auth');
+  else render();
+}
+
+// values : { user, pass }, ou null pour annuler (la page 401 du site s'affiche).
+function answerAuth(values) {
+  const a = state.auth;
+  if (!a) return;
+  Tabs.httpAuth(values ? { key: a.key, user: values.user, pass: values.pass } : { key: a.key }).catch(() => {});
+  state.overlay = null;
+  nextAuth();
+}
+
 function closeOverlay() {
   if (!state.overlay) return;
+  if (state.overlay === 'auth') return answerAuth(null);
   state.overlay = null;
   state.settingsPage = null;
   render();
@@ -771,6 +794,24 @@ function certSheet() {
     c.sha256 ? h('div', { class: 'row' }, h('button', { class: 'chip', onclick: () => { navigator.clipboard.writeText(c.sha256); toast(t('empreinte copiée')); } }, t('copier l\'empreinte'))) : null);
 }
 
+function authSheet() {
+  const a = state.auth || {};
+  // Saisie et champ actif gardés dans state.auth : un render() (page qui charge…) refait la carte sans les perdre.
+  const send = (e) => { e.preventDefault(); answerAuth({ user: $('#auth-user').value, pass: $('#auth-pass').value }); };
+  return h('section', { class: 'sheet auth' },
+    h('div', { class: 'grab' }),
+    h('div', { class: 'cert-head' }, h('span', { class: 'lock big', html: ICON.lock }),
+      h('div', {}, h('b', {}, t('Connexion requise')), h('div', { class: 'dim small' }, t('{host} demande un nom d\'utilisateur et un mot de passe.', { host: a.host })))),
+    a.realm ? h('p', { class: 'dim small' }, t('Message du site : {realm}', { realm: a.realm })) : null,
+    /^http:/i.test(a.url || '') ? h('p', { class: 'small err' }, t('Connexion non sécurisée (HTTP) : le mot de passe passe en clair sur le réseau.')) : null,
+    h('form', { class: 'auth-form', onsubmit: send },
+      h('label', {}, h('span', { class: 'dim small' }, t('Nom d\'utilisateur')), h('input', { id: 'auth-user', value: a.user || '', oninput: (e) => { a.user = e.target.value; }, onfocus: () => { a.focus = 'user'; }, autocomplete: 'username', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'next' })),
+      h('label', {}, h('span', { class: 'dim small' }, t('Mot de passe')), h('input', { id: 'auth-pass', type: 'password', value: a.pass || '', oninput: (e) => { a.pass = e.target.value; }, onfocus: () => { a.focus = 'pass'; }, autocomplete: 'current-password', enterkeyhint: 'go' })),
+      h('div', { class: 'row' },
+        h('button', { type: 'submit', class: 'chip upd-go' }, t('Se connecter')),
+        h('button', { type: 'button', class: 'chip', onclick: () => answerAuth(null) }, t('Annuler')))));
+}
+
 function imageSheet() {
   const im = state.image || {};
   const name = /^data:/.test(im.src) ? t('image intégrée à la page') : (im.src || '').replace(/^https?:\/\//, '').split(/[?#]/)[0];
@@ -985,7 +1026,7 @@ function render() {
     else if (wide) root.append(k(railTab(), 'railtab', 'left'));
 
     if (state.overlay) root.append(k(h('div', { class: 'dim-layer', onclick: closeOverlay }), 'dim', 'fade'));
-    const ov = { terminal: [terminalSheet, 'up'], menu: [menuDrawer, 'pop'], settings: [settingsDrawer, 'pop'], cert: [certSheet, 'up'], image: [imageSheet, 'up'], tabs: [tabsView, 'zoom'], update: [updateSheet, 'up'], downloads: [downloadsSheet, 'up'] }[state.overlay];
+    const ov = { terminal: [terminalSheet, 'up'], menu: [menuDrawer, 'pop'], settings: [settingsDrawer, 'pop'], cert: [certSheet, 'up'], image: [imageSheet, 'up'], tabs: [tabsView, 'zoom'], update: [updateSheet, 'up'], downloads: [downloadsSheet, 'up'], auth: [authSheet, 'up'] }[state.overlay];
     if (ov) root.append(k(ov[0](), state.overlay, ov[1]));
   });
   renderFind();
@@ -995,6 +1036,7 @@ function render() {
   state.pagesShown = panes.length > 0;
   sendHitRects();
   if (state.overlay === 'terminal') setTimeout(() => { const i = $('#cmd'); if (i && document.activeElement !== i) i.focus(); }, 0);
+  if (state.overlay === 'auth') setTimeout(() => { const i = $(`#auth-${state.auth && state.auth.focus === 'pass' ? 'pass' : 'user'}`); if (i && !document.activeElement.closest('.auth')) i.focus(); }, 0);
 }
 
 function sendHitRects() {
@@ -1017,7 +1059,7 @@ let wasOpen = isOpen();
 let lastWidth = window.innerWidth;
 window.addEventListener('resize', () => {
   // Seule la hauteur change (clavier) : on ne refait pas l'interface pendant la saisie.
-  if (window.innerWidth === lastWidth && state.overlay === 'terminal') return placeKeyboard();
+  if (window.innerWidth === lastWidth && (state.overlay === 'terminal' || state.overlay === 'auth')) return placeKeyboard();
   lastWidth = window.innerWidth;
   const now = isOpen();
   if (now && !wasOpen && s().foldAutoSplit && state.tabs.filter((x) => x.url).length > 1 && !state.split.on) setSplit(true);

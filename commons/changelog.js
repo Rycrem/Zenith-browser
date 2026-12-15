@@ -6,6 +6,18 @@
 // 'android' dit à laquelle l'entrée appartient (sans app : les deux, comme avant 0.3.4).
 const CHANGELOG = [
   {
+    version: '0.3.17',
+    app: 'android',
+    notes: ['Un site qui demande un nom d\'utilisateur et un mot de passe (authentification HTTP, comme Elasticsearch) ouvre maintenant une fenêtre de connexion au lieu de rester bloqué. Annuler affiche la réponse du site.'],
+    en: ['A site that asks for a username and password (HTTP authentication, like Elasticsearch) now opens a sign-in box instead of getting stuck. Cancel shows the site\'s answer.'],
+  },
+  {
+    version: '0.3.9',
+    app: 'pc',
+    notes: ['Un site ou un proxy qui demande un nom d\'utilisateur et un mot de passe (authentification HTTP, comme Elasticsearch) ouvre maintenant une fenêtre de connexion, dans les onglets, le split et les applis. Annuler affiche la réponse du site.'],
+    en: ['A site or proxy that asks for a username and password (HTTP authentication, like Elasticsearch) now opens a sign-in box, in tabs, split view and apps. Cancel shows the site\'s answer.'],
+  },
+  {
     version: '0.3.16',
     app: 'android',
     notes: ['Barre de recherche : comme sur PC, la flèche ⌄ la range et la languette orange au bas de l\'écran la ressort. Elle ne se cache plus en faisant défiler la page.'],

@@ -31,6 +31,7 @@ const web = {
     this.frames.delete(id);
   },
   async go() {},
+  async httpAuth() {},
   async layout({ panes }) {
     for (const f of this.frames.values()) f.style.display = 'none';
     for (const p of panes) {

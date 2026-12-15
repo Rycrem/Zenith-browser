@@ -174,6 +174,7 @@ app.whenReady().then(async () => {
   dl.setupDownloads();
   permissions.setupPermissions();
   require('./security/certificates').watchCertificates(state.ses);
+  require('./security/http-auth').setupHttpAuth();
   webauthn.setupWebAuthn();
   googleLogin.setupGoogleLogin();
   menu.buildMenu();

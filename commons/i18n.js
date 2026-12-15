@@ -1100,6 +1100,15 @@
     'Mot de passe incorrect, réessayer :': 'Wrong password, try again:',
     'Ce PDF est protégé par un mot de passe :': 'This PDF is password protected:',
     'PDF illisible : {err}': 'Cannot read this PDF: {err}',
+    'Connexion requise': 'Sign in required',
+    'Connexion au proxy': 'Proxy sign in',
+    '{host} demande un nom d\'utilisateur et un mot de passe.': '{host} is asking for a username and password.',
+    'Le proxy {host} demande un nom d\'utilisateur et un mot de passe.': 'The proxy {host} is asking for a username and password.',
+    'Message du site : {realm}': 'Site message: {realm}',
+    'Connexion non sécurisée (HTTP) : le mot de passe passe en clair sur le réseau.': 'Insecure connection (HTTP): the password is sent unencrypted over the network.',
+    'Nom d\'utilisateur': 'Username',
+    'Mot de passe': 'Password',
+    'Se connecter': 'Sign in',
   };
 
   let lang = 'fr';

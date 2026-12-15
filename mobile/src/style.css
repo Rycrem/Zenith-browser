@@ -218,6 +218,10 @@ button.line { color: var(--t); padding: 5px 0; border-bottom: 1px solid var(--li
 #toast.on { opacity: 1; transform: translate(-50%, 0); }
 /* Mise à jour disponible au démarrage : vert, comme le bouton update du PC. */
 .upd-ic { flex: none; width: 44px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--g) 16%, transparent); color: var(--g); font-size: 22px; font-weight: 700; }
+.auth-form label { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
+.auth-form input { padding: 9px 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; caret-color: var(--a); }
+.auth-form input:focus { border-color: var(--a); }
+.sheet.auth p { margin-top: 4px; }
 .upd-go { background: var(--g); color: #13161B; border-color: var(--g); }
 
 /* Menu ⋮ : un panneau au-dessus de la pastille, pas toute la hauteur ; icônes plus grandes. */
