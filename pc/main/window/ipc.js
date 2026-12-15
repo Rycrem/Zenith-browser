@@ -461,7 +461,7 @@ function setupIpc() {
   onPopup('panel:act', (e, action, arg) => {
     if (state.findWin && !state.findWin.win.isDestroyed() && e.sender === state.findWin.win.webContents) return findInPage.findAction(action, arg);
     if (state.suggest && !state.suggest.win.isDestroyed() && e.sender === state.suggest.win.webContents) return suggestions.suggestAction(action, arg);
-    if (fromModal(e)) return modal.modalAction(action);
+    if (fromModal(e)) return modal.modalAction(action, arg);
     if (outputPanel.isOutput(e.sender)) return action === 'close' && outputPanel.close();
     if (termBar.isBar(e.sender)) return termBar.barAction(String(action), arg);
     if (messengers.isDrawer(e.sender)) return messengers.drawerAction(action);

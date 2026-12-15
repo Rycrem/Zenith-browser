@@ -61,6 +61,7 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.concurrent.ConcurrentHashMap;
+import android.webkit.HttpAuthHandler;
 import android.webkit.WebSettings;
 import android.webkit.WebStorage;
 import android.webkit.WebView;
@@ -112,6 +113,9 @@ public class TabsPlugin extends Plugin {
     private final Map<Integer, WebView> tabs = new HashMap<>();
     private final Map<Integer, Boolean> privateTabs = new HashMap<>();
     private final List<RectF> hitRects = new ArrayList<>();
+    // Authentification HTTP en attente de la réponse de l'interface (nom d'utilisateur, mot de passe).
+    private final Map<Integer, HttpAuthHandler> authPending = new HashMap<>();
+    private int authNext = 1;
     private boolean hitAll = true;
     private boolean routing = false;
     private int keyboard = 0;
@@ -296,6 +300,20 @@ public class TabsPlugin extends Plugin {
             @Override
             public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
                 emitPage(id, view, view.getProgress() < 100);
+            }
+
+            @Override
+            public void onReceivedHttpAuthRequest(WebView view, HttpAuthHandler handler, String host, String realm) {
+                // Site protégé (Basic, Digest… comme Elasticsearch) : l'interface demande les identifiants.
+                int key = authNext++;
+                authPending.put(key, handler);
+                JSObject o = new JSObject();
+                o.put("id", id);
+                o.put("key", key);
+                o.put("host", host);
+                o.put("realm", realm);
+                o.put("url", view.getUrl());
+                notifyListeners("httpAuth", o);
             }
 
             @Override
@@ -883,6 +901,22 @@ public class TabsPlugin extends Plugin {
                 } catch (Exception ignored) {
                     // encore utilisé par une vue en cours de destruction : effacé au prochain lancement
                 }
+            }
+            call.resolve();
+        });
+    }
+
+    // Réponse à une authentification HTTP : user et pass, ou rien pour annuler (la page 401 du site s'affiche).
+    @PluginMethod
+    public void httpAuth(PluginCall call) {
+        Integer key = call.getInt("key");
+        String user = call.getString("user");
+        String pass = call.getString("pass", "");
+        getBridge().executeOnMainThread(() -> {
+            HttpAuthHandler handler = key == null ? null : authPending.remove(key);
+            if (handler != null) {
+                if (user != null) handler.proceed(user, pass);
+                else handler.cancel();
             }
             call.resolve();
         });
