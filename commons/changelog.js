@@ -6,6 +6,18 @@
 // 'android' dit à laquelle l'entrée appartient (sans app : les deux, comme avant 0.3.4).
 const CHANGELOG = [
   {
+    version: '0.3.18',
+    app: 'android',
+    notes: ['Un site qui ne charge pas (adresse introuvable, connexion refusée, hors ligne…) affiche maintenant une page qui explique pourquoi, avec le code d\'erreur, des pistes et un bouton Réessayer.'],
+    en: ['A site that does not load (address not found, connection refused, offline…) now shows a page explaining why, with the error code, tips and a Try again button.'],
+  },
+  {
+    version: '0.3.10',
+    app: 'pc',
+    notes: ['Un site qui ne charge pas (adresse introuvable, connexion refusée, délai dépassé, hors ligne…) affiche maintenant une page qui explique pourquoi, comme Chrome : le code d\'erreur, des pistes et un bouton Réessayer (ou reload). L\'adresse reste dans la barre, dans les onglets, le split, la navigation privée et les applis.'],
+    en: ['A site that does not load (address not found, connection refused, timed out, offline…) now shows a page explaining why, like Chrome: the error code, tips and a Try again button (or reload). The address stays in the bar, in tabs, split view, private browsing and apps.'],
+  },
+  {
     version: '0.3.17',
     app: 'android',
     notes: ['Un site qui demande un nom d\'utilisateur et un mot de passe (authentification HTTP, comme Elasticsearch) ouvre maintenant une fenêtre de connexion au lieu de rester bloqué. Annuler affiche la réponse du site.'],

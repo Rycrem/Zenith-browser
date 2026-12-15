@@ -462,3 +462,16 @@ test('mise à jour : APK de la dernière Release', () => {
   const android = { tag_name: 'android-v0.3.5', assets: [{ name: 'Zenith-0.3.5.apk', browser_download_url: 'y.apk' }] };
   assert.deepStrictEqual(apkUpdate([release, android, { ...android, tag_name: 'android-v0.3.9', draft: true }], '0.3.0'), { version: '0.3.5', url: 'y.apk' });
 });
+
+test('page d\'erreur de chargement : code Chromium, codes d\'Android, erreurs silencieuses', () => {
+  const N = require('../commons/net-errors');
+  assert.strictEqual(N.errorName('net::ERR_NAME_NOT_RESOLVED'), 'ERR_NAME_NOT_RESOLVED');
+  assert.strictEqual(N.errorName('ERR_CONNECTION_REFUSED'), 'ERR_CONNECTION_REFUSED');
+  assert.strictEqual(N.errorName('', -2), 'ERR_NAME_NOT_RESOLVED');
+  assert.strictEqual(N.errorName('bizarre', 99), 'ERR_FAILED');
+  assert.ok(N.isSilent('ERR_ABORTED') && N.isSilent('ERR_BLOCKED_BY_CLIENT'));
+  assert.ok(!N.isSilent('ERR_TIMED_OUT'));
+  assert.strictEqual(N.describe('ERR_NAME_NOT_RESOLVED').title, 'Ce site est inaccessible');
+  assert.strictEqual(N.describe('ERR_QUELCONQUE').code, 'ERR_QUELCONQUE');
+  assert.strictEqual(N.hostOf('http://localhost:8080/x'), 'localhost:8080');
+});

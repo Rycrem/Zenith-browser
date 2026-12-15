@@ -7,6 +7,7 @@ const U = require('../../commons/updates');
 const { notesFor } = require('../../commons/changelog');
 const { THEMES, PRIVATE_ACCENT, accentOf } = require('../../commons/themes');
 const { t, setLang } = require('../../commons/i18n');
+const netErrors = require('../../commons/net-errors');
 const { version } = require('../package.json');
 const store = require('./store');
 const { Tabs, isNative, fetchJson } = require('./native');
@@ -85,7 +86,7 @@ function applyTheme() {
 
 async function newTab(url, opts = {}) {
   const id = state.nextId++;
-  const tab = { id, url: url || null, title: '', icon: null, private: !!opts.private, desktop: false, zoom: 100, loading: !!url, progress: 0, canBack: false, canForward: false, sslError: null, created: !!url };
+  const tab = { id, url: url || null, title: '', icon: null, private: !!opts.private, desktop: false, zoom: 100, loading: !!url, progress: 0, canBack: false, canForward: false, sslError: null, netError: null, created: !!url };
   state.tabs.push(tab);
   if (url) await Tabs.create({ id, url, private: tab.private });
   if (state.split.on) state.split.focus = 0;
@@ -158,6 +159,7 @@ async function open(url, opts = {}) {
   tab.output = null;
   tab.url = url;
   tab.sslError = null;
+  tab.netError = null;
   tab.loading = true;
   if (tab.created) await Tabs.navigate({ id: tab.id, url });
   else await ensureView(tab);
@@ -165,10 +167,18 @@ async function open(url, opts = {}) {
   render();
 }
 
+// Page d'erreur ou non : la page se recharge (↻, « reload », Réessayer).
+function reload(tab) {
+  tab.netError = null;
+  render();
+  return Tabs.go({ id: tab.id, action: 'reload' });
+}
+
 function goHome() {
   const tab = activeTab();
   if (!tab) return;
   tab.url = null;
+  tab.netError = null;
   tab.output = null;
   tab.title = '';
   tab.icon = null;
@@ -198,6 +208,8 @@ Tabs.addListener('page', (e) => {
   const tab = tabById(e.id);
   if (!tab) return;
   Object.assign(tab, { url: e.url || tab.url, title: e.title || tab.title, loading: e.loading, canBack: e.canBack, canForward: e.canForward });
+  // Une autre page (back, lien…) remplace la page d'erreur.
+  if (tab.netError && e.url && e.url !== tab.netError.url) tab.netError = null;
   if (!e.loading && !tab.private) store.addHistory(tab.url, tab.title);
   if (!e.loading) saveSession();
   render();
@@ -226,6 +238,14 @@ Tabs.addListener('sslError', (e) => {
   const tab = tabById(e.id);
   if (!tab) return;
   tab.sslError = { url: e.url, certificate: e.certificate };
+  render();
+});
+// Page qui ne charge pas (site introuvable, hors ligne…) : explication à la place de la page.
+Tabs.addListener('netError', (e) => {
+  const tab = tabById(e.id);
+  const name = netErrors.errorName(e.description, e.code);
+  if (!tab || netErrors.isSilent(name)) return;
+  tab.netError = { url: e.url, name };
   render();
 });
 // Site protégé par une authentification HTTP (Elasticsearch…) : Zenith demande le nom d'utilisateur et le mot de passe.
@@ -538,12 +558,12 @@ function pillBody(tab, opts) {
   h('button', { class: 'addr', onclick: () => { if (opts.onFocus) opts.onFocus(); openTerminal(tab && tab.url ? `go ${tab.url}` : '', true); } },
     tab && tab.url ? [h('span', {}, host(tab.url)), h('span', { class: 'dim' }, tab.url.replace(/^https?:\/\/[^/]+/, '').replace(/\/$/, ''))] : h('span', { class: 'dim' }, t('commande, recherche, adresse'))),
   opts.wide && tab && tab.url ? [
-    h('button', { class: 'nav', 'aria-label': t('recharger'), onclick: () => Tabs.go({ id: tab.id, action: 'reload' }) }, '↻'),
+    h('button', { class: 'nav', 'aria-label': t('recharger'), onclick: () => reload(tab) }, '↻'),
     h('button', { class: 'nav', disabled: !tab.canBack, 'aria-label': t('page précédente'), onclick: () => Tabs.go({ id: tab.id, action: 'back' }) }, '‹'),
     h('button', { class: 'nav', disabled: !tab.canForward, 'aria-label': t('page suivante'), onclick: () => Tabs.go({ id: tab.id, action: 'forward' }) }, '›'),
   ] : null,
   h('button', { class: 'zbtn', 'aria-label': t('terminal'), onclick: () => { if (opts.onFocus) opts.onFocus(); openTerminal(); } }, '>'),
-  tab && tab.url && !tab.sslError ? h('button', { class: 'tuck', 'aria-label': t('Ranger la barre de recherche'), onclick: () => setBarHidden(true), html: ICON.down }) : null,
+  tab && tab.url && !blocked(tab) ? h('button', { class: 'tuck', 'aria-label': t('Ranger la barre de recherche'), onclick: () => setBarHidden(true), html: ICON.down }) : null,
   opts.mini ? h('button', { class: 'more', 'aria-label': t('menu'), onclick: () => { if (opts.onFocus) opts.onFocus(); openOverlay('menu'); } }, '⋮') : null,
   h('i', { class: 'progress', 'data-progress': tab ? tab.id : '', style: `width:${tab && tab.loading ? tab.progress || 5 : 0}%` }));
   return el;
@@ -574,7 +594,24 @@ function outputSheet(tab) {
       : h(l.open ? 'button' : 'div', { class: `line ${l.c || ''}`, onclick: l.open ? () => open(l.open) : null }, l.t)))));
 }
 
+// Certificat refusé ou page qui ne charge pas : un écran à la place de la page.
+const blocked = (tab) => !!(tab.sslError || tab.netError);
+
+// Même texte que le PC (commons/net-errors.js) : « Ce site est inaccessible », la raison, des pistes, le code.
+function netErrorScreen(tab) {
+  const e = netErrors.describe(tab.netError.name);
+  const site = host(tab.netError.url);
+  return h('div', { class: 'home error' },
+    h('div', { class: 'big-lock neterr' }, '!'),
+    h('h2', {}, t(e.title)),
+    h('p', {}, t(e.reason, { host: site })),
+    e.tips.length ? [h('p', { class: 'dim' }, t('Essaie ceci :')), h('ul', { class: 'notes' }, e.tips.map((x) => h('li', {}, t(x))))] : null,
+    h('p', { class: 'dim' }, e.code),
+    h('div', { class: 'row' }, h('button', { class: 'chip acc-bg', onclick: () => reload(tab) }, t('Réessayer'))));
+}
+
 function errorScreen(tab) {
+  if (!tab.sslError) return netErrorScreen(tab);
   return h('div', { class: 'home error' },
     h('div', { class: 'big-lock', html: ICON.open }),
     h('h2', {}, t('Votre connexion n\'est pas privée')),
@@ -995,17 +1032,17 @@ function render() {
     // Les pages prennent tout l'écran : la barre de recherche flotte par-dessus.
     const shown = state.split.on && wide ? [tab, tabById(state.split.other)] : [tab];
     // Barre rangée (flèche ⌄) : seulement sur une page, et jamais avec un panneau, la recherche ou une réponse ouverts.
-    if (state.overlay || state.find || (focusedTab() && focusedTab().output) || !shown.some((x) => x && x.url && !x.sslError)) state.barHidden = false;
+    if (state.overlay || state.find || (focusedTab() && focusedTab().output) || !shown.some((x) => x && x.url && !blocked(x))) state.barHidden = false;
     const hide = state.barHidden ? ' hide' : '';
     shown.forEach((x, i) => {
       const w = area.w / shown.length;
       const box = { x: area.x + i * w, y: 0, w, h: area.h };
       const style = `left:${box.x}px;top:0;width:${box.w}px;height:${box.h}px`;
-      if (x && x.url && !x.sslError) {
+      if (x && x.url && !blocked(x)) {
         ensureView(x);
         panes.push({ id: x.id, ...box });
       } else {
-        root.append(k(h('div', { class: 'screen', style }, x && x.sslError ? errorScreen(x) : homeScreen()), `screen-${x ? x.id : 0}-${x && x.sslError ? 'err' : 'home'}`, 'fade'));
+        root.append(k(h('div', { class: 'screen', style }, x && blocked(x) ? errorScreen(x) : homeScreen()), `screen-${x ? x.id : 0}-${x && blocked(x) ? 'err' : 'home'}`, 'fade'));
       }
       if (shown.length > 1) {
         const focus = () => { state.split.focus = i; };
@@ -1051,7 +1088,7 @@ function sendHitRects() {
 $('#ui').addEventListener('transitionend', sendHitRects);
 $('#ui').addEventListener('animationend', sendHitRects);
 
-Object.assign(app, { vpnConnect, vpnDisconnect, activeTab, open, newTab, closeTab, closeAll, activate, goHome, setSplit, openFind, openSettings, applyTheme, render, findUpdate, installUpdate });
+Object.assign(app, { reload, vpnConnect, vpnDisconnect, activeTab, open, newTab, closeTab, closeAll, activate, goHome, setSplit, openFind, openSettings, applyTheme, render, findUpdate, installUpdate });
 
 // Fold : en dépliant, on garde l'onglet en grand ; le split ne s'ouvre seul que si le réglage le demande
 // (foldAutoSplit, nouveau nom pour que l'ancien foldSplit enregistré à oui ne compte plus).
@@ -1078,7 +1115,7 @@ async function start() {
   const launch = started.url;
   // Les onglets de la dernière fois : leur page se charge quand on les affiche.
   for (const url of store.data.session) {
-    state.tabs.push({ id: state.nextId++, url, title: host(url), icon: null, private: false, desktop: false, zoom: 100, loading: false, progress: 0, canBack: false, canForward: false, sslError: null, created: false });
+    state.tabs.push({ id: state.nextId++, url, title: host(url), icon: null, private: false, desktop: false, zoom: 100, loading: false, progress: 0, canBack: false, canForward: false, sslError: null, netError: null, created: false });
   }
   // Au démarrage : un nouvel onglet ; les autres ne se chargent qu'une fois ouverts.
   await newTab(launch || null);

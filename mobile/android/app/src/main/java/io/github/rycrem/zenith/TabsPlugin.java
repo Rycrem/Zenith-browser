@@ -54,6 +54,7 @@ import android.webkit.CookieManager;
 import android.webkit.SslErrorHandler;
 import android.webkit.URLUtil;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.provider.OpenableColumns;
@@ -314,6 +315,18 @@ public class TabsPlugin extends Plugin {
                 o.put("realm", realm);
                 o.put("url", view.getUrl());
                 notifyListeners("httpAuth", o);
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest req, WebResourceError err) {
+                // Page qui ne charge pas (site introuvable, hors ligne…) : l'interface affiche l'explication.
+                if (!req.isForMainFrame()) return;
+                JSObject o = new JSObject();
+                o.put("id", id);
+                o.put("url", req.getUrl().toString());
+                o.put("code", err.getErrorCode());
+                o.put("description", String.valueOf(err.getDescription()));
+                notifyListeners("netError", o);
             }
 
             @Override

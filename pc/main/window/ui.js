@@ -166,9 +166,9 @@ function sendStateNow() {
     // Sous Windows, hors plein écran, le seul onglet de la fenêtre la déplace comme sa barre de titre.
     windowHandle: process.platform === 'win32' && state.tabs.length === 1 && !state.win.isFullScreen(),
     status: {
-      mode: tab.screen ? tabList.tabTitle(tab).split(':')[0].toUpperCase() : 'SITE',
+      mode: tab.screen && tab.screen.kind !== 'neterr' ? tabList.tabTitle(tab).split(':')[0].toUpperCase() : 'SITE',
       host: hostLabel(tab),
-      url: tab.screen && tab.screen.kind !== 'tty' && tab.screen.kind !== 'cert' ? '' : tab.url,
+      url: keepsUrl(tab) ? tab.url : '',
       fav: favHere ? favHere.path : null,
       split: state.panes.length > 1,
       devtools: tab.devOpen ? (tab.devWin ? 'detached' : 'docked') : null,
@@ -194,10 +194,13 @@ function lastDownload() {
   return { startedAt: d.startedAt || 0, progress: d.state === 'progressing' && d.total > 0 ? Math.min(1, d.received / d.total) : null };
 }
 
+// Écrans qui gardent l'adresse de la page dans la barre : texte (tty), certificat refusé, page qui ne charge pas.
+const keepsUrl = (tab) => !tab.screen || ['tty', 'cert', 'neterr'].includes(tab.screen.kind);
+
 // Barre d'adresse d'un écran : l'adresse (vide sur un écran du terminal), le favori qui y mène,
 // site : une page qu'on peut ajouter aux favoris, install : un site qu'on peut installer comme appli.
 function barOf(tab) {
-  const url = tab.screen && tab.screen.kind !== 'tty' && tab.screen.kind !== 'cert' ? '' : tab.url;
+  const url = keepsUrl(tab) ? tab.url : '';
   const here = (!tab.screen || tab.screen.kind === 'tty') && fav.findByUrl(state.favorites.data.tree, tab.url);
   const cert = !tab.screen || tab.screen.kind === 'tty' ? require('../security/certificates').certState(tab) : null;
   return { url, fav: here ? here.path : null, site: !tab.screen, install: pwa.canInstall(tab), cert };
@@ -206,7 +209,7 @@ function barOf(tab) {
 // Ce qui suit « @ » dans l'invite : le site, l'écran, ou l'IA de la discussion.
 function hostLabel(tab) {
   if (tab.screen && tab.screen.kind === 'ai') return tab.screen.provider.toLowerCase();
-  return tab.screen && tab.screen.kind !== 'tty' && tab.screen.kind !== 'cert' ? tabList.tabTitle(tab) : hostOf(tab.url);
+  return keepsUrl(tab) ? hostOf(tab.url) : tabList.tabTitle(tab);
 }
 
 function hostOf(url) {

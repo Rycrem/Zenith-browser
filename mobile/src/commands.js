@@ -131,10 +131,12 @@ function make(app) {
           if (!rest) throw new Error('go <url>');
           app.open(C.looksLikeUrl(rest) ? C.normalizeUrl(rest) : (C.ENGINES[s().engine] || C.ENGINES.ddg).url(rest));
           break;
+        case 'reload':
+          if (tab && tab.url) await app.reload(tab);
+          break;
         case 'back':
         case 'fwd':
-        case 'reload':
-          if (tab && tab.url) await Tabs.go({ id: tab.id, action: { back: 'back', fwd: 'forward', reload: 'reload' }[name] });
+          if (tab && tab.url) await Tabs.go({ id: tab.id, action: name === 'back' ? 'back' : 'forward' });
           break;
         case 'home':
           app.goHome();

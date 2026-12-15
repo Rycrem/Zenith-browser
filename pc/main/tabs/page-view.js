@@ -20,6 +20,7 @@ const audio = require('../audio/audio');
 const favicon = require('./favicon');
 const mobile = require('../page/mobile');
 const pwa = require('../pwa/pwa');
+const netErrors = require('../../../commons/net-errors');
 
 function ensureView(tab) {
   if (tab.view) return tab.view;
@@ -143,6 +144,16 @@ function showCertWarning(tab, url, desc) {
   });
 }
 
+// Page qui ne charge pas (site introuvable, connexion refusée, hors ligne…) : au lieu d'une page vide,
+// l'explication comme dans Chrome. L'adresse reste dans la barre ; reload (F5, Réessayer) la recharge.
+function showNetError(tab, url, name) {
+  const e = netErrors.describe(name);
+  const host = netErrors.hostOf(url);
+  tab.url = url;
+  tab.title = host;
+  screens.setScreen(tab, { kind: 'neterr', url, host, error: name, title: t(e.title), reason: t(e.reason, { host }), tips: e.tips.map((x) => t(x)) });
+}
+
 // « unsafe » ou « Continuer vers le site (dangereux) » sur l'avertissement.
 function proceedCert(tab) {
   const s = tab.screen;
@@ -260,7 +271,10 @@ function wireWebContents(tab, wc) {
     if (isMainFrame && code === -20) return offerUnblock(tab, url);
     // Codes -200 à -299 : erreurs de certificat.
     if (isMainFrame && code <= -200 && code > -300 && tab.certError) return showCertWarning(tab, url, desc);
-    if (isMainFrame && code !== -3) output.print([{ t: t('impossible de charger {url} : {desc}', { url, desc }), c: 'err' }]);
+    if (!isMainFrame) return;
+    const name = netErrors.errorName(desc);
+    if (!netErrors.isSilent(name)) return showNetError(tab, url, name);
+    if (code !== -3) output.print([{ t: t('impossible de charger {url} : {desc}', { url, desc }), c: 'err' }]);
   });
   wc.on('focus', () => {
     chromeApis.highlightForExtensions(tab);

@@ -163,6 +163,7 @@ function openApp(id) {
     // Ouverte seule depuis son raccourci : Zenith (caché) se ferme avec elle.
     if (!appWindows.size && !state.allWindows().some((w) => w.win && !w.win.isDestroyed() && w.win.isVisible())) app.quit();
   });
+  require('../page/net-error').watchLoadErrors(wc);
   win.loadURL(p.url);
   return true;
 }
