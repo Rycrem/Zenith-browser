@@ -158,6 +158,8 @@ function ensure(id) {
   wc.on('render-process-gone', (e, d) => {
     if (d.reason !== 'clean-exit') setTimeout(() => !wc.isDestroyed() && wc.reload(), 1000);
   });
+  // Pas de réseau, site en panne… : la page d'erreur de Zenith plutôt qu'un tiroir blanc.
+  require('../page/net-error').watchLoadErrors(wc);
   wc.loadURL(M.MESSENGERS[id].url);
   return entry;
 }

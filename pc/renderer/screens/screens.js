@@ -396,6 +396,20 @@ const screens = {
     ];
   },
 
+  // Page qui ne charge pas : comme « Ce site est inaccessible » de Chrome, avec le code d'erreur et des pistes.
+  neterr(s) {
+    return [
+      h('div', { class: 'cert neterr' },
+        h('div', { class: 'cert-sign' }, '!'),
+        h('h1', {}, s.title),
+        h('p', {}, s.reason),
+        s.tips.length ? [h('p', { class: 'neterr-try' }, t('Essaie ceci :')), h('ul', { class: 'neterr-tips' }, s.tips.map((x) => h('li', {}, x)))] : null,
+        h('p', { class: 'dim neterr-code' }, s.error),
+        h('div', { class: 'cert-actions' }, h('span', { class: 'dim neterr-url' }, s.url), h('button', { type: 'button', class: 'pill on', title: 'reload', onclick: () => run('reload') }, t('Réessayer')))),
+      h('div', { class: 'hint' }, h('b', {}, 'reload'), t(' réessaie · '), h('b', {}, 'back'), t(' revient en arrière')),
+    ];
+  },
+
   alias(s) {
     return [
       head('alias', `${s.rows.length} alias`),

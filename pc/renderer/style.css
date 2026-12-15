@@ -336,6 +336,12 @@ th { color: var(--dim); }
 .cert-more[hidden] { display: none; }
 .cert .cert-go { color: var(--red); text-decoration: underline; }
 .cert-actions .pill.on { background: var(--accent); color: var(--on-accent); }
+.neterr .cert-sign { color: var(--dim); }
+.neterr-try { margin-bottom: 4px; }
+.neterr-tips { margin: 0; padding-left: 22px; }
+.neterr-code { margin-top: 16px; }
+.neterr .cert-actions { align-items: center; gap: 16px; }
+.neterr-url { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ------------------------------------------------ terminal */
 
