@@ -101,11 +101,26 @@ function favChip(f) {
   return b;
 }
 
+// Barre de commande rangée : sa languette (132 px, term-bar.js) est dans la barre du bas, au milieu
+// de l'écran actif. Bord gauche de la languette, ou null quand elle n'est pas là.
+const LANGUETTE_W = 132;
+function languetteLeft() {
+  if (!app.classList.contains('bar-tucked') || !state) return null;
+  const pane = panesEl[state.activePane];
+  const r = pane && $('.viewport', pane).getBoundingClientRect();
+  return r && r.width > 0 ? r.x + (r.width - LANGUETTE_W) / 2 : null;
+}
+
 // Cache les favoris qui dépassent ; » apparaît s'il en manque, ou s'il n'y a aucun favori (popup vide).
+// Les favoris s'arrêtent avant la languette : ceux d'après passent dans ».
 function layoutFavBar() {
   const chipsEl = [...favBarEl.children];
   chipsEl.forEach((el) => { el.hidden = false; });
   favMore.hidden = false;
+  const stop = languetteLeft();
+  const room = stop === null ? null : Math.max(0, Math.floor(stop - 8 - favMore.offsetWidth - 14 - favBarEl.getBoundingClientRect().left));
+  const max = room === null ? '' : `${room}px`;
+  if (favBarEl.style.maxWidth !== max) favBarEl.style.maxWidth = max;
   const right = favBarEl.getBoundingClientRect().right;
   favHidden = chipsEl.filter((el) => el.getBoundingClientRect().right > right + 0.5).map((el) => el.dataset.name);
   chipsEl.forEach((el) => { el.hidden = favHidden.includes(el.dataset.name); });
@@ -141,13 +156,6 @@ function renderStatus() {
     favMore,
     s.mode === 'TTY' ? h('span', {}, 'TTY') : null,
     s.split ? h('span', {}, t('split · écran {n}', { n: state.activePane + 1 })) : null,
-    s.devtools ? h('span', { class: 'dev' },
-      'DevTools ',
-      s.devtools === 'docked'
-        ? h('button', { type: 'button', class: 'pill', title: t('Détacher dans une fenêtre (devtools detach)'), onclick: () => api.devtools('detach') }, t('⇱ détacher'))
-        : h('button', { type: 'button', class: 'pill', title: t('Remettre à côté de la page'), onclick: () => api.devtools('attach') }, t('⇲ rattacher')),
-      ' ',
-      h('button', { type: 'button', class: 'pill', title: t('Fermer les DevTools (F12)'), onclick: () => api.devtools('close') }, t('✕ fermer'))) : null,
     s.zoom !== 100 ? h('button', { type: 'button', class: 'pill zoom', title: t('Revenir à 100 % (Ctrl+0)'), onclick: () => api.resetZoom() }, t('zoom {zoom} %', { zoom: s.zoom })) : null,
     h('span', { class: 'grow' }),
     state.audio.show ? player(state.audio) : null,

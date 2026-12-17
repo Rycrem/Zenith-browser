@@ -17,7 +17,7 @@ function settings() {
 // ------------------------------------------------ la barre au-dessus de la page
 
 // Une vue transparente posée par-dessus la page de l'écran actif, en bas au milieu : la page garde
-// toute sa hauteur. Rangée (retour à la souris désactivé), il n'en reste qu'une fine excroissance
+// toute sa hauteur. Rangée (retour à la souris désactivé), il n'en reste qu'une languette
 // de la barre du bas, avec une flèche. L'interface lui dit quoi afficher (barData) et sous quelle
 // forme (setMode) ; ce qu'on y tape repart vers l'interface (barAction).
 const BAR_W = 440; // largeur maximale de la pastille
@@ -25,8 +25,8 @@ const PILL_H = 40;
 const PAD_X = 12; // marges de la vue autour de la pastille, pour son ombre
 const PAD_TOP = 10;
 const GAP = 12; // entre la pastille et le bas de l'écran
-const TAB_W = 132; // excroissance de la barre du bas, avec la flèche qui ressort la barre
-const TAB_H = 15; // 14 px au-dessus de la barre du bas, 1 px sur son trait du haut
+const TAB_W = 132; // languette dans la barre du bas, avec la flèche qui ressort la barre
+const STATUS_H = 28; // hauteur de la barre du bas (#status) : la languette la remplit sans dépasser sur la page
 
 function bar() {
   const w = state.current();
@@ -83,7 +83,7 @@ function layoutBar() {
   const show = b.mode !== 'hidden' && pill && !state.fullTab && !state.dragging;
   b.view.setVisible(!!show);
   if (!show) return;
-  if (b.mode === 'tab') b.view.setBounds({ x: Math.round(r.x + (r.width - TAB_W) / 2), y: r.y + r.height - TAB_H + 1, width: TAB_W, height: TAB_H });
+  if (b.mode === 'tab') b.view.setBounds({ x: Math.round(r.x + (r.width - TAB_W) / 2), y: state.win.getContentBounds().height - STATUS_H, width: TAB_W, height: STATUS_H });
   else b.view.setBounds({ x: pill.x - PAD_X, y: pill.y - PAD_TOP, width: pill.width + 2 * PAD_X, height: PAD_TOP + PILL_H + GAP });
   require('../panels/output-panel').place();
 }

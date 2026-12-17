@@ -1,4 +1,4 @@
-/* Barre de commande posée au-dessus de la page : une pastille centrée, ou une fine excroissance de la
+/* Barre de commande posée au-dessus de la page : une pastille centrée, ou une languette dans la
    barre du bas avec une flèche quand elle est rangée (réglages › Terminal, retour à la souris désactivé). */
 :root { --term-bg: #161A20; --bar-bg: #0B0E12; --on-accent: #0E1116; }
 :root[data-mode="jour"] { --term-bg: #FFFFFF; }
@@ -45,11 +45,12 @@ body.open #history::before { margin-top: -5px; transform: rotate(225deg); }
 #tuck::before { content: ""; width: 8px; height: 8px; margin-top: -5px; border-right: 2.5px solid currentColor; border-bottom: 2.5px solid currentColor; transform: rotate(45deg); }
 #tuck:hover { transform: scale(1.08); }
 
-/* Excroissance de la barre du bas, aux épaules arrondies, avec la flèche orange qui ressort la barre. */
-#tab { display: none; position: absolute; left: 0; bottom: 0; width: 132px; height: 15px; }
+/* Languette dans la barre du bas (toute sa hauteur), aux épaules arrondies, avec la flèche orange qui ressort la barre. */
+#tab { display: none; position: absolute; left: 0; bottom: 0; width: 132px; height: 28px; }
 body.tab #tab { display: block; animation: tab-in .15s ease-out both; }
-#tab .shape { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--bar-bg); }
-#tab .chev { position: absolute; left: 62px; top: 5px; width: 7px; height: 7px; border-left: 2px solid var(--accent); border-top: 2px solid var(--accent); transform: rotate(45deg); transition: transform .15s; }
+#tab .shape { position: absolute; inset: 0; width: 100%; height: 100%; fill: #1C2128; transition: fill .15s; }
+#tab:hover .shape { fill: #2A313B; }
+#tab .chev { position: absolute; left: 62px; top: 12px; width: 7px; height: 7px; border-left: 2px solid var(--accent); border-top: 2px solid var(--accent); transform: rotate(45deg); transition: transform .15s; }
 #tab:hover .chev { transform: translateY(-1px) rotate(45deg); }
 @keyframes tab-in { from { transform: translateY(100%); } }
 @keyframes upd-in { from { opacity: 0; transform: scale(.6); } }

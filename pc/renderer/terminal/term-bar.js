@@ -8,9 +8,10 @@
 // tape dans la barre, qui affiche l'invite, la prédiction en gris et la question en attente.
 // Après une commande qui change de page, la barre se range quand la page a fini de charger (ou au
 // plus tard au bout du délai) ; une commande qui affiche un résultat la laisse ouverte. Sa flèche la
-// range à la main, et celle d'une fine excroissance de la barre du bas la ressort. Réglages ›
+// range à la main, et celle d'une languette dans la barre du bas la ressort. Réglages ›
 // Terminal, commande « term ».
 let autoHidden = false; // cachée par le fondu ou la flèche (pas par Ctrl+² / « term »)
+let tuckedByHand = false; // rangée par la flèche : ne ressort que par la languette, la frappe ou Ctrl+K
 let pendingHide = null; // { tabId, sawLoading, timer }
 let fadeTimer = null;
 let faded = false;
@@ -76,6 +77,9 @@ function setBarMode() {
   barMode = m;
   sendBar();
   api.barMode(m);
+  // La languette prend sa place dans la barre du bas : les favoris s'arrêtent avant elle.
+  app.classList.toggle('bar-tucked', m === 'tab');
+  layoutFavBar();
 }
 
 function cancelAutoHide() {
@@ -101,7 +105,7 @@ function checkAutoHide() {
   if (!state) return;
   const pane = state.panes[state.activePane];
   // Un écran du terminal (accueil, réglages…) a besoin de la barre.
-  if (autoHidden && !pane.page) showBar(false);
+  if (autoHidden && !pane.page && !tuckedByHand) showBar(false);
   const p = pendingHide;
   if (!p) return;
   const tab = state.tabs.find((tb) => tb.id === p.tabId);
@@ -121,6 +125,7 @@ function canHide() {
 // force : la flèche range la barre, même sans chargement.
 function autoHide(force = false) {
   if (autoHidden || (!force && !canHide())) return;
+  tuckedByHand = force;
   faded = true;
   syncBar();
   clearTimeout(fadeTimer);
@@ -137,6 +142,7 @@ function autoHide(force = false) {
 
 // La barre revient (flèche de la barre du bas, Ctrl+K…) ; focus : le curseur dans la barre.
 function showBar(focus) {
+  tuckedByHand = false;
   cancelAutoHide();
   clearTimeout(fadeTimer);
   autoHidden = false;
@@ -148,6 +154,7 @@ function showBar(focus) {
 
 // Ctrl+² et « term » passent par setTerminalHidden.
 function resetAutoHide() {
+  tuckedByHand = false;
   cancelAutoHide();
   clearTimeout(fadeTimer);
   autoHidden = false;
