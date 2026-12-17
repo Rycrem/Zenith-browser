@@ -34,8 +34,11 @@ body.asking #question { display: block; }
 #ghost { position: absolute; inset: 0; pointer-events: none; overflow: hidden; line-height: 1.5; white-space: pre; color: var(--dim); }
 #ghost .typed { visibility: hidden; }
 
-#go { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-weight: 800; display: inline-flex; align-items: center; justify-content: center; transition: transform .15s; }
-#go:hover { transform: scale(1.08); }
+/* Flèche des dernières actions du terminal : ouvre le volet des réponses au-dessus de la barre. */
+#history { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: inline-flex; align-items: center; justify-content: center; transition: transform .15s; }
+#history::before { content: ""; width: 8px; height: 8px; margin-top: 5px; border-left: 2.5px solid currentColor; border-top: 2.5px solid currentColor; transform: rotate(45deg); transition: transform .2s, margin .2s; }
+body.open #history::before { margin-top: -5px; transform: rotate(225deg); }
+#history:hover { transform: scale(1.08); }
 #tuck { flex: none; width: 26px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; color: var(--dim); }
 #tuck[hidden] { display: none; }
 #tuck::before { content: ""; width: 8px; height: 8px; margin-top: -5px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); }

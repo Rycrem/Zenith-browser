@@ -231,6 +231,11 @@ function wireWebContents(tab, wc) {
     ui.sendState();
   });
   wc.on('did-navigate', (e, url) => {
+    // Une page a bien chargé (Electron ne le signale pas pour une page d'erreur) : la page d'erreur s'en va.
+    if (tab.screen && tab.screen.kind === 'neterr') {
+      tab.screen = null;
+      ui.layout();
+    }
     tab.shownPage = true;
     tab.pwa = null;
     favicon.faviconNavigated(tab);
@@ -273,7 +278,9 @@ function wireWebContents(tab, wc) {
     if (isMainFrame && code <= -200 && code > -300 && tab.certError) return showCertWarning(tab, url, desc);
     if (!isMainFrame) return;
     const name = netErrors.errorName(desc);
-    if (!netErrors.isSilent(name)) return showNetError(tab, url, name);
+    // Sans description, c'est la page déjà affichée qui a cessé de charger (window.stop(), redirection
+    // en JS, autre navigation…) : elle reste à l'écran, pas de page d'erreur par-dessus.
+    if (desc && code !== -3 && !netErrors.isSilent(name)) return showNetError(tab, url, name);
     if (code !== -3) output.print([{ t: t('impossible de charger {url} : {desc}', { url, desc }), c: 'err' }]);
   });
   wc.on('focus', () => {

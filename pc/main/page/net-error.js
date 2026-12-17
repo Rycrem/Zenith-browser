@@ -41,7 +41,8 @@ ${tips}
 function watchLoadErrors(wc) {
   wc.on('did-fail-load', (e, code, desc, url, isMainFrame) => {
     const name = netErrors.errorName(desc);
-    if (!isMainFrame || netErrors.isSilent(name) || /^data:/.test(url)) return;
+    // Sans description : la page affichée a seulement cessé de charger, elle reste.
+    if (!isMainFrame || !desc || code === -3 || netErrors.isSilent(name) || /^data:/.test(url)) return;
     wc.loadURL(errorPageUrl(url, name)).catch(() => {});
   });
 }

@@ -273,6 +273,15 @@ api.on('ui:middle-click', (x, y) => {
   if (tab) api.closeTab(Number(tab.dataset.id));
 });
 
+// La barre est redessinée à chaque changement d'état : un rond tout neuf repartirait de zéro avant
+// la fin de son tour. Son animation est calée sur l'horloge, il reprend là où l'ancien en était.
+const SPIN_MS = 700; // durée d'un tour (tab-spin, style.css)
+function spinner() {
+  const el = h('span', { class: 'spin', 'aria-label': t('chargement…') });
+  el.style.animationDelay = `-${Date.now() % SPIN_MS}ms`;
+  return el;
+}
+
 function tabEl(tb, shown) {
   return h(
     'div',
@@ -297,7 +306,7 @@ function tabEl(tb, shown) {
     h('button', { type: 'button', class: 'label', title: state.preview == null ? tb.title : null },
       h('span', { class: 'n' }, `[${tb.n}]`),
       // Sans icône (ou si elle ne charge pas) : celle de Zenith.
-      tb.loading ? h('span', { class: 'spin', 'aria-label': t('chargement…') }) : h('img', { class: 'favicon', src: tb.favicon || 'zenith.png', alt: '', onerror: (e) => { if (!e.target.src.endsWith('zenith.png')) e.target.src = 'zenith.png'; } }),
+      tb.loading ? spinner() : h('img', { class: 'favicon', src: tb.favicon || 'zenith.png', alt: '', onerror: (e) => { if (!e.target.src.endsWith('zenith.png')) e.target.src = 'zenith.png'; } }),
       h('span', { class: 'text' }, tb.title)),
     tb.audible || tb.muted ? h('button', {
       type: 'button',

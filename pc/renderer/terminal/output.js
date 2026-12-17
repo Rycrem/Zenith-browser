@@ -68,7 +68,8 @@ function print(lines, el = term()) {
 function refreshOutput() {
   if (!state || state.outputTab == null) return;
   const el = terms.get(state.outputTab);
-  api.outputLines(state.outputTab, el ? [...el.children].map((c) => ({ t: c.textContent, c: c.className })) : []);
+  const lines = el ? [...el.children].map((c) => ({ t: c.textContent, c: c.className })) : [];
+  api.outputLines(state.outputTab, lines.length ? lines : [{ t: t('rien dans ce terminal pour l\'instant'), c: 'dim' }]);
 }
 
 // La clé API ne doit apparaître ni à l'écran ni dans l'historique des commandes.

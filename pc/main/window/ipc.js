@@ -118,6 +118,8 @@ function setupIpc() {
     if (Array.isArray(lines)) outputPanel.setLines(id, lines.slice(-600).map((l) => ({ t: String(l && l.t), c: String((l && l.c) || '') })));
   });
   onUi('ui:output-close', () => outputPanel.close());
+  // Flèche de la barre : les dernières actions du terminal de l'onglet, sans commande.
+  onUi('ui:output-open', () => outputPanel.open(tabList.activeTab()));
   onUi('ui:focus-page', () => {
     outputPanel.close();
     state.lastCommandAt = 0;

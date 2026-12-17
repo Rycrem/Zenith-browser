@@ -55,6 +55,14 @@ async function updateCommand(args, say) {
       return;
     }
     if (sub === 'install') {
+      // D'abord ce qu'apporte la mise à jour (bouton ↑ de la barre aussi), puis la question : Entrée la lance.
+      const r = await updater.check().catch(() => null);
+      if (r && !r.available) {
+        state.update = null;
+        ui.sendState();
+        return say(t('  ✓ à jour'), 'ok');
+      }
+      if (r) await updateRecap(r, say);
       // Sans signature Apple, macOS refuse l'installation automatique : on ouvre la page de téléchargement.
       if (process.platform === 'darwin') {
         tabList.createTab({ url: updater.RELEASES_URL });
@@ -81,6 +89,10 @@ async function updateCommand(args, say) {
       return;
     }
   } else if (sub === 'install' || sub === 'electron') {
+    if (sub === 'install') {
+      const r = await updater.check().catch(() => null);
+      if (r) await updateRecap(r, say);
+    }
     const what = sub === 'electron'
       ? t('passer à la dernière version majeure d\'Electron (peut casser des choses, à tester) ? l\'appli va se fermer puis se relancer')
       : t('mettre à jour l\'appli et Electron dans sa version actuelle ? l\'appli va se fermer puis se relancer');
