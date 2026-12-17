@@ -6,6 +6,12 @@
 // 'android' dit à laquelle l'entrée appartient (sans app : les deux, comme avant 0.3.4).
 const CHANGELOG = [
   {
+    version: '0.3.12',
+    app: 'pc',
+    notes: ['Barre de commande : le rond orange passe sur la flèche qui range la barre ; la flèche des dernières actions du terminal devient discrète.'],
+    en: ['Command bar: the orange circle moves to the arrow that tucks the bar away; the terminal\'s latest actions arrow becomes discreet.'],
+  },
+  {
     version: '0.3.11',
     app: 'pc',
     notes: [
