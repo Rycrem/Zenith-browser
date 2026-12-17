@@ -22,6 +22,10 @@
     "electron": "https://github.com/castlabs/electron-releases#v44.11.6+wvcus",
     "electron-builder": "^26.15.3"
   },
+  "overrides": {
+    "tar": "^8.0.2",
+    "semver@^7": "^7.8.6"
+  },
   "author": {
     "name": "Rycrem",
     "email": "47139830+Rycrem@users.noreply.github.com"
