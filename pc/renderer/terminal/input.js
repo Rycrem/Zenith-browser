@@ -112,7 +112,8 @@ api.on('term:clear', () => {
 });
 api.on('term:toggle', () => setTerminalHidden(!app.classList.contains('term-hidden')));
 api.on('term:focus', (prefill, open) => {
-  if (!open && app.classList.contains('term-hidden') && !autoHidden) return api.focusPage();
+  // Barre rangée à la main ou terminal caché : changer d'onglet, finir une commande… ne la rouvre pas.
+  if (!open && ((app.classList.contains('term-hidden') && !autoHidden) || tuckedByHand)) return api.focusPage();
   if (autoHidden) showBar(false);
   else if (app.classList.contains('term-hidden')) setTerminalHidden(false);
   const ta = activeCol().input;

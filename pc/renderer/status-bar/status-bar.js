@@ -141,13 +141,6 @@ function renderStatus() {
     favMore,
     s.mode === 'TTY' ? h('span', {}, 'TTY') : null,
     s.split ? h('span', {}, t('split · écran {n}', { n: state.activePane + 1 })) : null,
-    s.devtools ? h('span', { class: 'dev' },
-      'DevTools ',
-      s.devtools === 'docked'
-        ? h('button', { type: 'button', class: 'pill', title: t('Détacher dans une fenêtre (devtools detach)'), onclick: () => api.devtools('detach') }, t('⇱ détacher'))
-        : h('button', { type: 'button', class: 'pill', title: t('Remettre à côté de la page'), onclick: () => api.devtools('attach') }, t('⇲ rattacher')),
-      ' ',
-      h('button', { type: 'button', class: 'pill', title: t('Fermer les DevTools (F12)'), onclick: () => api.devtools('close') }, t('✕ fermer'))) : null,
     s.zoom !== 100 ? h('button', { type: 'button', class: 'pill zoom', title: t('Revenir à 100 % (Ctrl+0)'), onclick: () => api.resetZoom() }, t('zoom {zoom} %', { zoom: s.zoom })) : null,
     h('span', { class: 'grow' }),
     state.audio.show ? player(state.audio) : null,

@@ -6,6 +6,18 @@
 // 'android' dit à laquelle l'entrée appartient (sans app : les deux, comme avant 0.3.4).
 const CHANGELOG = [
   {
+    version: '0.3.13',
+    app: 'pc',
+    notes: [
+      'La barre de commande rangée avec sa flèche ne ressort plus toute seule (changement d\'onglet, écran d\'accueil, fin de commande) : seulement avec la languette, en tapant ou avec Ctrl+K.',
+      'Les boutons « détacher » et « fermer » de la console (DevTools) ne s\'affichent plus dans la barre du bas ; F12 et « devtools » restent là.',
+    ],
+    en: [
+      'The command bar tucked away with its arrow no longer comes back on its own (switching tabs, home screen, end of a command): only with the tab, by typing or with Ctrl+K.',
+      'The console (DevTools) "detach" and "close" buttons no longer show in the bottom bar; F12 and "devtools" are still there.',
+    ],
+  },
+  {
     version: '0.3.12',
     app: 'pc',
     notes: ['Barre de commande : le rond orange passe sur la flèche qui range la barre ; la flèche des dernières actions du terminal devient discrète.'],
