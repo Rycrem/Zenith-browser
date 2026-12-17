@@ -72,9 +72,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: android-v${{ steps.version.outputs.version }}
         run: |
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "::error::la Release $TAG existe déjà : augmente la version dans mobile/package.json"
-            exit 1
-          fi
+          APK="Zenith-${{ steps.version.outputs.version }}.apk"
           node scripts/release-notes.js android > release-notes.md
-          gh release create "$TAG" "Zenith-${{ steps.version.outputs.version }}.apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false --title "Zenith Android ${{ steps.version.outputs.version }}" --notes-file release-notes.md
+          # Erreurs de GitHub (500…) : jusqu'à 5 essais. Release créée sans son APK (essai coupé) : on l'y ajoute.
+          for i in 1 2 3 4 5; do
+            if assets=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' 2>/dev/null); then
+              if grep -qxF "$APK" <<< "$assets"; then
+                echo "::error::la Release $TAG existe déjà : augmente la version dans mobile/package.json"
+                exit 1
+              fi
+              gh release upload "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" && exit 0
+            else
+              gh release create "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false --title "Zenith Android ${{ steps.version.outputs.version }}" --notes-file release-notes.md && exit 0
+            fi
+            echo "::warning::publication de l'APK ratée (essai $i), nouvel essai dans $((i * 15)) s"
+            sleep $((i * 15))
+          done
+          exit 1
