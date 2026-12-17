@@ -6,6 +6,12 @@
 // 'android' dit à laquelle l'entrée appartient (sans app : les deux, comme avant 0.3.4).
 const CHANGELOG = [
   {
+    version: '0.3.19',
+    app: 'android',
+    notes: ['Tirer la page vers le bas depuis son haut la recharge : un rond ↻ descend, et devient orange quand on peut lâcher.'],
+    en: ['Pulling the page down from its top reloads it: a ↻ circle comes down, and turns orange when you can let go.'],
+  },
+  {
     version: '0.3.13',
     app: 'pc',
     notes: [

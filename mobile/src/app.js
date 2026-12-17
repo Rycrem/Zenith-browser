@@ -35,6 +35,7 @@ const ICON = {
   open: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>',
   down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
   up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg>',
+  reload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>',
   home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M4 11 12 4l8 7v9H4z"/></svg>',
 };
 
@@ -240,6 +241,28 @@ Tabs.addListener('sslError', (e) => {
   tab.sslError = { url: e.url, certificate: e.certificate };
   render();
 });
+// Page tirée vers le bas depuis son haut : un rond ↻ descend et tourne ; au-delà du seuil, lâcher recharge.
+const PULL_AT = 90; // pixels CSS
+const pullEl = document.body.appendChild(h('div', { id: 'pull', html: ICON.reload }));
+Tabs.addListener('pull', (e) => {
+  const tab = tabById(e.id);
+  const pane = (state.panes || []).find((p) => p.id === e.id);
+  const d = Math.min(e.distance || 0, PULL_AT * 1.6);
+  if (!tab || !pane || (!d && !e.release)) {
+    pullEl.className = '';
+    return;
+  }
+  const ready = d >= PULL_AT;
+  pullEl.style.left = `${pane.x + pane.w / 2 - 20}px`;
+  pullEl.style.top = `${pane.y + d * 0.6 - 44}px`;
+  pullEl.style.transform = `rotate(${d * 3}deg)`;
+  pullEl.className = `on${ready ? ' ready' : ''}${e.release ? ' done' : ''}`;
+  if (e.release) {
+    if (ready) reload(tab);
+    setTimeout(() => { pullEl.className = ''; }, 250);
+  }
+});
+
 // Page qui ne charge pas (site introuvable, hors ligne…) : explication à la place de la page.
 Tabs.addListener('netError', (e) => {
   const tab = tabById(e.id);
@@ -1070,6 +1093,7 @@ function render() {
 
   // Pages sous l'interface ; l'écran entier va à l'interface quand un panneau est ouvert.
   Tabs.layout({ panes: state.overlay === 'tabs' ? [] : panes, ratio: window.devicePixelRatio });
+  state.panes = panes;
   state.pagesShown = panes.length > 0;
   sendHitRects();
   if (state.overlay === 'terminal') setTimeout(() => { const i = $('#cmd'); if (i && document.activeElement !== i) i.focus(); }, 0);

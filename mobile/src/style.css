@@ -292,3 +292,10 @@ button.line { color: var(--t); padding: 5px 0; border-bottom: 1px solid var(--li
 .dl .x { flex: none; width: 30px; height: 30px; border-radius: 15px; background: var(--chip); color: var(--d); display: flex; align-items: center; justify-content: center; }
 .out-head .chip { padding: 4px 10px; }
 .out-head .close { flex: none; }
+
+/* Tirer la page vers le bas pour recharger : rond ↻ (orange une fois le seuil passé). */
+#pull { position: fixed; left: 0; top: -60px; width: 40px; height: 40px; border-radius: 50%; background: var(--r); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); color: var(--d); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; z-index: 50; }
+#pull svg { width: 20px; height: 20px; }
+#pull.on { opacity: 1; }
+#pull.ready { color: var(--a); border-color: var(--a); }
+#pull.done { transition: opacity 0.25s; opacity: 0; }
