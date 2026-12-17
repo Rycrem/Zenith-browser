@@ -11,10 +11,12 @@ const CHANGELOG = [
     notes: [
       'La barre de commande rangée avec sa flèche ne ressort plus toute seule (changement d\'onglet, écran d\'accueil, fin de commande) : seulement avec la languette, en tapant ou avec Ctrl+K.',
       'Les boutons « détacher » et « fermer » de la console (DevTools) ne s\'affichent plus dans la barre du bas ; F12 et « devtools » restent là.',
+      'La languette qui ressort la barre de commande est maintenant dans la barre du bas, à sa hauteur : elle ne dépasse plus sur la page.',
     ],
     en: [
       'The command bar tucked away with its arrow no longer comes back on its own (switching tabs, home screen, end of a command): only with the tab, by typing or with Ctrl+K.',
       'The console (DevTools) "detach" and "close" buttons no longer show in the bottom bar; F12 and "devtools" are still there.',
+      'The tab that brings the command bar back now sits inside the bottom bar, at its height: it no longer overlaps the page.',
     ],
   },
   {

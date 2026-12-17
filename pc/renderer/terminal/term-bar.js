@@ -8,7 +8,7 @@
 // tape dans la barre, qui affiche l'invite, la prédiction en gris et la question en attente.
 // Après une commande qui change de page, la barre se range quand la page a fini de charger (ou au
 // plus tard au bout du délai) ; une commande qui affiche un résultat la laisse ouverte. Sa flèche la
-// range à la main, et celle d'une fine excroissance de la barre du bas la ressort. Réglages ›
+// range à la main, et celle d'une languette dans la barre du bas la ressort. Réglages ›
 // Terminal, commande « term ».
 let autoHidden = false; // cachée par le fondu ou la flèche (pas par Ctrl+² / « term »)
 let tuckedByHand = false; // rangée par la flèche : ne ressort que par la languette, la frappe ou Ctrl+K
