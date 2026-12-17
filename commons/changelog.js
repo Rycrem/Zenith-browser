@@ -8,8 +8,14 @@ const CHANGELOG = [
   {
     version: '0.3.19',
     app: 'android',
-    notes: ['Tirer la page vers le bas depuis son haut la recharge : un rond ↻ descend, et devient orange quand on peut lâcher.'],
-    en: ['Pulling the page down from its top reloads it: a ↻ circle comes down, and turns orange when you can let go.'],
+    notes: [
+      'Tirer la page vers le bas depuis son haut la recharge : un rond ↻ descend, et devient orange quand on peut lâcher.',
+      'La barre de recherche est posée en bas, sous la page, au lieu de flotter par-dessus, et elle est plus fine. Elle ne se range plus.',
+    ],
+    en: [
+      'Pulling the page down from its top reloads it: a ↻ circle comes down, and turns orange when you can let go.',
+      'The search bar now sits at the bottom, below the page, instead of floating over it, and it is thinner. It no longer tucks away.',
+    ],
   },
   {
     version: '0.3.13',
