@@ -33,8 +33,7 @@ function h(tag, attrs, ...kids) {
 const ICON = {
   lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
   open: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>',
-  down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
-  up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg>',
+  reload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>',
   home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M4 11 12 4l8 7v9H4z"/></svg>',
 };
 
@@ -54,7 +53,6 @@ const state = {
   vpnApps: null,
   vpnOn: false,
   zoom: 100,
-  barHidden: false, // barre de recherche rangée par sa flèche (comme sur PC)
 };
 
 const app = { state };
@@ -240,6 +238,28 @@ Tabs.addListener('sslError', (e) => {
   tab.sslError = { url: e.url, certificate: e.certificate };
   render();
 });
+// Page tirée vers le bas depuis son haut : un rond ↻ descend et tourne ; au-delà du seuil, lâcher recharge.
+const PULL_AT = 90; // pixels CSS
+const pullEl = document.body.appendChild(h('div', { id: 'pull', html: ICON.reload }));
+Tabs.addListener('pull', (e) => {
+  const tab = tabById(e.id);
+  const pane = (state.panes || []).find((p) => p.id === e.id);
+  const d = Math.min(e.distance || 0, PULL_AT * 1.6);
+  if (!tab || !pane || (!d && !e.release)) {
+    pullEl.className = '';
+    return;
+  }
+  const ready = d >= PULL_AT;
+  pullEl.style.left = `${pane.x + pane.w / 2 - 20}px`;
+  pullEl.style.top = `${pane.y + d * 0.6 - 44}px`;
+  pullEl.style.transform = `rotate(${d * 3}deg)`;
+  pullEl.className = `on${ready ? ' ready' : ''}${e.release ? ' done' : ''}`;
+  if (e.release) {
+    if (ready) reload(tab);
+    setTimeout(() => { pullEl.className = ''; }, 250);
+  }
+});
+
 // Page qui ne charge pas (site introuvable, hors ligne…) : explication à la place de la page.
 Tabs.addListener('netError', (e) => {
   const tab = tabById(e.id);
@@ -336,7 +356,6 @@ Tabs.addListener('back', () => {
 async function openOverlay(name) {
   if (name === 'tabs') await snap(focusedTab());
   state.overlay = name;
-  state.barHidden = false;
   render();
   if (name === 'downloads') refreshDownloads();
 }
@@ -553,7 +572,7 @@ function pillBody(tab, opts) {
     class: `pill hit${opts.mini ? ' mini' : ''}${opts.active ? ' active' : ''}${tab && tab.private ? ' private' : ''}`,
   },
   opts.mini ? h('span', { class: 'n' }, opts.n) : null,
-  h('span', { class: 'site' }, faviconEl(tab, opts.mini ? 22 : 24)),
+  h('span', { class: 'site' }, faviconEl(tab, 18)),
   lockEl(tab),
   h('button', { class: 'addr', onclick: () => { if (opts.onFocus) opts.onFocus(); openTerminal(tab && tab.url ? `go ${tab.url}` : '', true); } },
     tab && tab.url ? [h('span', {}, host(tab.url)), h('span', { class: 'dim' }, tab.url.replace(/^https?:\/\/[^/]+/, '').replace(/\/$/, ''))] : h('span', { class: 'dim' }, t('commande, recherche, adresse'))),
@@ -563,7 +582,6 @@ function pillBody(tab, opts) {
     h('button', { class: 'nav', disabled: !tab.canForward, 'aria-label': t('page suivante'), onclick: () => Tabs.go({ id: tab.id, action: 'forward' }) }, '›'),
   ] : null,
   h('button', { class: 'zbtn', 'aria-label': t('terminal'), onclick: () => { if (opts.onFocus) opts.onFocus(); openTerminal(); } }, '>'),
-  tab && tab.url && !blocked(tab) ? h('button', { class: 'tuck', 'aria-label': t('Ranger la barre de recherche'), onclick: () => setBarHidden(true), html: ICON.down }) : null,
   opts.mini ? h('button', { class: 'more', 'aria-label': t('menu'), onclick: () => { if (opts.onFocus) opts.onFocus(); openOverlay('menu'); } }, '⋮') : null,
   h('i', { class: 'progress', 'data-progress': tab ? tab.id : '', style: `width:${tab && tab.loading ? tab.progress || 5 : 0}%` }));
   return el;
@@ -617,11 +635,6 @@ function errorScreen(tab) {
     h('h2', {}, t('Votre connexion n\'est pas privée')),
     h('p', {}, t('Le certificat de {host} n\'est pas reconnu : Zenith n\'a pas ouvert la page.', { host: host(tab.sslError.url) })),
     h('div', { class: 'row' }, h('button', { class: 'chip', onclick: openCert }, t('voir le certificat')), h('button', { class: 'chip acc-bg', onclick: goHome }, t('Retour en lieu sûr'))));
-}
-
-function setBarHidden(on) {
-  state.barHidden = on;
-  render();
 }
 
 function setRail(on) {
@@ -1011,6 +1024,8 @@ function renderFind() {
   });
 }
 
+const DOCK_H = 50; // bande du bas où est posée la barre de recherche (style.css : .dock, .pill-slot)
+
 function render() {
   applyTheme();
   const priv = !!(activeTab() && activeTab().private);
@@ -1029,14 +1044,12 @@ function render() {
   if (state.overlay !== 'settings') state.shownSettings = undefined;
   patch(root, () => {
     const area = { x: left, y: 0, w: window.innerWidth - left, h: window.innerHeight };
-    // Les pages prennent tout l'écran : la barre de recherche flotte par-dessus.
+    // La barre de recherche est posée en bas (DOCK_H) : les pages et les écrans s'arrêtent au-dessus.
     const shown = state.split.on && wide ? [tab, tabById(state.split.other)] : [tab];
-    // Barre rangée (flèche ⌄) : seulement sur une page, et jamais avec un panneau, la recherche ou une réponse ouverts.
-    if (state.overlay || state.find || (focusedTab() && focusedTab().output) || !shown.some((x) => x && x.url && !blocked(x))) state.barHidden = false;
-    const hide = state.barHidden ? ' hide' : '';
+    root.append(k(h('div', { class: 'dock', style: `left:${area.x}px;width:${area.w}px;height:${DOCK_H}px` }), 'dock', 'fade'));
     shown.forEach((x, i) => {
       const w = area.w / shown.length;
-      const box = { x: area.x + i * w, y: 0, w, h: area.h };
+      const box = { x: area.x + i * w, y: 0, w, h: area.h - DOCK_H };
       const style = `left:${box.x}px;top:0;width:${box.w}px;height:${box.h}px`;
       if (x && x.url && !blocked(x)) {
         ensureView(x);
@@ -1046,7 +1059,7 @@ function render() {
       }
       if (shown.length > 1) {
         const focus = () => { state.split.focus = i; };
-        root.append(k(h('div', { class: `pill-slot mini${hide}`, style: `left:${box.x}px;width:${box.w}px` }, pill(x, { mini: true, n: i + 1, active: state.split.focus === i, onFocus: focus })), `pill-${i}`, 'rise'));
+        root.append(k(h('div', { class: 'pill-slot mini', style: `left:${box.x}px;width:${box.w}px` }, pill(x, { mini: true, n: i + 1, active: state.split.focus === i, onFocus: focus })), `pill-${i}`, 'rise'));
       }
     });
     // Réponse d'une commande : un volet qui monte au-dessus de la pastille ; ✕ ou un toucher à côté le ferme.
@@ -1055,9 +1068,7 @@ function render() {
       root.append(k(h('div', { class: 'dim-layer', onclick: () => showOutput(ft, null) }), 'outdim', 'fade'));
       root.append(k(outputSheet(ft), `out-${ft.output.n}`, 'up'));
     }
-    if (shown.length === 1) root.append(k(h('div', { class: `pill-slot${wide ? ' wide' : ''}${hide}`, style: `left:${area.x}px;width:${area.w}px` }, pill(tab, { wide })), 'pill', 'rise'));
-    // Barre rangée : une languette au bord bas, avec une flèche orange, la ressort.
-    if (state.barHidden) root.append(k(h('button', { class: 'bar-tab hit', style: `left:${area.x + area.w / 2 - 38}px`, 'aria-label': t('Afficher la barre de recherche'), onclick: () => setBarHidden(false), html: ICON.up }), 'bartab', 'up'));
+    if (shown.length === 1) root.append(k(h('div', { class: `pill-slot${wide ? ' wide' : ''}`, style: `left:${area.x}px;width:${area.w}px` }, pill(tab, { wide })), 'pill', 'rise'));
     if (showRail) root.append(k(rail(), 'rail', 'left'));
     // Colonne repliée : une languette sur le bord gauche la rouvre.
     else if (wide) root.append(k(railTab(), 'railtab', 'left'));
@@ -1070,6 +1081,7 @@ function render() {
 
   // Pages sous l'interface ; l'écran entier va à l'interface quand un panneau est ouvert.
   Tabs.layout({ panes: state.overlay === 'tabs' ? [] : panes, ratio: window.devicePixelRatio });
+  state.panes = panes;
   state.pagesShown = panes.length > 0;
   sendHitRects();
   if (state.overlay === 'terminal') setTimeout(() => { const i = $('#cmd'); if (i && document.activeElement !== i) i.focus(); }, 0);
@@ -1078,7 +1090,7 @@ function render() {
 
 function sendHitRects() {
   requestAnimationFrame(() => {
-    const rects = [...document.querySelectorAll('.hit')].filter((el) => !el.closest('.leave') && !el.closest('.pill-slot.hide')).map((el) => el.getBoundingClientRect()).map((r) => ({ x: r.left, y: r.top, w: r.width, h: r.height }));
+    const rects = [...document.querySelectorAll('.hit')].filter((el) => !el.closest('.leave')).map((el) => el.getBoundingClientRect()).map((r) => ({ x: r.left, y: r.top, w: r.width, h: r.height }));
     Tabs.setHitRects({ rects, ratio: window.devicePixelRatio, all: !!state.overlay || !state.pagesShown || !!(focusedTab() && focusedTab().output) });
   });
 }

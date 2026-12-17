@@ -119,6 +119,13 @@ public class TabsPlugin extends Plugin {
     private int authNext = 1;
     private boolean hitAll = true;
     private boolean routing = false;
+    // Tirer la page vers le bas depuis son haut : l'interface montre un rond ↻ et recharge au-delà du seuil.
+    private WebView pullView;
+    private int pullId;
+    private float pullStartY;
+    private boolean pullTop; // la page était en haut au début du geste et y est restée
+    private boolean pullOver; // la page a buté contre son haut pendant ce geste (pas un défilement interne)
+    private int pullSent = 0;
     private int keyboard = 0;
     // Vidéo en plein écran (YouTube…) : la vue que la page donne, posée sur toute la fenêtre.
     private View fullView;
@@ -169,6 +176,7 @@ public class TabsPlugin extends Plugin {
             float y = e.getY() - ui.getPaddingTop();
             if (e.getActionMasked() == MotionEvent.ACTION_DOWN) routing = !hitAll && !isOnUi(x, y);
             if (!routing) return false;
+            trackPull(e, x, y);
             MotionEvent copy = MotionEvent.obtain(e);
             copy.offsetLocation(-ui.getPaddingLeft(), -ui.getPaddingTop());
             pages.dispatchTouchEvent(copy);
@@ -187,6 +195,57 @@ public class TabsPlugin extends Plugin {
                 else notifyListeners("back", new JSObject());
             }
         });
+    }
+
+    private void trackPull(MotionEvent e, float x, float y) {
+        float density = getActivity().getResources().getDisplayMetrics().density;
+        switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                pullView = null;
+                pullOver = false;
+                pullSent = 0;
+                for (Map.Entry<Integer, WebView> t : tabs.entrySet()) {
+                    WebView w = t.getValue();
+                    if (w.getVisibility() == View.VISIBLE && x >= w.getLeft() && x < w.getRight() && y >= w.getTop() && y < w.getBottom()) {
+                        pullView = w;
+                        pullId = t.getKey();
+                    }
+                }
+                pullStartY = y;
+                pullTop = pullView != null && pullView.getScrollY() == 0;
+                break;
+            case MotionEvent.ACTION_MOVE:
+                if (pullView == null || !pullTop) break;
+                if (pullView.getScrollY() > 0 || e.getPointerCount() > 1) {
+                    pullTop = false;
+                    sendPull(0, false);
+                    break;
+                }
+                if (pullOver) sendPull(Math.max(0, Math.round((y - pullStartY) / density)), false);
+                break;
+            case MotionEvent.ACTION_UP:
+                if (pullView != null && pullTop && pullOver) sendPull(Math.max(0, Math.round((y - pullStartY) / density)), true);
+                else if (pullSent > 0) sendPull(0, false);
+                pullView = null;
+                break;
+            case MotionEvent.ACTION_CANCEL:
+                if (pullSent > 0) sendPull(0, false);
+                pullView = null;
+                break;
+            default:
+                break;
+        }
+    }
+
+    // distance en pixels CSS ; release : le doigt est levé (l'interface recharge si le seuil est passé).
+    private void sendPull(int distance, boolean release) {
+        if (!release && distance == pullSent) return;
+        pullSent = distance;
+        JSObject o = new JSObject();
+        o.put("id", pullId);
+        o.put("distance", distance);
+        o.put("release", release);
+        notifyListeners("pull", o);
     }
 
     private void syncPages() {
@@ -239,7 +298,13 @@ public class TabsPlugin extends Plugin {
 
     @SuppressLint("SetJavaScriptEnabled")
     private WebView makeView(int id, boolean priv) {
-        WebView w = new WebView(getContext());
+        WebView w = new WebView(getContext()) {
+            @Override
+            protected void onOverScrolled(int scrollX, int scrollY, boolean clampedX, boolean clampedY) {
+                super.onOverScrolled(scrollX, scrollY, clampedX, clampedY);
+                if (clampedY && scrollY == 0 && this == pullView) pullOver = true;
+            }
+        };
         if (priv && WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
             // Profil à part : cookies, cache et stockage séparés, effacés quand le dernier onglet privé se ferme.
             ProfileStore.getInstance().getOrCreateProfile(PRIVATE_PROFILE);

@@ -33,8 +33,6 @@
     "  ✓ la barre de commande reste affichée": "  ✓ the command bar stays visible",
     "  ✓ la barre de commande se range après une commande qui change de page": "  ✓ the command bar tucks away after a command that changes the page",
     "Ranger la barre de commande": "Tuck the command bar away",
-    "Ranger la barre de recherche": "Tuck the search bar away",
-    "Afficher la barre de recherche": "Show the search bar",
     "Chercher dans la page": "Find in page",
     "Deux écrans (split)": "Two screens (split)",
     "Extensions": "Extensions",

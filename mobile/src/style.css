@@ -45,7 +45,7 @@ input { font: inherit; color: var(--t); background: none; border: 0; outline: no
 .screen { position: absolute; overflow-y: auto; background: var(--bg); }
 
 /* Accueil */
-.home { padding: 20px 18px 110px; line-height: 1.6; }
+.home { padding: 20px 18px 30px; line-height: 1.6; }
 .ascii { color: var(--a); font-family: var(--mono); font-size: 10px; line-height: 1.2; font-weight: 700; margin-bottom: 10px; }
 /* Cartes de l'accueil, comme sur le PC */
 .hcard { background: var(--r); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-top: 12px; }
@@ -65,26 +65,25 @@ input { font: inherit; color: var(--t); background: none; border: 0; outline: no
 .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
 
 /* Pastille */
-.pill-slot { position: absolute; bottom: 14px; display: flex; justify-content: center; padding: 0 14px; pointer-events: none; }
-/* Barre rangée par sa flèche : elle glisse sous le bord de l'écran (sur l'enfant, l'animation d'entrée tient le transform du bloc). */
-.pill-slot > * { transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.22s; }
-.pill-slot.hide > * { transform: translateY(calc(100% + 24px)); opacity: 0; pointer-events: none !important; }
-.pill-slot.hide * { pointer-events: none !important; }
+.pill-slot { position: absolute; bottom: 7px; display: flex; justify-content: center; padding: 0 10px; pointer-events: none; }
+/* Bande du bas (DOCK_H dans app.js) : la barre y est posée, sous la page, sans la recouvrir. */
+.dock { position: absolute; bottom: 0; background: #0B0E12; border-top: 1px solid var(--line); pointer-events: none; }
+:root[data-mode="jour"] .dock { background: var(--r); }
 /* Barre : rond des onglets, barre, rond du menu (maquette) */
-.bar { pointer-events: none; display: flex; align-items: center; gap: 10px; width: 100%; max-width: 600px; }
-.circ { pointer-events: auto; flex: none; width: 50px; height: 50px; border-radius: 25px; background: var(--glass); border: 1px solid #2B3340; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45); color: var(--t); font-size: 17px; display: flex; align-items: center; justify-content: center; text-align: center; }
-.circ.dots { flex-direction: column; gap: 3px; }
-.circ.dots i { width: 5px; height: 5px; border-radius: 3px; background: var(--t); }
-:root[data-mode="jour"] .circ { border-color: var(--line); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.15); }
+.bar { pointer-events: none; display: flex; align-items: center; gap: 6px; width: 100%; max-width: 600px; }
+.circ { pointer-events: auto; flex: none; width: 36px; height: 36px; border-radius: 18px; background: var(--glass); border: 1px solid #2B3340; color: var(--t); font-size: 13px; display: flex; align-items: center; justify-content: center; text-align: center; }
+.circ.dots { flex-direction: column; gap: 2px; }
+.circ.dots i { width: 4px; height: 4px; border-radius: 2px; background: var(--t); }
+:root[data-mode="jour"] .circ { border-color: var(--line); }
 .bar.private .circ { border-color: var(--a); }
 .bar .pill { flex: 1; min-width: 0; padding: 0 5px 0 7px; }
 .bar .addr .dim, .bar .addr > span:only-child { color: var(--d); }
-.site { flex: none; width: 36px; height: 36px; border-radius: 18px; background: color-mix(in srgb, var(--a) 13%, transparent); display: flex; align-items: center; justify-content: center; }
+.site { flex: none; width: 28px; height: 28px; border-radius: 14px; background: color-mix(in srgb, var(--a) 13%, transparent); display: flex; align-items: center; justify-content: center; }
 .site .fav-ic.home { background: none; padding: 3px; }
-.pill { pointer-events: auto; position: relative; overflow: hidden; display: flex; align-items: center; gap: 7px; width: 100%; max-width: 560px; height: 50px; padding: 0 4px 0 8px; border-radius: 25px; background: var(--glass); border: 1px solid #2B3340; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45); }
-:root[data-mode="jour"] .pill { border-color: var(--line); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.15); }
+.pill { pointer-events: auto; position: relative; overflow: hidden; display: flex; align-items: center; gap: 7px; width: 100%; max-width: 560px; height: 36px; padding: 0 3px 0 5px; border-radius: 18px; background: var(--glass); border: 1px solid #2B3340; }
+:root[data-mode="jour"] .pill { border-color: var(--line); }
 .pill.private { border-color: var(--a); }
-.pill.mini { width: auto; max-width: 92%; height: 42px; gap: 6px; }
+.pill.mini { width: auto; max-width: 92%; height: 36px; gap: 6px; }
 .pill.mini.active { border-color: var(--a); }
 .pill .n { color: var(--d); font-size: 11px; }
 .pill .addr { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; height: 100%; }
@@ -95,21 +94,14 @@ input { font: inherit; color: var(--t); background: none; border: 0; outline: no
 .fav-ic { flex: none; border-radius: 50%; background: #24292F; color: #fff; display: inline-flex; align-items: center; justify-content: center; font: 800 11px Inter, Roboto, sans-serif; object-fit: cover; }
 .fav-ic.home { background: #2A2113; color: var(--a); padding: 5px; }
 .fav-ic.home svg { width: 100%; height: 100%; }
-.lock { flex: none; width: 26px; height: 26px; border-radius: 13px; background: #17261C; color: var(--g); border: 1px solid #29432F; display: inline-flex; align-items: center; justify-content: center; }
-.lock svg { width: 13px; height: 13px; }
+.lock { flex: none; width: 22px; height: 22px; border-radius: 11px; background: #17261C; color: var(--g); border: 1px solid #29432F; display: inline-flex; align-items: center; justify-content: center; }
+.lock svg { width: 12px; height: 12px; }
 .lock.bad { background: #2E1719; color: var(--red); border-color: #5A2A2E; }
 .lock.big { width: 44px; height: 44px; border-radius: 22px; }
 .lock.big svg { width: 20px; height: 20px; }
-.zbtn { flex: none; width: 40px; height: 40px; border-radius: 20px; background: var(--a); color: #13161B; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center; }
-.mini .zbtn { width: 32px; height: 32px; }
-.tuck { flex: none; width: 30px; height: 38px; color: var(--d); display: flex; align-items: center; justify-content: center; }
-.tuck svg { width: 20px; height: 20px; }
-.mini .tuck { width: 24px; }
-/* Languette de la barre rangée, au bord bas de l'écran */
-.bar-tab { position: absolute; bottom: 0; width: 76px; height: 28px; pointer-events: auto; background: var(--glass); border: 1px solid #2B3340; border-bottom: 0; border-radius: 14px 14px 0 0; box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.3); color: var(--a); display: flex; align-items: center; justify-content: center; }
-.bar-tab svg { width: 18px; height: 18px; }
-:root[data-mode="jour"] .bar-tab { border-color: var(--line); }
-.more { flex: none; width: 26px; height: 38px; font: 900 20px Inter, Roboto, sans-serif; display: flex; align-items: center; justify-content: center; }
+.zbtn { flex: none; width: 28px; height: 28px; border-radius: 14px; background: var(--a); color: #13161B; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center; }
+.mini .zbtn { width: 26px; height: 26px; }
+.more { flex: none; width: 24px; height: 34px; font: 900 20px Inter, Roboto, sans-serif; display: flex; align-items: center; justify-content: center; }
 .more.on { color: var(--a); background: #2A2113; border-radius: 13px; }
 
 /* Colonne d'onglets (Fold ouvert) */
@@ -151,7 +143,7 @@ button.line { color: var(--t); padding: 5px 0; border-bottom: 1px solid var(--li
 
 .drawer { position: absolute; top: 0; bottom: 0; right: 0; width: min(86%, 380px); background: var(--r); border-left: 2px solid var(--a); display: flex; flex-direction: column; box-shadow: -20px 0 40px rgba(0, 0, 0, 0.45); }
 /* Paramètres : petit panneau au-dessus de la barre, comme le menu ⋮ */
-.drawer.settings { top: auto; bottom: 74px; right: 10px; width: min(92%, 400px); height: min(72%, 600px); border: 1px solid #2B3340; border-top: 2px solid var(--a); border-radius: 18px; overflow: hidden; transform-origin: bottom right; }
+.drawer.settings { top: auto; bottom: 58px; right: 10px; width: min(92%, 400px); height: min(72%, 600px); border: 1px solid #2B3340; border-top: 2px solid var(--a); border-radius: 18px; overflow: hidden; transform-origin: bottom right; }
 :root[data-mode="jour"] .drawer.settings { border-color: var(--line); border-top-color: var(--a); }
 .drawer.settings.wide { width: min(80%, 660px); }
 .dh { display: flex; align-items: center; gap: 8px; padding: 14px 16px 10px; font-size: 13px; flex: none; }
@@ -216,7 +208,7 @@ button.line { color: var(--t); padding: 5px 0; border-bottom: 1px solid var(--li
 .findbar input { flex: 1; }
 .findbar button { padding: 0 6px; font-size: 15px; }
 
-#toast { position: fixed; left: 50%; bottom: calc(90px + var(--kb, 0px)); transform: translate(-50%, 10px); background: var(--r); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; font-size: 12px; opacity: 0; transition: opacity 0.2s, transform 0.2s; pointer-events: none; }
+#toast { position: fixed; left: 50%; bottom: calc(64px + var(--kb, 0px)); transform: translate(-50%, 10px); background: var(--r); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; font-size: 12px; opacity: 0; transition: opacity 0.2s, transform 0.2s; pointer-events: none; }
 #toast.on { opacity: 1; transform: translate(-50%, 0); }
 /* Mise à jour disponible au démarrage : vert, comme le bouton update du PC. */
 .upd-ic { flex: none; width: 44px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--g) 16%, transparent); color: var(--g); font-size: 22px; font-weight: 700; }
@@ -227,14 +219,14 @@ button.line { color: var(--t); padding: 5px 0; border-bottom: 1px solid var(--li
 .upd-go { background: var(--g); color: #13161B; border-color: var(--g); }
 
 /* Menu ⋮ : un panneau au-dessus de la pastille, pas toute la hauteur ; icônes plus grandes. */
-.drawer.menu { top: auto; bottom: 74px; right: 10px; width: min(88%, 360px); max-height: min(68%, calc(100% - 96px)); border: 1px solid #2B3340; border-top: 2px solid var(--a); border-radius: 18px; overflow: hidden; transform-origin: bottom right; }
+.drawer.menu { top: auto; bottom: 58px; right: 10px; width: min(88%, 360px); max-height: min(68%, calc(100% - 80px)); border: 1px solid #2B3340; border-top: 2px solid var(--a); border-radius: 18px; overflow: hidden; transform-origin: bottom right; }
 :root[data-mode="jour"] .drawer.menu { border-color: var(--line); border-top-color: var(--a); }
 .drawer.menu .mi { height: 50px; gap: 14px; font-size: 14px; }
 .drawer.menu .mi .ic { width: 30px; font-size: 21px; line-height: 1; }
 .si .ic { width: 26px; font-size: 18px; }
 
 /* Réponse d'une commande : volet au-dessus de la pastille, bords ronds en haut */
-.outsheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 64%; display: flex; flex-direction: column; background: var(--r); border-top: 2px solid var(--a); border-radius: 22px 22px 0 0; padding: 12px 16px 78px; box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.4); }
+.outsheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 64%; display: flex; flex-direction: column; background: var(--r); border-top: 2px solid var(--a); border-radius: 22px 22px 0 0; padding: 12px 16px 60px; box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.4); }
 .out-body { overflow-y: auto; min-height: 0; }
 .out-head { display: flex; align-items: center; gap: 8px; padding-bottom: 10px; margin-bottom: 4px; border-bottom: 1px solid var(--line); font-size: 14px; flex: none; }
 .out-head .close { width: 32px; height: 32px; border-radius: 16px; background: var(--chip); color: var(--d); display: flex; align-items: center; justify-content: center; font-size: 14px; }
@@ -292,3 +284,10 @@ button.line { color: var(--t); padding: 5px 0; border-bottom: 1px solid var(--li
 .dl .x { flex: none; width: 30px; height: 30px; border-radius: 15px; background: var(--chip); color: var(--d); display: flex; align-items: center; justify-content: center; }
 .out-head .chip { padding: 4px 10px; }
 .out-head .close { flex: none; }
+
+/* Tirer la page vers le bas pour recharger : rond ↻ (orange une fois le seuil passé). */
+#pull { position: fixed; left: 0; top: -60px; width: 40px; height: 40px; border-radius: 50%; background: var(--r); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); color: var(--d); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; z-index: 50; }
+#pull svg { width: 20px; height: 20px; }
+#pull.on { opacity: 1; }
+#pull.ready { color: var(--a); border-color: var(--a); }
+#pull.done { transition: opacity 0.25s; opacity: 0; }
