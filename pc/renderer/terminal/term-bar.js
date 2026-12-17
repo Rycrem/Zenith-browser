@@ -77,6 +77,9 @@ function setBarMode() {
   barMode = m;
   sendBar();
   api.barMode(m);
+  // La languette prend sa place dans la barre du bas : les favoris s'arrêtent avant elle.
+  app.classList.toggle('bar-tucked', m === 'tab');
+  layoutFavBar();
 }
 
 function cancelAutoHide() {
