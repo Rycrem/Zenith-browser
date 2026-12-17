@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld('brows', {
   focusPage: () => ipcRenderer.send('ui:focus-page'),
   outputLines: (id, lines) => ipcRenderer.send('ui:output-lines', id, lines),
   closeOutput: () => ipcRenderer.send('ui:output-close'),
+  openOutput: () => ipcRenderer.send('ui:output-open'),
   tab: (id) => ipcRenderer.send('ui:tab', id),
   closeTab: (id) => ipcRenderer.send('ui:tab-close', id),
   moveTab: (id, gap) => ipcRenderer.send('ui:tab-move', id, gap),

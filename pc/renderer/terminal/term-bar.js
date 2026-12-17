@@ -57,7 +57,7 @@ function sendBar() {
     favicon: (tab && tab.favicon) || '',
     home: !!(p.screen && p.screen.kind === 'home'),
     update: state.update == null ? '' : state.update ? t('installer la version {version}', { version: state.update }) : t('installer la mise à jour'),
-    labels: { go: t('Lancer la commande'), tuck: t('Ranger la barre de commande'), open: t('Afficher la barre de commande'), placeholder: t('Commande') },
+    labels: { history: state.outputTab != null ? t('Masquer les dernières actions du terminal') : t('Afficher les dernières actions du terminal'), tuck: t('Ranger la barre de commande'), open: t('Afficher la barre de commande'), placeholder: t('Commande') },
     ghost: c.prediction || '',
   };
   // La ligne ne repart que si l'interface l'a changée (Tab, ↑, Entrée…) ou si l'écran actif a changé.
@@ -167,9 +167,9 @@ api.on('bar:act', (action, arg) => {
     c.input.dispatchEvent(new KeyboardEvent('keydown', { key: arg.key, ctrlKey: !!arg.ctrlKey, shiftKey: !!arg.shiftKey, altKey: !!arg.altKey, metaKey: !!arg.metaKey, cancelable: true }));
   } else if (action === 'focus') {
     barFocused = !!arg;
-  } else if (action === 'go') {
-    if (c.input.value.trim()) c.form.requestSubmit();
-    else focusBar();
+  } else if (action === 'history') {
+    if (state.outputTab != null) api.closeOutput();
+    else api.openOutput();
   } else if (action === 'update') run('update install');
   else if (action === 'tuck') autoHide(true);
   else if (action === 'open') showBar(true);

@@ -6,6 +6,22 @@
 // 'android' dit à laquelle l'entrée appartient (sans app : les deux, comme avant 0.3.4).
 const CHANGELOG = [
   {
+    version: '0.3.11',
+    app: 'pc',
+    notes: [
+      'Bouton de mise à jour ↑ : il affiche d\'abord ce qu\'apporte la nouvelle version, puis Entrée lance la mise à jour.',
+      'La flèche de la barre de commande ne lance plus la commande (Entrée le fait) : elle affiche les dernières actions du terminal, dans un volet qui défile.',
+      'Le rond de chargement des onglets fait son tour sans repartir de zéro.',
+      'La page « Ce site est inaccessible » ne s\'affiche plus sur un site qui marche (page qui cesse de charger, redirection…).',
+    ],
+    en: [
+      'Update button ↑: it first shows what the new version brings, then Enter starts the update.',
+      'The command bar arrow no longer runs the command (Enter does): it shows the terminal\'s latest actions, in a scrollable sheet.',
+      'The loading circle in tabs completes its turn instead of restarting from zero.',
+      'The "This site can\'t be reached" page no longer shows up on a site that works (page that stops loading, redirect…).',
+    ],
+  },
+  {
     version: '0.3.18',
     app: 'android',
     notes: ['Un site qui ne charge pas (adresse introuvable, connexion refusée, hors ligne…) affiche maintenant une page qui explique pourquoi, avec le code d\'erreur, des pistes et un bouton Réessayer.'],

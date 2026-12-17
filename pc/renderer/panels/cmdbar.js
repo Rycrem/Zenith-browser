@@ -69,7 +69,7 @@ window.panel.onData((d) => {
     up.setAttribute('aria-label', d.update);
   }
   $('#tuck').hidden = !d.tuck;
-  for (const [id, label] of [['go', d.labels.go], ['tuck', d.labels.tuck], ['tab', d.labels.open]]) {
+  for (const [id, label] of [['history', d.labels.history], ['tuck', d.labels.tuck], ['tab', d.labels.open]]) {
     $(`#${id}`).title = label;
     $(`#${id}`).setAttribute('aria-label', label);
   }
@@ -119,7 +119,14 @@ $('#bar').addEventListener('contextmenu', (e) => {
   e.preventDefault();
   send('context', input.value.slice(input.selectionStart, input.selectionEnd));
 });
-$('#go').addEventListener('click', () => send('go'));
-$('#update').addEventListener('click', () => send('update'));
+$('#history').addEventListener('click', () => {
+  send('history');
+  input.focus();
+});
+// Le résumé de la mise à jour s'affiche, puis Entrée dans la barre répond oui et la lance.
+$('#update').addEventListener('click', () => {
+  send('update');
+  input.focus();
+});
 $('#tuck').addEventListener('click', () => send('tuck'));
 $('#tab').addEventListener('click', () => send('open'));
