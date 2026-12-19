@@ -2,16 +2,29 @@
 
 **English** · [Français](README.fr.md)
 
-A Chromium-based browser (Electron) that you drive like a terminal. Websites display normally and stay clickable with the mouse; the terminal stays below the page for typing commands.
+A Chromium-based browser that you drive like a terminal, on PC (Electron: Windows, macOS, Linux) and Android (Capacitor). Websites display normally and stay clickable with the mouse; a command bar floats at the bottom of the page for typing commands, searches or addresses.
 
 ![Home screen](docs/screenshots/home.png)
 
+### On PC
+
 | | |
 | --- | --- |
+| ![A site with the command bar](docs/screenshots/site.png) | ![clicks](docs/screenshots/clicks.png) |
+| A site as in Chrome, the command bar floating over it | `clicks`: links, buttons and fields get a number; type it to click |
+| ![tty](docs/screenshots/tty.png) | ![split](docs/screenshots/split.png) |
+| `tty on`: the page as plain text, links numbered in blue | `split`: two panes side by side, each with its own address bar |
 | ![Bookmarks](docs/screenshots/fav.png) | ![AI](docs/screenshots/ai.png) |
-| `fav`: bookmarks as a tree, type a number to open one | `ia`: pick the AI that answers `ia <question>` |
+| `fav`: bookmarks popup above the bottom bar, with a filter | `ia`: pick the AI that answers `ia <question>` |
+| ![Settings](docs/screenshots/settings.png) | ![Help](docs/screenshots/help.png) |
+| `settings` (Ctrl+,): one page per command, with a search bar | `help`: every command and shortcut |
 
-![Help](docs/screenshots/help.png)
+### On Android
+
+| | | |
+| --- | --- | --- |
+| ![Android home](docs/screenshots/android-home.png) | ![Android menu](docs/screenshots/android-menu.png) | ![Android bookmarks](docs/screenshots/android-fav.png) |
+| Home screen, search bar under the page | The ⋮ menu | `fav` in the terminal, which slides up from the bottom |
 
 ## Install
 
@@ -110,7 +123,7 @@ Yes/no questions answer yes when you press Enter (`(Y/n)`), except `clean all`, 
 
 After a command, the keyboard stays in the terminal, even while a page loads; Esc or a click in the page hands it over.
 
-Each tab has its own terminal; command history (↑ ↓) is shared by all of them. The terminal, on a gray background, fits on one line: just the command, with a question on its right when one is waiting for an answer. A command's output is shown in a panel with rounded corners that slides up above the terminal, with the tab's previous commands; the cross at the top right, Esc or a click outside closes it. Once hidden (Ctrl+`), it only comes back with Ctrl+`, Ctrl+K, Ctrl+D, a new tab or a question waiting for an answer (site permission, security key).
+Each tab has its own terminal; command history (↑ ↓) is shared by all of them. The command bar, a rounded pill floating at the bottom middle of the page, fits on one line: just the command, with a question on its right when one is waiting for an answer. A command's output is shown in a panel with rounded corners that slides up above the terminal, with the tab's previous commands; the cross at the top right, Esc or a click outside closes it. Once hidden (Ctrl+`), it only comes back with Ctrl+`, Ctrl+K, Ctrl+D, a new tab or a question waiting for an answer (site permission, security key).
 
 ## Shortcuts
 
