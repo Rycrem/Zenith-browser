@@ -2,9 +2,31 @@
 
 [English](README.md) · **Français**
 
-Un navigateur basé sur Chromium (Electron) qui se pilote comme un terminal. Les sites s'affichent normalement et restent cliquables à la souris ; le terminal reste en dessous pour taper des commandes.
+Un navigateur basé sur Chromium qui se pilote comme un terminal, sur PC (Electron : Windows, macOS, Linux) et Android (Capacitor). Les sites s'affichent normalement et restent cliquables à la souris ; une barre de commande flotte en bas de la page pour taper des commandes, des recherches ou des adresses.
 
 ![Écran d'accueil](docs/screenshots/home-fr.png)
+
+### Sur PC
+
+| | |
+| --- | --- |
+| ![Un site avec la barre de commande](docs/screenshots/site.png) | ![clicks](docs/screenshots/clicks.png) |
+| Un site comme dans Chrome, la barre de commande posée par-dessus | `clicks` : liens, boutons et champs reçoivent un numéro ; le taper clique |
+| ![tty](docs/screenshots/tty.png) | ![split](docs/screenshots/split.png) |
+| `tty on` : la page en texte brut, liens numérotés en bleu | `split` : deux écrans côte à côte, chacun avec sa barre d'adresse |
+| ![Favoris](docs/screenshots/fav.png) | ![IA](docs/screenshots/ai.png) |
+| `fav` : popup des favoris au-dessus de la barre du bas, avec un filtre | `ia` : choisir l'IA qui répond à `ia <question>` |
+| ![Paramètres](docs/screenshots/settings.png) | ![Aide](docs/screenshots/help.png) |
+| `settings` (Ctrl+,) : une page par commande, avec une barre de recherche | `help` : toutes les commandes et raccourcis |
+
+Captures en anglais, sauf l'écran d'accueil (`lang fr` passe l'appli en français).
+
+### Sur Android
+
+| | | |
+| --- | --- | --- |
+| ![Accueil Android](docs/screenshots/android-home.png) | ![Menu Android](docs/screenshots/android-menu.png) | ![Favoris Android](docs/screenshots/android-fav.png) |
+| Écran d'accueil, barre de recherche sous la page | Le menu ⋮ | `fav` dans le terminal, qui monte du bas |
 
 ## Installer
 
@@ -103,7 +125,7 @@ Les questions oui/non répondent oui quand on appuie sur Entrée (`(O/n)`), sauf
 
 Après une commande, le clavier reste dans le terminal, même quand une page se charge ; Échap ou un clic dans la page lui donne la main.
 
-Chaque onglet a son propre terminal ; l'historique des commandes (↑ ↓) est commun à tous. Le terminal, sur fond gris, tient sur une ligne : la commande seule, et à sa droite une question quand elle attend une réponse. La réponse d'une commande s'affiche dans un volet aux bords ronds qui monte au-dessus du terminal, avec les commandes précédentes de l'onglet ; la croix en haut à droite, Échap ou un clic à côté le ferme. Caché (Ctrl+²), il ne se rouvre que par Ctrl+², Ctrl+K, Ctrl+D, un nouvel onglet ou une question qui attend une réponse (permission d'un site, clé de sécurité).
+Chaque onglet a son propre terminal ; l'historique des commandes (↑ ↓) est commun à tous. La barre de commande, une pastille arrondie qui flotte en bas au milieu de la page, tient sur une ligne : la commande seule, et à sa droite une question quand elle attend une réponse. La réponse d'une commande s'affiche dans un volet aux bords ronds qui monte au-dessus du terminal, avec les commandes précédentes de l'onglet ; la croix en haut à droite, Échap ou un clic à côté le ferme. Caché (Ctrl+²), il ne se rouvre que par Ctrl+², Ctrl+K, Ctrl+D, un nouvel onglet ou une question qui attend une réponse (permission d'un site, clé de sécurité).
 
 ## Raccourcis
 
