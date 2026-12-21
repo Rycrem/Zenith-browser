@@ -6,6 +6,32 @@
 // 'android' dit à laquelle l'entrée appartient (sans app : les deux, comme avant 0.3.4).
 const CHANGELOG = [
   {
+    version: '0.3.20',
+    app: 'android',
+    notes: [
+      'Les champs « fichier » des sites ouvrent enfin le choix d\'Android : fichiers, galerie ou appareil photo.',
+      'Toucher la barre de recherche montre l\'adresse, ou la recherche faite sur une page de résultats, sans « go » devant.',
+      'Recharger est dans le menu ⋮.',
+      'Se connecter avec Google (sur claude.ai par exemple) fonctionne : la fenêtre de connexion s\'ouvre dans un onglet qui se referme seul à la fin.',
+    ],
+    en: [
+      'File fields on websites now open Android\'s picker: files, gallery or camera.',
+      'Tapping the search bar shows the address, or the search you made on a results page, with no "go" in front.',
+      'Reload is in the ⋮ menu.',
+      'Signing in with Google (on claude.ai for example) works: the sign-in window opens in a tab that closes itself at the end.',
+    ],
+  },
+  {
+    version: '0.3.14',
+    app: 'pc',
+    notes: [
+      'Sur une page de résultats (DuckDuckGo, Google, Bing, Qwant), cliquer dans la barre d\'adresse montre la recherche faite plutôt que l\'adresse du moteur.',
+    ],
+    en: [
+      'On a results page (DuckDuckGo, Google, Bing, Qwant), clicking the address bar shows the search you made instead of the engine\'s address.',
+    ],
+  },
+  {
     version: '0.3.19',
     app: 'android',
     notes: [

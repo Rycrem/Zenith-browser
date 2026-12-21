@@ -31,6 +31,23 @@ function looksLikeUrl(text) {
   return /^[\w-]+(\.[\w-]+)*\.[a-z]{2,}(:\d+)?([/?#].*)?$/i.test(s);
 }
 
+// La recherche tapée, si l'adresse est une page de résultats d'un moteur connu (DuckDuckGo, Google, Bing, Qwant) :
+// la barre de recherche montre alors la recherche, pas l'adresse.
+function searchQuery(url) {
+  let u;
+  try {
+    u = new URL(url);
+  } catch {
+    return null;
+  }
+  const host = u.hostname.replace(/^www\./, '');
+  const results = (/^(html\.)?duckduckgo\.com$/.test(host) && (u.pathname === '/' || u.pathname.startsWith('/html')))
+    || (/^google\.[a-z.]+$/.test(host) && u.pathname === '/search')
+    || (host === 'bing.com' && u.pathname === '/search')
+    || (host === 'qwant.com' && u.pathname === '/');
+  return (results && u.searchParams.get('q')) || null;
+}
+
 function normalizeUrl(text) {
   const s = text.trim();
   if (SCHEMES.test(s)) return s;
@@ -177,6 +194,7 @@ module.exports = {
   tokenize,
   expandAlias,
   looksLikeUrl,
+  searchQuery,
   normalizeUrl,
   acceptsArgs,
   splitCommands,

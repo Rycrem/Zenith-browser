@@ -212,6 +212,19 @@ Tabs.addListener('page', (e) => {
   if (!e.loading) saveSession();
   render();
 });
+// Fenêtre ouverte par la page (connexion Google…) : un onglet à part, que la page referme à la fin.
+Tabs.addListener('popup', (e) => {
+  const opener = tabById(e.opener);
+  state.tabs.push({ id: e.id, opener: e.opener, url: null, title: '', icon: null, private: !!(opener && opener.private), desktop: !!(opener && opener.desktop), zoom: 100, loading: true, progress: 0, canBack: false, canForward: false, sslError: null, netError: null, created: true });
+  activate(e.id);
+});
+Tabs.addListener('closeWindow', async (e) => {
+  const tab = tabById(e.id);
+  if (!tab) return;
+  await closeTab(e.id);
+  // On revient sur la page qui avait ouvert la fenêtre.
+  if (tab.opener && tabById(tab.opener)) activate(tab.opener);
+});
 Tabs.addListener('progress', (e) => {
   const tab = tabById(e.id);
   if (!tab) return;
@@ -574,7 +587,7 @@ function pillBody(tab, opts) {
   opts.mini ? h('span', { class: 'n' }, opts.n) : null,
   h('span', { class: 'site' }, faviconEl(tab, 18)),
   lockEl(tab),
-  h('button', { class: 'addr', onclick: () => { if (opts.onFocus) opts.onFocus(); openTerminal(tab && tab.url ? `go ${tab.url}` : '', true); } },
+  h('button', { class: 'addr', onclick: () => { if (opts.onFocus) opts.onFocus(); openTerminal(tab && tab.url ? C.searchQuery(tab.url) || tab.url : '', true); } },
     tab && tab.url ? [h('span', {}, host(tab.url)), h('span', { class: 'dim' }, tab.url.replace(/^https?:\/\/[^/]+/, '').replace(/\/$/, ''))] : h('span', { class: 'dim' }, t('commande, recherche, adresse'))),
   opts.wide && tab && tab.url ? [
     h('button', { class: 'nav', 'aria-label': t('recharger'), onclick: () => reload(tab) }, '↻'),
@@ -734,6 +747,7 @@ function menuDrawer() {
       h('div', { class: 'msep' }),
       menuRow('⊕', t('Zoom'), null, h('span', { class: 'zm' },
         h('span', { onclick: () => zoom(-10) }, '−'), h('span', { class: 'val' }, `${tab ? tab.zoom : 100} %`), h('span', { onclick: () => zoom(10) }, '+')), page ? '' : 'off'),
+      menuRow('↻', t('Recharger'), () => { if (!page) return; closeOverlay(); reload(tab); }, null, page ? '' : 'off'),
       menuRow('↗', t('Partager'), () => { if (page) Tabs.share({ url: tab.url, title: tab.title }); }, null, page ? '' : 'off'),
       menuRow('⌕', t('Rechercher sur la page'), () => { if (page) openFind(''); }, null, page ? '' : 'off'),
       menuRow('A文', t('Traduire'), () => { if (page) open(`https://translate.google.com/translate?sl=auto&tl=${s().lang === 'en' ? 'en' : 'fr'}&u=${encodeURIComponent(tab.url)}`); }, null, page ? '' : 'off'),
