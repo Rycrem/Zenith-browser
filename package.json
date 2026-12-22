@@ -24,7 +24,8 @@
   },
   "overrides": {
     "tar": "^8.0.2",
-    "semver@^7": "^7.8.6"
+    "semver@^7": "^7.8.6",
+    "plist": "^5.0.1"
   },
   "author": {
     "name": "Rycrem",

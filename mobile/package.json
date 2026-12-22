@@ -18,5 +18,8 @@
     "@capacitor/cli": "^9.2.0",
     "esbuild": "^0.28.2",
     "pdfjs-dist": "^6.5.438"
+  },
+  "overrides": {
+    "plist": "^5.0.1"
   }
 }
