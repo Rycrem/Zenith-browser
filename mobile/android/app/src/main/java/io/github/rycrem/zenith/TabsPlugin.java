@@ -53,7 +53,13 @@ import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.SslErrorHandler;
 import android.webkit.URLUtil;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.app.Activity;
+import android.os.Message;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.webkit.WebSettingsCompat;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -131,6 +137,12 @@ public class TabsPlugin extends Plugin {
     private View fullView;
     private WebChromeClient.CustomViewCallback fullCallback;
     private int fullOrientation;
+    // Champ « fichier » d'une page (<input type="file">) : le choix de l'utilisateur part à la page par ce rappel.
+    private ValueCallback<Uri[]> fileCallback;
+    private Uri photoUri;
+    private ActivityResultLauncher<Intent> fileLauncher;
+    // Fenêtres ouvertes par les pages (connexion Google…) : des onglets numérotés à part, loin de ceux de l'interface.
+    private int popupNext = 1000000;
 
     private void exitFullscreen() {
         if (fullView == null) return;
@@ -186,6 +198,7 @@ public class TabsPlugin extends Plugin {
         });
 
         watchDownloads();
+        fileLauncher = getActivity().registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), this::fileChosen);
 
         // Retour arrière : l'interface décide (fermer un panneau, page précédente, quitter).
         getActivity().getOnBackPressedDispatcher().addCallback(getActivity(), new OnBackPressedCallback(true) {
@@ -292,6 +305,11 @@ public class TabsPlugin extends Plugin {
         notifyListeners("page", o);
     }
 
+    // Agent d'un Chrome mobile : sans « ; wv » ni « Version/4.0 », que Google refuse pour se connecter (page blanche ou erreur).
+    private static String mobileAgent(String ua) {
+        return ua.replace("; wv)", ")").replaceAll(" Version/[\\d.]+", "");
+    }
+
     private static String desktopAgent(String ua) {
         return ua.replaceAll("\\(Linux; Android [^)]*\\)", "(X11; Linux x86_64)").replace(" Mobile", "");
     }
@@ -321,6 +339,14 @@ public class TabsPlugin extends Plugin {
         s.setUseWideViewPort(true);
         s.setAllowFileAccess(false);
         if (priv) s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        s.setUserAgentString(mobileAgent(WebSettings.getDefaultUserAgent(getContext())));
+        // window.open (connexion Google, Apple…) : une vraie fenêtre, gardée liée à la page qui l'a ouverte.
+        s.setSupportMultipleWindows(true);
+        s.setJavaScriptCanOpenWindowsAutomatically(true);
+        // En-tête X-Requested-With (nom de l'appli) : il trahit une WebView auprès des pages de connexion.
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
+            WebSettingsCompat.setRequestedWithHeaderOriginAllowList(s, java.util.Collections.emptySet());
+        }
         w.setBackgroundColor(Color.WHITE);
         w.setVisibility(View.GONE);
 
@@ -429,6 +455,44 @@ public class TabsPlugin extends Plugin {
             }
 
             @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (fileCallback != null) fileCallback.onReceiveValue(null);
+                fileCallback = callback;
+                if (!chooseFile(params)) {
+                    fileCallback = null;
+                    return false;
+                }
+                return true;
+            }
+
+            @Override
+            public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, Message resultMsg) {
+                // Comme Chrome : pas de fenêtre ouverte sans un toucher (publicités).
+                if (!isUserGesture) return false;
+                int popup = popupNext++;
+                WebView pw = makeView(popup, priv);
+                pw.getSettings().setUserAgentString(view.getSettings().getUserAgentString());
+                tabs.put(popup, pw);
+                privateTabs.put(popup, priv);
+                pages.addView(pw, new FrameLayout.LayoutParams(0, 0));
+                ((WebView.WebViewTransport) resultMsg.obj).setWebView(pw);
+                resultMsg.sendToTarget();
+                JSObject o = new JSObject();
+                o.put("id", popup);
+                o.put("opener", id);
+                notifyListeners("popup", o);
+                return true;
+            }
+
+            @Override
+            public void onCloseWindow(WebView window) {
+                // window.close() de la page (fin de la connexion) : l'interface ferme l'onglet.
+                JSObject o = new JSObject();
+                o.put("id", id);
+                notifyListeners("closeWindow", o);
+            }
+
+            @Override
             public void onReceivedTitle(WebView view, String title) {
                 emitPage(id, view, view.getProgress() < 100);
             }
@@ -501,6 +565,78 @@ public class TabsPlugin extends Plugin {
             download(id, priv, url, agent, mime, name);
         });
         return w;
+    }
+
+    // Le sélecteur d'Android : fichiers, galerie, et l'appareil photo quand la page veut une image ou une vidéo.
+    private boolean chooseFile(WebChromeClient.FileChooserParams params) {
+        String[] types = params.getAcceptTypes();
+        boolean any = types == null || types.length == 0;
+        boolean image = any, video = any;
+        if (!any) {
+            for (String t : types) {
+                String m = t.trim().toLowerCase(Locale.ROOT);
+                if (m.isEmpty() || m.equals("*/*")) image = video = true;
+                else if (m.startsWith("image/") || m.matches("\\.(jpe?g|png|gif|webp|heic)")) image = true;
+                else if (m.startsWith("video/") || m.matches("\\.(mp4|webm|mov|3gp)")) video = true;
+            }
+        }
+        List<Intent> camera = new ArrayList<>();
+        photoUri = null;
+        if (image) {
+            try {
+                File dir = new File(getContext().getCacheDir(), "camera");
+                dir.mkdirs();
+                File f = File.createTempFile("photo-", ".jpg", dir);
+                photoUri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f);
+                Intent shot = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                shot.putExtra(MediaStore.EXTRA_OUTPUT, photoUri);
+                // Le droit d'écrire la photo suit l'intent même passé par le sélecteur.
+                shot.setClipData(ClipData.newRawUri("", photoUri));
+                shot.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                camera.add(shot);
+            } catch (Exception ignored) {
+                photoUri = null;
+            }
+        }
+        if (video) camera.add(new Intent(MediaStore.ACTION_VIDEO_CAPTURE));
+        Intent launch;
+        if (params.isCaptureEnabled() && camera.size() == 1) {
+            // capture="environment" : directement l'appareil photo.
+            launch = camera.get(0);
+        } else {
+            Intent pick = params.createIntent();
+            if (params.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+            launch = Intent.createChooser(pick, params.getTitle());
+            launch.putExtra(Intent.EXTRA_INITIAL_INTENTS, camera.toArray(new Intent[0]));
+        }
+        try {
+            fileLauncher.launch(launch);
+            return true;
+        } catch (ActivityNotFoundException e) {
+            return false;
+        }
+    }
+
+    private void fileChosen(ActivityResult result) {
+        if (fileCallback == null) return;
+        Uri[] chosen = null;
+        Intent data = result.getData();
+        ClipData clip = data == null ? null : data.getClipData();
+        if (result.getResultCode() == Activity.RESULT_OK) {
+            if (data != null && data.getData() != null) {
+                chosen = new Uri[] { data.getData() };
+            } else if (clip != null && clip.getItemCount() > 0 && !clip.getItemAt(0).getUri().equals(photoUri)) {
+                // Plusieurs fichiers (multiple) : Android les met dans ClipData.
+                chosen = new Uri[clip.getItemCount()];
+                for (int i = 0; i < clip.getItemCount(); i++) chosen[i] = clip.getItemAt(i).getUri();
+            } else if (photoUri != null) {
+                // Photo prise : l'appareil photo l'a écrite là où on le lui a demandé.
+                chosen = new Uri[] { photoUri };
+            }
+        }
+        fileCallback.onReceiveValue(chosen);
+        fileCallback = null;
+        photoUri = null;
     }
 
     private void download(int id, boolean priv, String url, String agent, String mime, String name) {
@@ -1154,7 +1290,7 @@ public class TabsPlugin extends Plugin {
     private void setDesktopMode(WebView w, boolean on) {
         WebSettings s = w.getSettings();
         String def = WebSettings.getDefaultUserAgent(getContext());
-        s.setUserAgentString(on ? desktopAgent(def) : null);
+        s.setUserAgentString(on ? desktopAgent(mobileAgent(def)) : mobileAgent(def));
     }
 
     @PluginMethod

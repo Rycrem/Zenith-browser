@@ -2,6 +2,7 @@
 
 const os = require('os');
 const fav = require('../../../commons/favorites');
+const C = require('../../../commons/commands');
 const { t, getLang } = require('../../../commons/i18n');
 const state = require('../state');
 const theme = require('./theme');
@@ -203,7 +204,7 @@ function barOf(tab) {
   const url = keepsUrl(tab) ? tab.url : '';
   const here = (!tab.screen || tab.screen.kind === 'tty') && fav.findByUrl(state.favorites.data.tree, tab.url);
   const cert = !tab.screen || tab.screen.kind === 'tty' ? require('../security/certificates').certState(tab) : null;
-  return { url, fav: here ? here.path : null, site: !tab.screen, install: pwa.canInstall(tab), cert };
+  return { url, query: C.searchQuery(url), fav: here ? here.path : null, site: !tab.screen, install: pwa.canInstall(tab), cert };
 }
 
 // Ce qui suit « @ » dans l'invite : le site, l'écran, ou l'IA de la discussion.

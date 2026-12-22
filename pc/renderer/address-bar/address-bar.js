@@ -17,6 +17,9 @@ const siteOf = (url) => {
 // Ce que montre la barre de l'écran i (l'écran actif hors split).
 const barInfo = (i) => (state && state.panes[i] && state.panes[i].bar) || { url: '', fav: null, site: false };
 
+// Sur une page de résultats, la barre montre la recherche tapée plutôt que l'adresse du moteur.
+const shown = (i) => barInfo(i).query || barInfo(i).url;
+
 const urlBars = [...document.querySelectorAll('form.url')].map((form, i) => {
   const input = $('.url-input', form);
   const bar = { form, input, i };
@@ -62,14 +65,14 @@ const urlBars = [...document.querySelectorAll('form.url')].map((form, i) => {
     const url = input.value.trim();
     closeSuggest();
     input.blur();
-    if (!url || url === barInfo(i).url) return;
+    if (!url || url === shown(i)) return;
     choosePane();
     await run(`go ${url}`);
     api.focusPage();
   });
   input.addEventListener('focus', () => {
     choosePane();
-    input.value = barInfo(i).url;
+    input.value = shown(i);
     input.select();
   });
   input.addEventListener('input', async () => {
@@ -104,7 +107,7 @@ const urlBars = [...document.querySelectorAll('form.url')].map((form, i) => {
       closeSuggest();
       return;
     }
-    input.value = barInfo(i).url;
+    input.value = shown(i);
     input.blur();
   });
   input.addEventListener('blur', () => {

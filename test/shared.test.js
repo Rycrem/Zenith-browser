@@ -94,6 +94,13 @@ test('alias et découpage des commandes', () => {
   assert.strictEqual(cmd.expandAlias('fav', { yt: 'x' }), 'fav');
 });
 
+test('searchQuery retrouve la recherche dans une page de résultats', () => {
+  for (const engine of Object.values(cmd.ENGINES)) assert.strictEqual(cmd.searchQuery(engine.url('recette crêpes')), 'recette crêpes');
+  assert.strictEqual(cmd.searchQuery('https://www.google.fr/search?q=meteo&hl=fr'), 'meteo');
+  assert.strictEqual(cmd.searchQuery('https://html.duckduckgo.com/html/?q=chat&kl=fr-fr'), 'chat');
+  for (const u of ['https://www.google.com/maps?q=paris', 'https://exemple.fr/?q=x', 'https://duckduckgo.com/', 'pas une url']) assert.strictEqual(cmd.searchQuery(u), null, u);
+});
+
 test('reconnaissance des adresses', () => {
   for (const s of ['github.com', 'https://x.y', 'localhost:3000', 'fr.wikipedia.org/wiki/Crêpe', '192.168.1.1']) {
     assert.ok(cmd.looksLikeUrl(s), s);
